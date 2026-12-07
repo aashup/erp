@@ -17,6 +17,8 @@ class DashboardController extends Controller
 {
     public function stats(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('sales.view', 'purchase.view', 'accounting.view');
+
         $companyId = $request->user()->company_id;
 
         // Explicit date_from/date_to from frontend takes priority (frontend computes the range).
@@ -229,6 +231,8 @@ class DashboardController extends Controller
 
     public function chart(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('sales.view', 'purchase.view', 'accounting.view');
+
         $companyId = $request->user()->company_id;
         $months = (int) $request->query('months', 12);
         $months = min(max($months, 3), 24);
@@ -302,6 +306,8 @@ class DashboardController extends Controller
 
     public function collection(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('sales.view', 'purchase.view', 'accounting.view');
+
         $companyId = $request->user()->company_id;
 
         if ($request->filled('date_from') && $request->filled('date_to')) {

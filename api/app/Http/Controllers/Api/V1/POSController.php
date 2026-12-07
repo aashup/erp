@@ -25,6 +25,8 @@ class POSController extends Controller
      */
     public function items(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('pos.view');
+
         $godownId = $request->godown_id;
 
         $items = Item::with(['itemGroup', 'alternateUnits'])
@@ -63,6 +65,8 @@ class POSController extends Controller
      */
     public function checkout(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('pos.create');
+
         $validated = $request->validate([
             'party_id' => 'nullable|uuid|exists:parties,id',
             'godown_id' => 'required|uuid|exists:godowns,id',
@@ -327,6 +331,8 @@ class POSController extends Controller
      */
     public function hold(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('pos.create');
+
         $validated = $request->validate([
             'party_id' => 'nullable|uuid|exists:parties,id',
             'godown_id' => 'required|uuid|exists:godowns,id',
@@ -427,6 +433,8 @@ class POSController extends Controller
      */
     public function heldList(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('pos.view');
+
         $invoices = SalesInvoice::with('party', 'lines.item')
             ->where('pos_held', true)
             ->where('status', 'draft')
@@ -441,6 +449,8 @@ class POSController extends Controller
      */
     public function deleteHeld(SalesInvoice $salesInvoice): JsonResponse
     {
+        $this->requireAnyPermission('pos.delete', 'pos.create');
+
         if (! $salesInvoice->pos_held || $salesInvoice->status !== 'draft') {
             return response()->json(['message' => 'Not a held bill'], 422);
         }
@@ -456,6 +466,8 @@ class POSController extends Controller
      */
     public function quickParty(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('pos.create');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:20',

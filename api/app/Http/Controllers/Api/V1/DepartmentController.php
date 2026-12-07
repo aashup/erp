@@ -11,6 +11,8 @@ class DepartmentController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Department::class);
+
         $departments = Department::query()
             ->when($request->search, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when($request->boolean('active_only'), fn ($q) => $q->where('is_active', true))
@@ -36,6 +38,8 @@ class DepartmentController extends Controller
 
     public function show(Department $department): JsonResponse
     {
+        $this->authorize('view', $department);
+
         return response()->json(['data' => $department]);
     }
 

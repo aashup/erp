@@ -11,6 +11,8 @@ class DesignationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Designation::class);
+
         $designations = Designation::query()
             ->with('department')
             ->when($request->search, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
@@ -39,6 +41,8 @@ class DesignationController extends Controller
 
     public function show(Designation $designation): JsonResponse
     {
+        $this->authorize('view', $designation);
+
         return response()->json(['data' => $designation->load('department')]);
     }
 

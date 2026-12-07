@@ -10,6 +10,8 @@ class InvoiceTemplateController extends Controller
 {
     public function index(): JsonResponse
     {
+        $this->requireAnyPermission('sales.view', 'pos.view', 'branch.view');
+
         return response()->json([
             'data' => InvoiceTemplateRegistry::getAll(),
         ]);

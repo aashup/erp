@@ -1,0 +1,83 @@
+# lib
+
+Framework-agnostic infrastructure: the HTTP client, offline database, sync engine, thermal receipt renderer and formatting helpers.
+
+| File | Purpose |
+|---|---|
+| [`axios.ts`](axios.ts) | The shared axios instance (default export `api`) |
+| [`db.ts`](db.ts) | Dexie (IndexedDB) database `erpdb` (export `db`) |
+| [`sync.ts`](sync.ts) | Offline sync engine |
+| [`thermalTemplateRenderer.ts`](thermalTemplateRenderer.ts) | Client-side thermal receipt rendering and print window |
+| [`utils.ts`](utils.ts) | Formatting, date, GST and round-off helpers |
+| [`constants.ts`](constants.ts) | `INDIAN_STATES` list of `{ value: '27', label: 'Maharashtra (27)' }`. It holds a **subset** of 20 states/UTs, not all GST state codes. |
+
+## axios.ts
+
+- `baseURL` is `${VITE_API_URL}/api/v1` when that variable is set, otherwise `/api/v1` (served through the Vite proxy in dev and Docker).
+- Default headers are JSON `Content-Type` and `Accept`.
+- **Request interceptor:**
+  - Adds `Authorization: Bearer <localStorage.token>`.
+  - Removes `Content-Type` for `FormData` so the multipart boundary is set automatically.
+  - On GET requests, adds `financial_year_id` from `localStorage.selectedFY` unless the caller already passed one.
+- **Response interceptor:**
+  - **401:** clears `token`, `user`, `selectedFY` and `selectedDate` from `localStorage`, then hard-redirects to `/login`.
+  - **Other errors:** shows a global toast. Validation errors (`errors`) are joined into one toast; otherwise it shows `message`, "Network error — you may be offline.", or a generic message.
+  - Callers that add their own `onError` toast therefore show two toasts.
+
+## db.ts — Dexie schema
+
+| Version | Tables (indexed fields) |
+|---|---|
+| 1 | `items` (company_id, name, sku, item_group_id, sync_status), `parties` (company_id, type, name, sync_status), `godowns` (company_id, branch_id), `branches`, `batches` (item_id), `purchaseOrders` (party_id, po_number, status), `purchaseInvoices` (party_id, invoice_number, status), `salesOrders` (party_id, so_number, status), `salesInvoices` (party_id, invoice_number, status), `vouchers` (voucher_number, voucher_type), `paymentReceipts` (party_id, receipt_number), `accountingGroups` (type, code). Every table has `id` as primary key plus `company_id` and `sync_status`. |
+| 2 | `ledgers` (company_id, group_id, name, system_key, sync_status) |
+| 3 | `itemGroups`, `units`, `financialYears`, `purchaseInvoiceLines`, `salesInvoiceLines`, `poLines`, `soLines`, `voucherLines` |
+| 4 | No schema change. The upgrade clears `last_synced_at` to force a full pull, because batches are now included in `/sync/pull`. |
+| 5 | `posPendingCheckouts` (id, company_id, created_at): queue of offline POS sales waiting to be replayed |
+
+## sync.ts — sync engine
+
+Twenty-one Dexie tables map to API table names (`purchaseOrders` → `purchase_orders`, …).
+
+| Function | Behaviour |
+|---|---|
+| `pushPendingChanges()` | Collects every row with `sync_status: 'pending'` and sends `POST /sync/push { changes: [{ table, records }] }`. Rows listed in the response's `failed` array become `conflict`; all others become `synced` with `synced_at` set. |
+| `pullServerChanges()` | Calls `GET /sync/pull?last_synced_at=` and upserts each returned record as `synced` (server wins). A local row that is still `pending` is marked `conflict` instead, and the server copy is **not** stored. Saves the response's `synced_at` to `localStorage.last_synced_at`. |
+| `syncAll()` | Push, then pull. |
+| `bootstrapAllData()` | Clears `last_synced_at` and runs a full pull. Called after login. |
+| `clearLocalData()` | Empties all synced tables and `last_synced_at`. Called on logout. It does **not** clear `posPendingCheckouts`. |
+| `buildSyncRecord(data, companyId, existingId?, existingCreatedAt?)` | Builds an offline record: new `crypto.randomUUID()` unless an id is passed, `sync_status: 'pending'`, `updated_at_local`/`created_at`/`updated_at` set to now. |
+| `getPendingCount()` | Number of pending rows across all tables plus queued POS checkouts. |
+| `syncPendingPOSCheckouts()` | Replays each queued checkout through `POST /pos/checkout` in `created_at` order. On success it stores the server invoice, deletes the local placeholder invoice (same id as the queue entry) and dequeues. Failures stay queued. It runs before `syncAll()` so placeholder invoices are not pushed generically. If the server ever returned the placeholder's own id, the delete would remove the real invoice. |
+
+Orchestration (when to sync) lives in [`hooks/useSync.ts`](../hooks/README.md).
+
+## thermalTemplateRenderer.ts
+
+A TypeScript port of the backend `ThermalTemplateRenderer.php`, so thermal receipts can be produced in the browser, including offline.
+
+- `render(templateHtml, invoice, company, { paperSize })`:
+  1. Strips `{{-- comments --}}`.
+  2. Resolves `{{#if var}}…{{/if}}` blocks (nested, innermost first) against a truthy map: company/customer fields present; CGST/SGST/IGST > 0; non-zero round-off; balance due > 0.
+  3. Replaces tokens: `{{company_*}}`, `{{invoice_number}}`, `{{invoice_date}}`, `{{invoice_date_formatted}}`, `{{customer_*}}`, `{{subtotal}}`, `{{cgst_total}}`, `{{sgst_total}}`, `{{igst_total}}`, `{{round_off}}`, `{{grand_total}}`, `{{balance_due}}` (each also as a `*_raw` variant), `{{amount_in_words}}` (Indian numbering), `{{items_table}}` / `{{items_list}}`, `{{gst_summary}}`, `{{paper_width}}` (58mm or 80mm).
+  - `grand_total` is rounded to the nearest rupee **here** with `Math.round`, which differs from the `calcRoundOff` rule used by POS.
+- `buildFallbackReceipt(invoice, company, opts)` builds a minimal monospace receipt, marked "OFFLINE RECEIPT", used when no template is cached.
+- `openThermalPrintWindow(html, paperSize, autoPrint = true)` opens a 300px (2") or 380px (3") popup, writes the HTML, and optionally calls `print()` on load. It returns `null` if the popup is blocked.
+
+Used by SalesInvoices (thermal preview and print), both POS pages, and ThermalTemplateEditor (live preview).
+
+## utils.ts
+
+| Function | Purpose |
+|---|---|
+| `cn(...classes)` | `clsx` + `tailwind-merge` |
+| `formatCurrency(n)` | `₹1,23,456.00` (en-IN, INR) |
+| `formatDate(d)` | `15 Jan 2024` (en-IN) |
+| `formatTime(iso)` | `hh:mm:ss am/pm` |
+| `todayLocalDate()` | Local `YYYY-MM-DD` |
+| `dateToUtcIso(date)` | `YYYY-MM-DDT00:00:00+05:30`, using the browser's offset. Used when submitting document dates. |
+| `apiDateToLocalDate(iso)` | API datetime → local `YYYY-MM-DD` for form inputs |
+| `localDateToUtcRange(from, to)` | Local day range → `{ date_from, date_to }` UTC ISO strings (start of day, end of day). Used by report filters. |
+| `periodToDateRange(period, selectedDate, fy?)` | `today` / `this_week` (Monday–Sunday) / `this_month` / `this_year` (selected FY if given, else calendar year) → UTC range. Used by dashboard widgets. |
+| `fyDateBounds(fy)` | Date parts of `start_date` / `end_date` |
+| `calcGST(amount, rate, isInterState)` | IGST, or CGST+SGST split 50/50 |
+| `calcRoundOff(total)` | Custom rule: fraction **> 0.60** rounds up, otherwise rounds down. Returns `{ roundOff, netPayable }`. |

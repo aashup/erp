@@ -1,58 +1,105 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# api
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel REST backend for the offline-first, GST-compliant ERP (Marg / Tally style) for Indian SMEs. It serves the React web app in [`../fe`](../fe) and the mobile app under `/api/v1`. It covers inventory, purchase, sales, POS, double-entry accounting, payroll, reports, invoice printing, Tally import and offline sync.
 
-## About Laravel
+> Older docs (`CLAUDE.md`, the root `claude.md`) say "Laravel 11". `composer.json` actually requires **`laravel/framework ^13.0`** on **PHP ^8.3** (the Docker image uses PHP 8.4).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Package | Purpose |
+|---|---|
+| `laravel/framework` ^13 | Framework |
+| `laravel/sanctum` ^4.3 | Bearer-token API auth (`auth:sanctum`) |
+| `spatie/laravel-permission` ^7.2 | Roles and permissions (UUID primary keys, see [config](config/README.md)) |
+| `spatie/laravel-activitylog` ^4.12 | Audit trail (`activity_log`), shown by `GET /reports/audit-trail` |
+| `barryvdh/laravel-dompdf` ^3.1 | A4 invoice PDFs and payslip PDFs |
+| `laravel/tinker` | REPL |
+| dev: `laravel/telescope`, `laravel/pint`, `laravel/pail`, `phpunit/phpunit` ^12, `fakerphp/faker`, `mockery` | Debugging, formatting, logs, tests |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The packages `maatwebsite/excel` and `@nozbe/watermelondb` appear in the plan docs but are **not installed**.
 
-## Learning Laravel
+## Setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Docker (recommended), from the repo root
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+make start                 # docker compose up -d (api on :8000, runs composer install + artisan serve)
+make migrate-fresh-seed    # php artisan migrate:fresh --seed inside the api container
+make backend-log           # follow api logs
+make tinker | make pint    # tinker REPL / code formatter
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The `api` service bind-mounts `./api` and reads `./api/.env`. The Dockerfile also builds the `odbc` PHP extension, which the Tally ODBC import uses.
 
-## Contributing
+### Local
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+cd api
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan serve
+```
 
-## Code of Conduct
+`composer setup` and `composer dev` (serve + queue + pail + vite) are also defined.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Demo logins (admin / manager / accountant / salesman) are created by [`UserSeeder`](database/seeders/README.md). The credentials are in the root [`claude.md`](../claude.md).
 
-## Security Vulnerabilities
+### Environment variables (`.env.example`)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Names only. Use your own values.
 
-## License
+- **App:** `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE`, `APP_MAINTENANCE_DRIVER`, `BCRYPT_ROUNDS`
+- **Logging:** `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL`, `LOG_LEVEL`
+- **Database:** `DB_CONNECTION` (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` are commented out in the example; set them for MySQL)
+- **Session / cache / queue:** `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_ENCRYPT`, `SESSION_PATH`, `SESSION_DOMAIN`, `BROADCAST_CONNECTION`, `FILESYSTEM_DISK`, `QUEUE_CONNECTION`, `CACHE_STORE`, `MEMCACHED_HOST`, `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT`
+- **Mail:** `MAIL_MAILER`, `MAIL_SCHEME`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`
+- **AWS:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_USE_PATH_STYLE_ENDPOINT`
+- **Other:** `VITE_APP_NAME`, `TELESCOPE_ENABLED`
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Some integration settings live **per company in the `company_settings` table**, not in `.env`: the OCR provider, model and API key (`ocr_provider`, `ocr_model`, `ocr_api_key`) and `tally_server_url`.
+
+## Folder map
+
+| Path | What's there |
+|---|---|
+| [`app/Http/Controllers/Api/V1`](app/Http/Controllers/Api/V1/README.md) | All API controllers (39) |
+| [`app/Http/Requests`](app/Http/Requests/README.md) | Form requests (auth only) |
+| [`app/Models`](app/Models/README.md) | Eloquent models (44) |
+| [`app/Policies`](app/Policies/README.md) | Authorization policies (26) |
+| [`app/Services`](app/Services/README.md) | Accounting posting, PDF/thermal rendering, payroll, Tally import, default chart of accounts |
+| [`app/Traits`](app/Traits/README.md) | `HasUuid`, `HasSyncColumns`, `BelongsToCompany`, `FiltersByFinancialYear` |
+| [`app/Observers`](app/Observers/README.md) | Company / FY / Party / Employee side effects |
+| [`app/Helpers`](app/Helpers/README.md) | `NumberToWords` (Indian amount in words) |
+| [`app/Console/Commands`](app/Console/Commands/README.md) | `accounting:snapshot-closing-balances` |
+| [`app/Providers`](app/Providers/README.md) | Observer and policy registration, Telescope |
+| [`config`](config/README.md) | Non-default config notes |
+| [`database/migrations`](database/migrations/README.md) | Schema, grouped by module |
+| [`database/seeders`](database/seeders/README.md) | Demo company, users, masters, transactions |
+| [`database/factories`](database/factories/README.md) | Model factories |
+| [`routes`](routes/README.md) | Route groups and the full endpoint reference |
+| [`resources/views`](resources/views/README.md) | Invoice templates (A4 + thermal), public share page, payslip |
+| [`tests`](tests/README.md) | PHPUnit setup (placeholder tests only) |
+
+The existing [`CLAUDE.md`](CLAUDE.md) and [`PLAN.md`](PLAN.md) hold deeper design notes (Tally import, payroll, Spatie gotchas).
+
+## Key conventions
+
+- **UUID primary keys everywhere** ([`HasUuid`](app/Traits/README.md)). Spatie `roles`/`permissions` use a `uuid` PK column, not `id`.
+- **Sync columns.** Almost every table has `sync_status` (`pending|synced|conflict`), `device_id`, `synced_at` and `updated_at_local` ([`HasSyncColumns`](app/Traits/README.md)). `POST /sync/push` and `GET /sync/pull` exchange them.
+- **Multi-tenancy.** [`BelongsToCompany`](app/Traits/README.md) adds a global scope `company_id = auth()->user()->company_id` and auto-fills `company_id` on create. Line tables (`*_lines`, `batches`, `payroll_entries`) have no `company_id` and are scoped through their parent. `User` is **not** company-scoped.
+- **Financial year is resolved on the server** from the document date (`whereDate(start_date <= date <= end_date)`, 422 if none) for PO, SO, sales invoices and purchase invoices. Auto-posted vouchers inherit `$invoice->financialYear`. Payments, receipts and payroll resolve the FY from the date and **fall back to the `is_current` FY**.
+- **FY dates are stored as UTC.** IST dates land one day earlier in the `date` columns (for example, April 1 is stored as `…-03-31`). `whereDate()` comparisons stay consistent.
+- **Double entry.** Every voucher balances (sum of Dr equals sum of Cr). Invoices, payments/receipts, POS checkout and payroll auto-post through [`AccountingService`](app/Services/README.md). Vouchers are meant to be append-only (`DELETE /vouchers/{id}` returns 422).
+- **Stock ledger is append-only.** Cancellations write `*_reversal` rows.
+- **Document numbering.** Orders and invoices use per-FY [`document_counters`](database/migrations/README.md) (prefix such as `SI2627`). Voucher numbers use a company-wide counter in `company_settings` (`PREFIX-00001`).
+- **Migrations are edited in place.** Don't add new migration files during initial development. Change the existing file and run `php artisan migrate:fresh --seed`.
+- **Permissions** are `<module>.<view|create|edit|delete>` for the modules `inventory, purchase, sales, pos, accounting, party, branch, user, role, payroll, audit`. See [Policies](app/Policies/README.md).
+
+## Tests
+
+```bash
+php artisan test        # or: composer test   (clears config first)
+```
+
+`tests/bootstrap.php` refuses to run unless `APP_ENV=testing` and the database is named `testing`, with no cached config. Only the stock Laravel example tests exist. See [tests](tests/README.md).

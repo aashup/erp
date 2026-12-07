@@ -14,6 +14,8 @@ class TallyImportController extends Controller
 
     public function testConnection(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $companyId = $request->user()->company_id;
         $url = CompanySetting::getValue($companyId, 'tally_server_url', 'http://localhost:9000');
 
@@ -22,6 +24,8 @@ class TallyImportController extends Controller
 
     public function testOdbcConnection(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $companyId = $request->user()->company_id;
         $url = CompanySetting::getValue($companyId, 'tally_server_url', 'http://localhost:9000');
 
@@ -30,6 +34,8 @@ class TallyImportController extends Controller
 
     public function fetchGroups(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $companyId = $request->user()->company_id;
         $url = CompanySetting::getValue($companyId, 'tally_server_url', 'http://localhost:9000');
 
@@ -44,6 +50,8 @@ class TallyImportController extends Controller
 
     public function fetchLedgers(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $companyId = $request->user()->company_id;
         $url    = CompanySetting::getValue($companyId, 'tally_server_url', 'http://localhost:9000');
         $method = $request->query('connection_method', 'xml'); // 'xml' or 'odbc'
@@ -61,6 +69,8 @@ class TallyImportController extends Controller
 
     public function importLedgers(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $request->validate([
             'mode'              => 'required|in:live,file',
             'xml_content'       => 'required_if:mode,file|string',
@@ -91,6 +101,8 @@ class TallyImportController extends Controller
 
     public function fetchStockItems(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $companyId = $request->user()->company_id;
         $url    = CompanySetting::getValue($companyId, 'tally_server_url', 'http://localhost:9000');
         $method = $request->query('connection_method', 'xml');
@@ -108,6 +120,9 @@ class TallyImportController extends Controller
 
     public function importStockItems(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('inventory.create');
+        $this->requireAnyPermission('accounting.create');
+
         $request->validate([
             'mode'              => 'required|in:live,file',
             'xml_content'       => 'required_if:mode,file|string',
@@ -138,6 +153,8 @@ class TallyImportController extends Controller
 
     public function importVouchers(Request $request): JsonResponse
     {
+        $this->requireAnyPermission('accounting.create');
+
         $request->validate([
             'mode'              => 'required|in:live,file',
             'xml_content'       => 'required_if:mode,file|string',

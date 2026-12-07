@@ -451,6 +451,10 @@ class SalesInvoiceController extends Controller
             ->with('lines')
             ->get();
 
+        foreach ($invoices as $invoice) {
+            $this->authorize('update', $invoice);
+        }
+
         $cancelled = 0;
         $skipped = 0;
 

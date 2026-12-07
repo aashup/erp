@@ -45,11 +45,15 @@ class SalaryStructureController extends Controller
 
     public function show(SalaryStructure $salaryStructure): JsonResponse
     {
+        $this->requireAnyPermission('payroll.view');
+
         return response()->json(['data' => $salaryStructure]);
     }
 
     public function update(Request $request, SalaryStructure $salaryStructure): JsonResponse
     {
+        $this->requireAnyPermission('payroll.edit');
+
         $validated = $request->validate([
             'effective_from' => 'sometimes|date',
             'basic' => 'sometimes|numeric|min:0',
@@ -69,6 +73,8 @@ class SalaryStructureController extends Controller
 
     public function destroy(SalaryStructure $salaryStructure): JsonResponse
     {
+        $this->requireAnyPermission('payroll.delete');
+
         $salaryStructure->delete();
 
         return response()->json(['message' => 'Salary structure deleted']);
