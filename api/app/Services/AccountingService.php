@@ -28,7 +28,9 @@ class AccountingService
         $companyId = $invoice->company_id;
         $party = Party::find($invoice->party_id);
 
-        if (! $party || ! $party->debtor_ledger_id) {
+        // A vendor buying from us has no debtor ledger; its creditor ledger takes the entry
+        $partyLedgerId = $party?->debtor_ledger_id ?? $party?->creditor_ledger_id;
+        if (! $partyLedgerId) {
             return null;
         }
 
@@ -42,7 +44,7 @@ class AccountingService
             return null;
         }
 
-        return DB::transaction(function () use ($invoice, $party, $salesLedger, $companyId, $userId, $fy) {
+        return DB::transaction(function () use ($invoice, $party, $partyLedgerId, $salesLedger, $companyId, $userId, $fy) {
             $voucherNumber = $this->generateVoucherNumber($companyId, 'sales');
 
             $entry = Voucher::create([
@@ -61,7 +63,7 @@ class AccountingService
 
             // Dr: Party Debtor Ledger (grand_total)
             $entry->lines()->create([
-                'ledger_id' => $party->debtor_ledger_id,
+                'ledger_id' => $partyLedgerId,
                 'debit' => $invoice->grand_total,
                 'credit' => 0,
                 'narration' => "Sale to {$party->name}",
@@ -174,6 +176,19 @@ class AccountingService
     }
 
     /**
+     * Remove the auto-posted voucher(s) of a document that was cancelled, edited or deleted.
+     */
+    public function removeVouchers(string $referenceType, string $referenceId): void
+    {
+        Voucher::where('reference_type', $referenceType)
+            ->where('reference_id', $referenceId)
+            ->each(function ($voucher) {
+                $voucher->lines()->delete();
+                $voucher->delete();
+            });
+    }
+
+    /**
      * Create a journal entry for a Payment (paying a vendor).
      *
      * Dr: Party Creditor Ledger (amount)
@@ -181,7 +196,9 @@ class AccountingService
      */
     public function postPayment(string $companyId, Party $party, float $amount, string $paymentMode, string $receiptDate, string $narration, string $userId, ?string $referenceType = null, ?string $referenceId = null): ?Voucher
     {
-        if (! $party->creditor_ledger_id) {
+        // Refunding a customer: a party without a creditor ledger is posted to its debtor ledger
+        $partyLedgerId = $party->creditor_ledger_id ?? $party->debtor_ledger_id;
+        if (! $partyLedgerId) {
             return null;
         }
 
@@ -195,7 +212,7 @@ class AccountingService
             return null;
         }
 
-        return DB::transaction(function () use ($companyId, $party, $amount, $cashOrBank, $receiptDate, $narration, $userId, $fy, $referenceType, $referenceId) {
+        return DB::transaction(function () use ($companyId, $party, $partyLedgerId, $amount, $cashOrBank, $receiptDate, $narration, $userId, $fy, $referenceType, $referenceId) {
             $voucherNumber = $this->generateVoucherNumber($companyId, 'payment');
 
             $entry = Voucher::create([
@@ -214,7 +231,7 @@ class AccountingService
 
             // Dr: Party Creditor Ledger (reduces creditor balance)
             $entry->lines()->create([
-                'ledger_id' => $party->creditor_ledger_id,
+                'ledger_id' => $partyLedgerId,
                 'debit' => $amount,
                 'credit' => 0,
                 'narration' => "Payment to {$party->name}",
@@ -240,7 +257,9 @@ class AccountingService
      */
     public function postReceipt(string $companyId, Party $party, float $amount, string $paymentMode, string $receiptDate, string $narration, string $userId, ?string $referenceType = null, ?string $referenceId = null): ?Voucher
     {
-        if (! $party->debtor_ledger_id) {
+        // Refund from a vendor: a party without a debtor ledger is posted to its creditor ledger
+        $partyLedgerId = $party->debtor_ledger_id ?? $party->creditor_ledger_id;
+        if (! $partyLedgerId) {
             return null;
         }
 
@@ -254,7 +273,7 @@ class AccountingService
             return null;
         }
 
-        return DB::transaction(function () use ($companyId, $party, $amount, $cashOrBank, $receiptDate, $narration, $userId, $fy, $referenceType, $referenceId) {
+        return DB::transaction(function () use ($companyId, $party, $partyLedgerId, $amount, $cashOrBank, $receiptDate, $narration, $userId, $fy, $referenceType, $referenceId) {
             $voucherNumber = $this->generateVoucherNumber($companyId, 'receipt');
 
             $entry = Voucher::create([
@@ -281,7 +300,7 @@ class AccountingService
 
             // Cr: Party Debtor Ledger (reduces debtor balance)
             $entry->lines()->create([
-                'ledger_id' => $party->debtor_ledger_id,
+                'ledger_id' => $partyLedgerId,
                 'debit' => 0,
                 'credit' => $amount,
                 'narration' => "Receipt from {$party->name}",
@@ -722,10 +741,7 @@ class AccountingService
      */
     private function getCurrentFY(string $companyId, string $date): ?FinancialYear
     {
-        return FinancialYear::where('company_id', $companyId)
-            ->whereDate('start_date', '<=', $date)
-            ->whereDate('end_date', '>=', $date)
-            ->first()
+        return FinancialYear::forDate($companyId, $date)
             ?? FinancialYear::where('company_id', $companyId)
                 ->where('is_current', true)
                 ->first();

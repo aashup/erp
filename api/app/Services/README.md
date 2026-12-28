@@ -20,14 +20,24 @@ Every posting method creates a `Voucher` (`source = 'auto'`, `is_posted = true`,
 |---|---|---|---|
 | `postSalesInvoice($invoice, $userId)` | Party `debtor_ledger_id` (grand_total). Round Off when `round_off < 0` | `sales_account` (taxable_amount), `output_cgst/sgst/igst`. Round Off when `round_off > 0` (the `round_off` ledger is lazily created under Indirect Income) | `$invoice->financialYear` |
 | `postPurchaseInvoice($invoice, $userId)` | `purchase_account` (taxable_amount), `input_cgst/sgst/igst` | Party `creditor_ledger_id` (grand_total) | `$invoice->financialYear` |
-| `postPayment($companyId, $party, $amount, $mode, $date, …)` | Party creditor ledger | Cash (`cash`) or the first ledger under the `bank_account` group (for bank, cheque, upi and other modes) | `getCurrentFY($date)` |
-| `postReceipt(...)` | Cash/Bank | Party debtor ledger | `getCurrentFY($date)` |
+| `postPayment($companyId, $party, $amount, $mode, $date, …)` | Party creditor ledger (debtor ledger if it has none) | Cash (`cash`) or the first ledger under the `bank_account` group (for bank, cheque, upi and other modes) | `getCurrentFY($date)` |
+| `postReceipt(...)` | Cash/Bank | Party debtor ledger (creditor ledger if it has none) | `getCurrentFY($date)` |
 | `postPayroll($run, $userId)` (type `payroll`, prefix `PRL`) | `salary_expense` (gross + employer PF + employer ESI) | Each employee's salary ledger (net). `salary_payable` (TDS, and the fallback for employees without a ledger). `pf_payable`, `esi_payable` (employee + employer), `pt_payable` | `getCurrentFY` |
 | `postPayrollPayment($run, $entries, $paymentLedger, $userId)` | Employee salary ledgers (net) | Chosen cash/bank ledger | Today |
 | `postAdvancePayment($employee, $paymentLedger, $amount, $date, …)` (`source = 'advance'`) | `employee_advances_account` (lazily created under group code 1240 or 1200) | Cash/bank ledger | `getCurrentFY($date)` |
 
 - `getCurrentFY()` finds the FY that covers the date, otherwise **falls back to the `is_current` FY**.
 - Voucher numbers come from `generateVoucherNumber()`, which uses `CompanySetting::getAndIncrementVoucherIndex()` and `Voucher::getTypePrefix()` to produce `SAL-00001`. This is a company-wide sequence, not per FY. The voucher-type rows in `document_counters` are not used for this.
+
+## LedgerOpenings
+
+Opening balance of every ledger on a report's first day, worked out live from posted entries:
+
+- Assets, liabilities and equity carry on from year to year. Income and expenses start again each FY.
+- Earlier years' profit or loss opens in the system ledger `profit_and_loss` ("Profit & Loss A/c", under Reserves & Surplus) until a journal moves it to Capital. Older companies get this ledger the first time it is needed.
+- Opening stock entries count as held from the first moment of their FY, never as profit. Until Capital's opening balance includes their value, the reports show it as a difference.
+- Stock held when the FY began opens in the `stock` ledger. The balance sheet leaves it out, because it shows closing stock on its own line.
+- An income or expense ledger's own `opening_balance` belongs to the year of its `opening_date` or, without one, of the company's first entry.
 
 ## InvoicePdfService
 

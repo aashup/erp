@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class UserController extends Controller
@@ -60,15 +61,28 @@ class UserController extends Controller
             'role' => 'required|in:admin,manager,accountant,salesman',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'boolean',
+            'password' => 'nullable|string|min:8|max:255',
         ]);
 
-        $validated['password'] = Str::random(12);
+        $this->guardAdminRole($validated['role']);
+
+        // Without a chosen password, return the generated one, this once, so it can be passed on
+        $temporaryPassword = empty($validated['password']) ? Str::random(12) : null;
+        $validated['password'] = $temporaryPassword ?? $validated['password'];
         $validated['company_id'] = $companyId;
         $validated['is_active'] = $validated['is_active'] ?? true;
 
-        $user = User::create($validated);
+        $user = DB::transaction(function () use ($validated) {
+            $user = User::create($validated);
+            $user->assignRole($validated['role']); // the role's permissions
 
-        return response()->json(['data' => $user->load(['branch'])], 201);
+            return $user;
+        });
+
+        return response()->json([
+            'data' => $user->load(['branch']),
+            ...($temporaryPassword ? ['temporary_password' => $temporaryPassword] : []),
+        ], 201);
     }
 
     public function show(User $user): JsonResponse
@@ -89,11 +103,35 @@ class UserController extends Controller
             'role' => 'sometimes|in:admin,manager,accountant,salesman',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'sometimes|boolean',
+            'password' => 'sometimes|string|min:8|max:255',
         ]);
 
-        $user->update($validated);
+        $newRole = $validated['role'] ?? $user->role;
+
+        if ($newRole !== $user->role) {
+            $this->guardAdminRole($newRole, $user->role);
+        }
+
+        abort_if(isset($validated['password']) && auth()->user()->role !== 'admin', 403, 'Only an admin can set a password.');
+
+        DB::transaction(function () use ($user, $validated, $newRole) {
+            $user->update($validated);
+
+            if (isset($validated['role'])) {
+                $user->syncRoles([$newRole]);
+            }
+
+            if (isset($validated['password'])) {
+                $user->tokens()->delete(); // sign out devices using the old password
+            }
+        });
 
         return response()->json(['data' => $user->load(['branch'])]);
+    }
+
+    private function guardAdminRole(string ...$roles): void
+    {
+        abort_if(in_array('admin', $roles) && auth()->user()->role !== 'admin', 403, 'Only an admin can give or remove the admin role.');
     }
 
     public function destroy(User $user): JsonResponse

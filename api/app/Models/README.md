@@ -42,7 +42,7 @@ Schema details are in [migrations](../../database/migrations/README.md).
 | `Party` | `parties` | U S C D L | debtorLedger, creditorLedger, orders, invoices, paymentReceipts. Observed by `PartyObserver` |
 | `AccountingGroup` | `accounting_groups` | U S C D L | parent, children, ledgers. `findBySystemKey($companyId, $key)` |
 | `Ledger` | `ledgers` | U S C D L | group, `ledgerable` (morph to Party or Employee), voucherLines, closingBalances, creator, updater. `findBySystemKey()` |
-| `LedgerClosingBalance` | `ledger_closing_balances` | U | financialYear, ledger, company. Per-FY snapshot used as the next FY's opening |
+| `LedgerClosingBalance` | `ledger_closing_balances` | U | financialYear, ledger, company. Per-FY snapshot written by the Artisan command; reports do not read it |
 | `Voucher` | `vouchers` | U S C L | financialYear, lines, creator, `reference` (morph to the source document). `getTypePrefix()` maps type to `PUR/SAL/PAY/REC/JOU/CON/PRL` |
 | `VoucherLine` | `voucher_lines` | U S | voucher, ledger (`debit` / `credit`) |
 | `PaymentReceipt` | `payment_receipts` | U S C D L | party, creator |

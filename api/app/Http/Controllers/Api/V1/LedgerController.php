@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ledger;
+use App\Services\LedgerOpenings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +16,12 @@ class LedgerController extends Controller
         $this->authorize('viewAny', Ledger::class);
 
         $query = Ledger::with('group')
+            ->select('ledgers.*') // a sort join must not replace the ledger's own id
             ->when($request->group_id, fn ($q, $g) => $q->where('group_id', $g))
             ->when($request->group_system_key, fn ($q, $k) => $q->whereHas('group', fn ($gq) => $gq->whereIn('system_key', explode(',', $k))))
             ->when($request->search, fn ($q, $s) => $q->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                    ->orWhere('alias', 'like', "%{$s}%");
+                $q->where('ledgers.name', 'like', "%{$s}%")
+                    ->orWhere('ledgers.alias', 'like', "%{$s}%");
             }));
 
         // Sorting
@@ -123,6 +125,12 @@ class LedgerController extends Controller
 
         $net = $totalDebit - $totalCredit;
 
+        // Earlier years' profit is not an entry, so add it for the ledger that holds it
+        if ($ledger->system_key === 'profit_and_loss') {
+            $openings = new LedgerOpenings($companyId, now()->toDateTimeString());
+            $net += $openings->earlierProfit();
+        }
+
         return response()->json([
             'data' => [
                 'balance' => round(abs($net), 2),
@@ -137,6 +145,15 @@ class LedgerController extends Controller
 
         if ($ledger->is_system) {
             return response()->json(['message' => 'System ledgers cannot be deleted.'], 422);
+        }
+
+        // Deleting a ledger that has entries would leave the trial balance unequal
+        if ($ledger->voucherLines()->exists()) {
+            return response()->json(['message' => 'This ledger has entries, so it cannot be deleted.'], 422);
+        }
+
+        if ($ledger->ledgerable_id && $ledger->ledgerable) {
+            return response()->json(['message' => 'This ledger belongs to a party or employee, so it cannot be deleted.'], 422);
         }
 
         $ledger->delete();

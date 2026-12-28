@@ -113,7 +113,7 @@ When a sales or purchase invoice is saved, `AccountingService` auto-creates a jo
 ### Rule: FY is always server-resolved from `invoice_date`
 
 **SalesInvoiceController** (`store` + `update`):
-- Resolves FY via `whereDate('start_date', '<=', invoice_date) AND whereDate('end_date', '>=', invoice_date)`
+- Resolves FY via `FinancialYear::forDate($companyId, invoice_date)`, which compares Indian calendar days
 - Throws 422 if no FY covers the date
 - Never trusts `financial_year_id` from the frontend
 
@@ -149,12 +149,13 @@ All report endpoints share `resolveDateRange()`:
 Endpoints: `trial-balance`, `profit-and-loss`, `balance-sheet`, `party-ledger`, `ledger-transactions`, `cash-book`, `bank-book`, `day-book`.
 All require `accounting.view` permission (`$this->authorize('viewAny', Voucher::class)`).
 
-### Financial Year Dates — IST→UTC Storage Gotcha
-FY dates are entered as Indian dates (e.g. April 1) but stored in MySQL `date` columns at UTC, so they land one day earlier:
-- April 1, 2026 IST → stored as `2026-03-31`
-- March 31, 2027 IST → stored as `2027-03-30`
+### Financial Year Dates — Indian Days vs UTC Times
+Financial years run on Indian calendar days (`start_date` is stored as `2026-04-01 00:00:00`), but invoice, voucher and receipt dates are stored as UTC times, so 1 April 00:00 IST is `03-31 18:30:00`.
 
-This is consistent and `whereDate()` comparisons work correctly — just don't be confused when reading raw DB values.
+Never compare a document date with `start_date`/`end_date` directly or with `whereDate()`. Use `FinancialYear::forDate($companyId, $date)` to find the year, and `$fy->startsAt()` / `$fy->endsAt()` to filter by one.
+
+### Opening Balances and Last Year's Profit
+`App\Services\LedgerOpenings` works out every report's opening balances live, following Tally. Earlier years' profit opens in the `profit_and_loss` system ledger ("Profit & Loss A/c") until the user moves it with a journal. `ledger_closing_balances` is not used by reports.
 
 ### Financial Year — Frontend (`fe/src/store/fyStore.ts`, `fe/src/hooks/useFinancialYear.ts`)
 - `useFYStore` persists `selectedFY` to `localStorage` key `selectedFY` (JSON)

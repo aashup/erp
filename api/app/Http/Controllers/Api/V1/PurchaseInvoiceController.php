@@ -27,6 +27,8 @@ class PurchaseInvoiceController extends Controller
         $this->authorize('viewAny', PurchaseInvoice::class);
 
         $query = PurchaseInvoice::with('party', 'branch')
+            ->select('purchase_invoices.*') // a sort join must not replace the document's own id
+            ->when($request->party_id, fn ($q, $p) => $q->where('purchase_invoices.party_id', $p))
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->search, fn ($q, $s) => $q->where('invoice_number', 'like', "%{$s}%"))
             ->when($request->date_from, fn ($q, $d) => $q->where('invoice_date', '>=', $d))
@@ -92,10 +94,7 @@ class PurchaseInvoiceController extends Controller
         [$invoice, $status] = $this->createOnce(PurchaseInvoice::class, $id, $isSame, fn () => DB::transaction(function () use ($validated, $request, $id) {
             $isInterState = $validated['is_inter_state'] ?? false;
 
-            $fy = FinancialYear::where('company_id', $request->user()->company_id)
-                ->whereDate('start_date', '<=', $validated['invoice_date'])
-                ->whereDate('end_date', '>=', $validated['invoice_date'])
-                ->first();
+            $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
 
             if (! $fy) {
                 throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
@@ -237,10 +236,11 @@ class PurchaseInvoiceController extends Controller
         $purchaseInvoice = DB::transaction(function () use ($validated, $purchaseInvoice, $request) {
             $isInterState = $validated['is_inter_state'] ?? false;
 
-            $fy = FinancialYear::where('company_id', $request->user()->company_id)
-                ->whereDate('start_date', '<=', $validated['invoice_date'])
-                ->whereDate('end_date', '>=', $validated['invoice_date'])
-                ->first();
+            $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
+
+            if (! $fy) {
+                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+            }
 
             $purchaseInvoice->update([
                 'party_id' => $validated['party_id'],
@@ -252,7 +252,7 @@ class PurchaseInvoiceController extends Controller
                 'due_date' => $validated['due_date'] ?? null,
                 'is_inter_state' => $isInterState,
                 'notes' => $validated['notes'] ?? null,
-                'financial_year_id' => $fy?->id,
+                'financial_year_id' => $fy->id,
                 'updated_by' => $request->user()->id,
             ]);
 

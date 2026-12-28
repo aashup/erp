@@ -17,9 +17,10 @@ class CompanyPolicy
         return $user->company_id === $company->id;
     }
 
+    // Same permission as saving company settings, which is the same screen
     public function update(User $user, Company $company): bool
     {
-        return $user->company_id === $company->id && $user->role === 'admin';
+        return $user->company_id === $company->id && $user->hasPermissionTo('branch.edit');
     }
 
     public function delete(User $user, Company $company): bool

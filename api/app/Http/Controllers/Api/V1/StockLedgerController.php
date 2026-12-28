@@ -23,6 +23,7 @@ class StockLedgerController extends Controller
         $this->authorize('viewAny', Item::class);
 
         $query = StockLedger::with(['item:id,name,sku,unit', 'godown:id,name', 'batch:id,batch_number'])
+            ->select('stock_ledger.*') // a sort join must not replace the entry's own id
             ->when($request->item_id, fn ($q, $v) => $q->where('stock_ledger.item_id', $v))
             ->when($request->godown_id, fn ($q, $v) => $q->where('stock_ledger.godown_id', $v))
             ->when($request->type, fn ($q, $v) => $q->where('stock_ledger.type', $v))
@@ -135,7 +136,7 @@ class StockLedgerController extends Controller
             'godown_id' => $validated['godown_id'],
             'batch_id' => $validated['batch_id'] ?? null,
             'type' => 'opening',
-            'date' => now()->toDateString(),
+            'date' => now(), // the exact time decides its financial year around 1 April
             'quantity' => $validated['quantity'],
             'rate' => $validated['rate'],
             'value' => $validated['quantity'] * $validated['rate'],

@@ -12,6 +12,4 @@ How the opening balance is chosen:
 - Income and expense ledgers reset to zero when a previous snapshot exists.
 - Without a previous snapshot, the ledger's static `opening_balance` is used.
 
-`ReportController` uses these snapshots as opening balances for the next FY.
-
-Run the command when closing a year, before relying on next-year reports.
+Reports do **not** use these snapshots. `LedgerOpenings` works opening balances out from the entries, so there is nothing to run when a year ends.

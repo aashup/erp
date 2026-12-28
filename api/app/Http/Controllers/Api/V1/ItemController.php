@@ -16,11 +16,12 @@ class ItemController extends Controller
         $this->authorize('viewAny', Item::class);
 
         $items = Item::with(['batches', 'itemGroup', 'alternateUnits'])
-            ->when($request->search, fn ($q, $s) => $q->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%"))
-            ->when($request->sku, fn ($q, $s) => $q->where('sku', 'like', "%{$s}%"))
-            ->when($request->item_group_id, fn ($q, $g) => $q->where('item_group_id', $g))
-            ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
-            ->when($request->unit, fn ($q, $u) => $q->where('unit', $u));
+            ->select('items.*') // a sort join must not replace the item's own id
+            ->when($request->search, fn ($q, $s) => $q->where('items.name', 'like', "%{$s}%")->orWhere('items.sku', 'like', "%{$s}%"))
+            ->when($request->sku, fn ($q, $s) => $q->where('items.sku', 'like', "%{$s}%"))
+            ->when($request->item_group_id, fn ($q, $g) => $q->where('items.item_group_id', $g))
+            ->when($request->filled('is_active'), fn ($q) => $q->where('items.is_active', $request->boolean('is_active')))
+            ->when($request->unit, fn ($q, $u) => $q->where('items.unit', $u));
 
         // Sorting
         if ($request->sort_by) {

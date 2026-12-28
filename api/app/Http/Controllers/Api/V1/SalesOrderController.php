@@ -26,6 +26,8 @@ class SalesOrderController extends Controller
         $this->authorize('viewAny', SalesOrder::class);
 
         $query = SalesOrder::with('party', 'branch')
+            ->select('sales_orders.*') // a sort join must not replace the document's own id
+            ->when($request->party_id, fn ($q, $p) => $q->where('sales_orders.party_id', $p))
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->search, fn ($q, $s) => $q->where('so_number', 'like', "%{$s}%"))
             ->when($request->date_from, fn ($q, $d) => $q->where('so_date', '>=', $d))
@@ -75,10 +77,7 @@ class SalesOrderController extends Controller
 
         $so = DB::transaction(function () use ($validated, $request) {
             // Always resolve financial year from SO date
-            $fy = FinancialYear::where('company_id', $request->user()->company_id)
-                ->whereDate('start_date', '<=', $validated['so_date'])
-                ->whereDate('end_date', '>=', $validated['so_date'])
-                ->first();
+            $fy = FinancialYear::forDate($request->user()->company_id, $validated['so_date']);
 
             if (! $fy) {
                 throw ValidationException::withMessages(['so_date' => 'No financial year found for the selected date']);
@@ -211,10 +210,7 @@ class SalesOrderController extends Controller
 
             // Backfill financial_year_id on confirm if missing (e.g. manually-numbered SOs)
             if ($newStatus === 'confirmed' && ! $salesOrder->financial_year_id) {
-                $fy = FinancialYear::where('company_id', $salesOrder->company_id)
-                    ->whereDate('start_date', '<=', $salesOrder->so_date)
-                    ->whereDate('end_date', '>=', $salesOrder->so_date)
-                    ->first();
+                $fy = FinancialYear::forDate($salesOrder->company_id, $salesOrder->so_date);
 
                 if ($fy) {
                     $updateData['financial_year_id'] = $fy->id;
@@ -255,10 +251,7 @@ class SalesOrderController extends Controller
             ->first();
 
         // Generate invoice number using DocumentCounter
-        $fyId = $so->financial_year_id ?? FinancialYear::where('company_id', $so->company_id)
-            ->whereDate('start_date', '<=', now())
-            ->whereDate('end_date', '>=', now())
-            ->first()?->id;
+        $fyId = $so->financial_year_id ?? FinancialYear::forDate($so->company_id, $so->so_date)?->id;
 
         if (! $fyId) {
             throw ValidationException::withMessages(['invoice_date' => 'No financial year found for invoice date']);

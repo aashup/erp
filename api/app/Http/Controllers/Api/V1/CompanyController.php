@@ -25,12 +25,7 @@ class CompanyController extends Controller
 
     public function update(Request $request, Company $company): JsonResponse
     {
-        $user = auth()->user();
-
-        // Users can only update their own company
-        if ($user->company_id !== $company->id) {
-            abort(403, 'Unauthorized');
-        }
+        $this->authorize('update', $company);
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
@@ -52,11 +47,7 @@ class CompanyController extends Controller
 
     public function uploadLogo(Request $request, Company $company): JsonResponse
     {
-        $user = auth()->user();
-
-        if ($user->company_id !== $company->id) {
-            abort(403, 'Unauthorized');
-        }
+        $this->authorize('update', $company);
 
         $request->validate([
             'logo' => 'required|file|image|mimes:jpeg,png,webp|max:2048',

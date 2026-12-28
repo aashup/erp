@@ -40,6 +40,9 @@ class DocumentCounterController extends Controller
             abort(403);
         }
 
+        // Numbering belongs to the financial year, which only an admin may change
+        $this->authorize('update', $documentCounter->financialYear);
+
         $isLocked = Voucher::where('financial_year_id', $documentCounter->financial_year_id)
             ->where('company_id', $companyId)
             ->exists();

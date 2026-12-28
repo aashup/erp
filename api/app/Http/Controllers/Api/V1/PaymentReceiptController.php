@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PaymentReceiptController extends Controller
 {
@@ -75,66 +76,26 @@ class PaymentReceiptController extends Controller
 
             // Auto-post journal entry
             $party = Party::find($validated['party_id']);
-            if ($party) {
-                $accountingService = app(AccountingService::class);
-                $narration = "{$validated['type']} #{$receipt->receipt_number} — {$party->name}";
+            $post = $validated['type'] === 'payment' ? 'postPayment' : 'postReceipt';
+            $voucher = $party ? app(AccountingService::class)->{$post}(
+                $request->user()->company_id,
+                $party,
+                (float) $validated['amount'],
+                $validated['payment_mode'],
+                $validated['receipt_date'],
+                "{$validated['type']} #{$receipt->receipt_number} — {$party->name}",
+                $request->user()->id,
+                PaymentReceipt::class,
+                $receipt->id,
+            ) : null;
 
-                if ($validated['type'] === 'payment') {
-                    $accountingService->postPayment(
-                        $request->user()->company_id,
-                        $party,
-                        (float) $validated['amount'],
-                        $validated['payment_mode'],
-                        $validated['receipt_date'],
-                        $narration,
-                        $request->user()->id,
-                        PaymentReceipt::class,
-                        $receipt->id,
-                    );
-                } else {
-                    $accountingService->postReceipt(
-                        $request->user()->company_id,
-                        $party,
-                        (float) $validated['amount'],
-                        $validated['payment_mode'],
-                        $validated['receipt_date'],
-                        $narration,
-                        $request->user()->id,
-                        PaymentReceipt::class,
-                        $receipt->id,
-                    );
-                }
+            if (! $voucher) {
+                throw ValidationException::withMessages([
+                    'party_id' => 'Cannot save: no journal entry could be made. Check that the party and Cash/Bank ledgers and a financial year exist.',
+                ]);
             }
 
-            // Update purchase invoice balance if linked
-            if (! empty($validated['purchase_invoice_id'])) {
-                $invoice = PurchaseInvoice::find($validated['purchase_invoice_id']);
-                if ($invoice && $validated['type'] === 'payment') {
-                    $newAmountPaid = min(
-                        (float) $invoice->amount_paid + (float) $validated['amount'],
-                        (float) $invoice->grand_total
-                    );
-                    $invoice->update([
-                        'amount_paid' => $newAmountPaid,
-                        'balance_due' => max(0, (float) $invoice->grand_total - $newAmountPaid),
-                    ]);
-                }
-            }
-
-            // Update sales invoice balance if linked
-            if (! empty($validated['sales_invoice_id'])) {
-                $invoice = SalesInvoice::find($validated['sales_invoice_id']);
-                if ($invoice && $validated['type'] === 'receipt') {
-                    $newAmountPaid = min(
-                        (float) $invoice->amount_paid + (float) $validated['amount'],
-                        (float) $invoice->grand_total
-                    );
-                    $invoice->update([
-                        'amount_paid' => $newAmountPaid,
-                        'balance_due' => max(0, (float) $invoice->grand_total - $newAmountPaid),
-                    ]);
-                }
-            }
+            $this->updateInvoiceBalance($receipt);
 
             return $receipt;
         }));
@@ -168,8 +129,36 @@ class PaymentReceiptController extends Controller
     {
         $this->authorize('delete', $paymentReceipt);
 
-        $paymentReceipt->delete();
+        DB::transaction(function () use ($paymentReceipt) {
+            $paymentReceipt->delete();
+            app(AccountingService::class)->removeVouchers(PaymentReceipt::class, $paymentReceipt->id);
+            $this->updateInvoiceBalance($paymentReceipt);
+        });
 
         return response()->json(['message' => 'Payment/receipt deleted']);
+    }
+
+    /**
+     * Set the linked invoice's paid and due amounts from the payments/receipts that exist now.
+     */
+    private function updateInvoiceBalance(PaymentReceipt $receipt): void
+    {
+        [$model, $column] = $receipt->type === 'payment'
+            ? [PurchaseInvoice::class, 'purchase_invoice_id']
+            : [SalesInvoice::class, 'sales_invoice_id'];
+
+        $invoice = $receipt->{$column} ? $model::lockForUpdate()->find($receipt->{$column}) : null;
+
+        if (! $invoice) {
+            return;
+        }
+
+        $received = (float) PaymentReceipt::where($column, $invoice->id)->where('type', $receipt->type)->sum('amount');
+        $paid = min($received, (float) $invoice->grand_total);
+
+        $invoice->update([
+            'amount_paid' => $paid,
+            'balance_due' => (float) $invoice->grand_total - $paid,
+        ]);
     }
 }

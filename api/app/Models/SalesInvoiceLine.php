@@ -47,6 +47,27 @@ class SalesInvoiceLine extends Model
         ];
     }
 
+    /**
+     * Rate and value for the stock ledger, which is kept in base units.
+     *
+     * Invoice forms price a line per base unit; POS prices it per unit sold (say a box).
+     * The saved taxable amount shows which one this line used.
+     *
+     * @return array{rate: float, value: float}
+     */
+    public function stockRateAndValue(): array
+    {
+        $quantity = (float) $this->quantity;
+        $factor = (float) ($this->conversion_factor ?? 1);
+        $rate = (float) $this->rate;
+        $afterDiscount = 1 - (float) $this->discount_percent / 100;
+        $perBaseUnit = $quantity * $factor * $rate;
+
+        return abs($perBaseUnit * $afterDiscount - (float) $this->taxable_amount) < 0.01
+            ? ['rate' => $rate, 'value' => $perBaseUnit]
+            : ['rate' => $rate / $factor, 'value' => $quantity * $rate];
+    }
+
     public function salesInvoice()
     {
         return $this->belongsTo(SalesInvoice::class);

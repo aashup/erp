@@ -19,7 +19,7 @@ Permission names are `<module>.<view|create|edit|delete>`, seeded by [`RolePermi
 | `ItemGroupPolicy`, `UnitPolicy`, `GodownPolicy` | Inventory masters | `inventory` | |
 | `PartyPolicy` | Party | `party` | |
 | `BranchPolicy` | Branch | `branch` | |
-| `UserPolicy` | User | `user` | |
+| `UserPolicy` | User | `user` | `create` requires `$user->role === 'admin'` |
 | `RolePolicy` | Role and the permissions list | `role` | No company check (roles are global) |
 | `PurchaseOrderPolicy`, `PurchaseInvoicePolicy`, `PurchaseReturnPolicy` | Purchase documents | `purchase` | No PurchaseReturn controller exists yet |
 | `SalesOrderPolicy`, `SalesInvoicePolicy`, `SalesReturnPolicy` | Sales documents and invoice PDF/HTML | `sales` | No SalesReturn controller exists yet |
@@ -28,7 +28,7 @@ Permission names are `<module>.<view|create|edit|delete>`, seeded by [`RolePermi
 | `FinancialYearPolicy` | Financial years | `accounting.view` for view | `create`, `update` and `delete` require `$user->role === 'admin'` (the column, not a Spatie permission) |
 | `ActivityPolicy` | Audit trail | `audit` | |
 | `DepartmentPolicy`, `DesignationPolicy`, `EmployeePolicy`, `PayrollPolicy` | Payroll | `payroll` | |
-| `CompanyPolicy` | Company | — | Company-match only. `CompanyController` does its own `abort(403)` checks instead of calling it |
+| `CompanyPolicy` | Company | — | View is company-match only. `update` (details and logo) requires `branch.edit`, like company settings |
 | `ThermalTemplatePolicy` | Thermal templates | — | `viewAny` and `create` always return true. Other actions check company only |
 
 The `pos.*` permissions have no policy class; `POSController` checks them inline with `requireAnyPermission()` (defined in the base `Controller`).

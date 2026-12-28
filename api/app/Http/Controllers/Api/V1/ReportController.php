@@ -7,13 +7,13 @@ use App\Models\AccountingGroup;
 use App\Models\Activity;
 use App\Models\FinancialYear;
 use App\Models\Ledger;
-use App\Models\LedgerClosingBalance;
 use App\Models\Party;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Services\LedgerOpenings;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
@@ -29,6 +29,10 @@ class ReportController extends Controller
 
         $companyId = $request->user()->company_id;
         [$dateFrom, $dateTo] = $this->resolveDateRange($request);
+
+        // Worked out first: it may add the Profit & Loss A/c ledger
+        $openings = new LedgerOpenings($companyId, $dateFrom);
+        $openings->all();
 
         // 1. All active accounting groups — returned as folder/group rows
         $groups = AccountingGroup::where('company_id', $companyId)
@@ -63,8 +67,6 @@ class ReportController extends Controller
             ->get()
             ->keyBy('ledger_id');
 
-        $openingSnapshots = $this->resolveOpeningBalances($companyId, $request->financial_year_id);
-
         $rows = [];
         $grandTotalDebit = 0;
         $grandTotalCredit = 0;
@@ -93,7 +95,7 @@ class ReportController extends Controller
             $txnDebit = (float) ($txn->total_debit ?? 0);
             $txnCredit = (float) ($txn->total_credit ?? 0);
 
-            [$openingDebit, $openingCredit] = $this->resolveLedgerOpening($ledger, $openingSnapshots);
+            [$openingDebit, $openingCredit] = $openings->debitCredit($ledger->id);
 
             $totalDebit = $openingDebit + $txnDebit;
             $totalCredit = $openingCredit + $txnCredit;
@@ -174,8 +176,7 @@ class ReportController extends Controller
             ->orderBy('vouchers.created_at')
             ->get();
 
-        $openingSnapshots = $this->resolveOpeningBalances($companyId, $request->financial_year_id);
-        [$openingDebit, $openingCredit] = $this->resolveLedgerOpening($ledger, $openingSnapshots);
+        [$openingDebit, $openingCredit] = (new LedgerOpenings($companyId, $dateFrom))->debitCredit($ledger->id);
         $runningBalance = $openingDebit - $openingCredit;
 
         $rows = [];
@@ -222,53 +223,15 @@ class ReportController extends Controller
      */
     private function calcStockValues(string $companyId, ?string $dateFrom, ?string $dateTo): array
     {
-        // Helper: sum of (qty × item.purchase_price) for all items with a given date filter
-        $stockValue = function (?string $beforeDate, ?string $upToDate) use ($companyId): float {
-            $query = DB::table('stock_ledger as sl')
-                ->where('sl.company_id', $companyId);
-
-            if ($beforeDate) {
-                $query->whereDate('sl.date', '<', $beforeDate);
-            } elseif ($upToDate) {
-                $query->whereDate('sl.date', '<=', $upToDate);
-            }
-
-            $rows = $query
-                ->select('sl.item_id', DB::raw('SUM(sl.quantity) as total_qty'))
-                ->groupBy('sl.item_id')
-                ->havingRaw('SUM(sl.quantity) > 0')
-                ->get();
-
-            if ($rows->isEmpty()) {
-                return 0.0;
-            }
-
-            $itemIds = $rows->pluck('item_id')->toArray();
-            $prices = DB::table('items')
-                ->whereIn('id', $itemIds)
-                ->pluck('purchase_price', 'id');
-
-            $value = 0.0;
-            foreach ($rows as $row) {
-                $price = (float) ($prices[$row->item_id] ?? 0);
-                $value += (float) $row->total_qty * $price;
-            }
-
-            return $value;
-        };
+        $stockValue = fn (?string $before, ?string $upTo) => LedgerOpenings::stockValue($companyId, $before, $upTo);
 
         if ($dateFrom) {
             // Date range provided: opening = stock on hand BEFORE period start
             $openingStock = $stockValue($dateFrom, null);
             $closingStock = $stockValue(null, $dateTo ?? date('Y-m-d'));
         } else {
-            // No date range: opening = only 'opening' type entries (preserves the
-            // original entered rate), closing = current stock at purchase price
-            $openingStock = (float) DB::table('stock_ledger')
-                ->where('company_id', $companyId)
-                ->where('type', 'opening')
-                ->sum('value');
-
+            // No date range: opening = the opening entries, valued like closing stock
+            $openingStock = LedgerOpenings::stockValue($companyId, null, null, openingOnly: true);
             $closingStock = $stockValue(null, null);
         }
 
@@ -281,86 +244,21 @@ class ReportController extends Controller
     private function resolveDateRange(Request $request): array
     {
         if ($request->date_from && $request->date_to) {
-            return [$request->date_from, $request->date_to];
+            return [
+                Carbon::parse($request->date_from)->utc()->toDateTimeString(),
+                Carbon::parse($request->date_to)->utc()->toDateTimeString(),
+            ];
         }
 
         $fyId = $request->financial_year_id;
         if ($fyId) {
             $fy = FinancialYear::find($fyId);
             if ($fy) {
-                return [
-                    $fy->start_date . 'T00:00:00.000Z',
-                    $fy->end_date   . 'T23:59:59.999Z',
-                ];
+                return [$fy->startsAt()->toDateTimeString(), $fy->endsAt()->toDateTimeString()];
             }
         }
 
         return [null, null];
-    }
-
-    /**
-     * Resolve the effective opening balance snapshots for a given FY.
-     *
-     * Returns a Collection keyed by ledger_id containing LedgerClosingBalance
-     * records from the immediately preceding FY. Empty collection means no prior
-     * snapshot exists — callers should fall back to the static ledger opening balance.
-     */
-    private function resolveOpeningBalances(string $companyId, ?string $financialYearId): Collection
-    {
-        if (!$financialYearId) {
-            return collect();
-        }
-
-        $currentFY = FinancialYear::find($financialYearId);
-        if (!$currentFY) {
-            return collect();
-        }
-
-        $previousFY = FinancialYear::where('company_id', $companyId)
-            ->whereDate('end_date', '<', $currentFY->start_date)
-            ->orderByDesc('end_date')
-            ->first();
-
-        if (!$previousFY) {
-            return collect();
-        }
-
-        return LedgerClosingBalance::where('financial_year_id', $previousFY->id)
-            ->get()
-            ->keyBy('ledger_id');
-    }
-
-    /**
-     * Resolve a single ledger's opening debit/credit using the snapshot collection.
-     *
-     * Rules:
-     *  - Balance-sheet accounts (asset/liability/equity): use previous FY closing snapshot.
-     *  - P&L accounts (income/expense): reset to zero in any non-first FY (snapshots exist).
-     *  - Fallback: static ledger.opening_balance when no snapshot collection is available.
-     *
-     * @return array{float, float} [$openingDebit, $openingCredit]
-     */
-    private function resolveLedgerOpening(Ledger $ledger, Collection $openingSnapshots): array
-    {
-        $snap      = $openingSnapshots->get($ledger->id);
-        $groupType = $ledger->group?->type ?? 'asset';
-        $isPnL     = in_array($groupType, ['income', 'expense']);
-
-        if ($snap && !$isPnL) {
-            return [
-                $snap->balance_type === 'dr' ? (float) $snap->closing_balance : 0.0,
-                $snap->balance_type === 'cr' ? (float) $snap->closing_balance : 0.0,
-            ];
-        }
-
-        if ($openingSnapshots->isNotEmpty() && $isPnL) {
-            return [0.0, 0.0];
-        }
-
-        return [
-            $ledger->opening_type === 'dr' ? (float) $ledger->opening_balance : 0.0,
-            $ledger->opening_type === 'cr' ? (float) $ledger->opening_balance : 0.0,
-        ];
     }
 
     /**
@@ -378,6 +276,15 @@ class ReportController extends Controller
 
         $companyId = $request->user()->company_id;
         [$dateFrom, $dateTo] = $this->resolveDateRange($request);
+
+        // The position on the last day, with the profit of the year that day falls in
+        if ($dateTo) {
+            $dateFrom = FinancialYear::forDate($companyId, $dateTo)?->startsAt()->toDateTimeString() ?? $dateFrom;
+        }
+
+        // Worked out first: it may add the Profit & Loss A/c ledger
+        $openings = new LedgerOpenings($companyId, $dateFrom);
+        $openings->all();
 
         // ── 1. Balance-sheet groups & ledgers (asset, liability, equity only) ──
         $groups = AccountingGroup::where('company_id', $companyId)
@@ -413,8 +320,6 @@ class ReportController extends Controller
             ->get()
             ->keyBy('ledger_id');
 
-        $openingSnapshots = $this->resolveOpeningBalances($companyId, $request->financial_year_id);
-
         // ── 3. Build rows ─────────────────────────────────────────────────────
         $rows = [];
         $totalAssets = 0;
@@ -444,7 +349,8 @@ class ReportController extends Controller
             $txnDebit = (float) ($txn->total_debit ?? 0);
             $txnCredit = (float) ($txn->total_credit ?? 0);
 
-            [$openingDebit, $openingCredit] = $this->resolveLedgerOpening($ledger, $openingSnapshots);
+            // Stock is shown on its own line, as closing stock
+            [$openingDebit, $openingCredit] = $openings->debitCredit($ledger->id, withStock: false);
 
             $totalDebit = $openingDebit + $txnDebit;
             $totalCredit = $openingCredit + $txnCredit;
@@ -512,7 +418,7 @@ class ReportController extends Controller
             $debit = (float) ($txn->total_debit ?? 0);
             $credit = (float) ($txn->total_credit ?? 0);
 
-            [$openingDebit, $openingCredit] = $this->resolveLedgerOpening($ledger, $openingSnapshots);
+            [$openingDebit, $openingCredit] = $openings->debitCredit($ledger->id);
 
             $totalDebit = $openingDebit + $debit;
             $totalCredit = $openingCredit + $credit;
@@ -599,7 +505,9 @@ class ReportController extends Controller
             ->get()
             ->keyBy('ledger_id');
 
-        $openingSnapshots = $this->resolveOpeningBalances($companyId, $request->financial_year_id);
+        // Only entries in the chosen dates count; a ledger's own opening balance belongs to the start of its year
+        $openings = new LedgerOpenings($companyId, $dateFrom);
+        $fromYearStart = ! $dateFrom || ! $openings->yearStart() || $dateFrom <= $openings->yearStart();
 
         $rows = [];
         $totalIncome = 0;
@@ -624,10 +532,10 @@ class ReportController extends Controller
             $debit = (float) ($txn->total_debit ?? 0);
             $credit = (float) ($txn->total_credit ?? 0);
 
-            [$openingDebit, $openingCredit] = $this->resolveLedgerOpening($ledger, $openingSnapshots);
+            $opening = $fromYearStart ? $openings->ownOpening($ledger) : 0.0;
 
-            $totalDebit = $openingDebit + $debit;
-            $totalCredit = $openingCredit + $credit;
+            $totalDebit = max($opening, 0.0) + $debit;
+            $totalCredit = max(-$opening, 0.0) + $credit;
 
             $groupType = $ledger->group?->type;
 
@@ -699,7 +607,7 @@ class ReportController extends Controller
             ]);
         }
 
-        return response()->json($this->buildLedgerBook($companyId, $ledger, $dateFrom, $dateTo, $request->financial_year_id));
+        return response()->json($this->buildLedgerBook($companyId, $ledger, $dateFrom, $dateTo));
     }
 
     /**
@@ -731,7 +639,7 @@ class ReportController extends Controller
                 ->where('company_id', $companyId)
                 ->findOrFail($ledgerId);
 
-            $book = $this->buildLedgerBook($companyId, $selectedLedger, $dateFrom, $dateTo, $request->financial_year_id);
+            $book = $this->buildLedgerBook($companyId, $selectedLedger, $dateFrom, $dateTo);
             $data = $book['data'];
             $closingBalance = $book['closing_balance'];
             $selectedLedger = $book['ledger'];
@@ -819,7 +727,7 @@ class ReportController extends Controller
     /**
      * Shared helper — build ledger book (opening + transactions + closing).
      */
-    private function buildLedgerBook(string $companyId, Ledger $ledger, ?string $dateFrom, ?string $dateTo, ?string $financialYearId = null): array
+    private function buildLedgerBook(string $companyId, Ledger $ledger, ?string $dateFrom, ?string $dateTo): array
     {
         $query = DB::table('voucher_lines')
             ->join('vouchers', 'voucher_lines.voucher_id', '=', 'vouchers.id')
@@ -846,8 +754,7 @@ class ReportController extends Controller
             ->orderBy('vouchers.created_at')
             ->get();
 
-        $openingSnapshots = $this->resolveOpeningBalances($companyId, $financialYearId);
-        [$openingDebit, $openingCredit] = $this->resolveLedgerOpening($ledger, $openingSnapshots);
+        [$openingDebit, $openingCredit] = (new LedgerOpenings($companyId, $dateFrom))->debitCredit($ledger->id);
         $runningBalance = $openingDebit - $openingCredit;
 
         $rows = [];
@@ -911,8 +818,8 @@ class ReportController extends Controller
         if ($fyId) {
             $fy = FinancialYear::find($fyId);
             if ($fy) {
-                $dateFrom = $fy->start_date . 'T00:00:00.000Z';
-                $dateTo   = $fy->end_date   . 'T23:59:59.999Z';
+                $dateFrom = $fy->startsAt()->toDateTimeString();
+                $dateTo   = $fy->endsAt()->toDateTimeString();
             }
         }
 
@@ -941,20 +848,17 @@ class ReportController extends Controller
             ->orderBy('vouchers.created_at')
             ->get();
 
-        // Calculate running balance — use previous FY snapshot if available
-        $openingSnapshots  = $this->resolveOpeningBalances($companyId, $fyId);
-        $primaryLedgerId   = $party->debtor_ledger_id ?? $party->creditor_ledger_id;
-        $snap              = $openingSnapshots->get($primaryLedgerId);
+        // The party's own opening balance plus every entry before the year
+        $openingBalance = (float) $party->opening_balance * ($party->balance_type === 'cr' ? -1 : 1);
 
-        if ($snap) {
-            $openingBalance = $snap->balance_type === 'dr'
-                ? (float) $snap->closing_balance
-                : -(float) $snap->closing_balance;
-        } else {
-            $openingBalance = (float) $party->opening_balance;
-            if ($party->balance_type === 'cr') {
-                $openingBalance = -$openingBalance;
-            }
+        if ($dateFrom) {
+            $openingBalance += (float) DB::table('voucher_lines')
+                ->join('vouchers', 'voucher_lines.voucher_id', '=', 'vouchers.id')
+                ->where('vouchers.company_id', $companyId)
+                ->where('vouchers.is_posted', true)
+                ->whereIn('voucher_lines.ledger_id', $ledgerIds)
+                ->where('vouchers.voucher_date', '<', $dateFrom)
+                ->sum(DB::raw('voucher_lines.debit - voucher_lines.credit'));
         }
 
         $runningBalance = $openingBalance;

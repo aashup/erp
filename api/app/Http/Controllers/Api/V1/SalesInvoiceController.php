@@ -11,7 +11,6 @@ use App\Models\Godown;
 use App\Models\SalesInvoice;
 use App\Models\StockLedger;
 use App\Models\ThermalTemplate;
-use App\Models\Voucher;
 use App\Services\AccountingService;
 use App\Services\InvoicePdfService;
 use App\Services\ThermalTemplateRenderer;
@@ -32,6 +31,8 @@ class SalesInvoiceController extends Controller
         $this->authorize('viewAny', SalesInvoice::class);
 
         $query = SalesInvoice::with('party', 'branch')
+            ->select('sales_invoices.*') // a sort join must not replace the document's own id
+            ->when($request->party_id, fn ($q, $p) => $q->where('sales_invoices.party_id', $p))
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->search, fn ($q, $s) => $q->where('invoice_number', 'like', "%{$s}%"))
             ->when($request->date_from, fn ($q, $d) => $q->where('invoice_date', '>=', $d))
@@ -96,10 +97,7 @@ class SalesInvoiceController extends Controller
             $isInterState = $validated['is_inter_state'] ?? false;
 
             // Always resolve financial year from invoice date
-            $fy = FinancialYear::where('company_id', $request->user()->company_id)
-                ->whereDate('start_date', '<=', $validated['invoice_date'])
-                ->whereDate('end_date', '>=', $validated['invoice_date'])
-                ->first();
+            $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
 
             if (! $fy) {
                 throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
@@ -233,33 +231,31 @@ class SalesInvoiceController extends Controller
             $isInterState = $validated['is_inter_state'] ?? false;
 
             // Re-resolve financial year in case invoice_date changed
-            $fy = FinancialYear::where('company_id', $request->user()->company_id)
-                ->whereDate('start_date', '<=', $validated['invoice_date'])
-                ->whereDate('end_date', '>=', $validated['invoice_date'])
-                ->first();
+            $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
+
+            if (! $fy) {
+                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+            }
 
             $salesInvoice->update([
                 'party_id' => $validated['party_id'],
                 'branch_id' => $validated['branch_id'] ?? null,
                 'sales_order_id' => $validated['sales_order_id'] ?? null,
-                'invoice_number' => $validated['invoice_number'],
+                'invoice_number' => $validated['invoice_number'] ?? $salesInvoice->invoice_number,
                 'invoice_date' => $validated['invoice_date'],
                 'due_date' => $validated['due_date'] ?? null,
                 'is_inter_state' => $isInterState,
                 'notes' => $validated['notes'] ?? null,
-                'financial_year_id' => $fy?->id,
+                'financial_year_id' => $fy->id,
                 'updated_by' => $request->user()->id,
             ]);
 
             $salesInvoice->lines()->delete();
-            StockLedger::where('reference_type', SalesInvoice::class)
-                ->where('reference_id', $salesInvoice->id)
-                ->delete();
+            $this->removeDraftPostings($salesInvoice);
 
             foreach ($validated['lines'] as $line) {
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
-                $baseQuantity = $line['quantity'] * $conversionFactor;
-                $taxable = ($baseQuantity * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
+                $taxable = ($line['quantity'] * $conversionFactor * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
                 $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $salesInvoice->lines()->create([
@@ -274,21 +270,6 @@ class SalesInvoiceController extends Controller
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);
-
-                StockLedger::create([
-                    'company_id' => $request->user()->company_id,
-                    'item_id' => $line['item_id'],
-                    'batch_id' => $line['batch_id'] ?? null,
-                    'godown_id' => $line['godown_id'] ?? null,
-                    'type' => 'sale',
-                    'date' => $validated['invoice_date'],
-                    'reference_type' => SalesInvoice::class,
-                    'reference_id' => $salesInvoice->id,
-                    'quantity' => -$baseQuantity,
-                    'rate' => $line['rate'],
-                    'value' => $baseQuantity * $line['rate'],
-                    'created_by' => $request->user()->id,
-                ]);
             }
 
             $salesInvoice->load('lines');
@@ -302,17 +283,6 @@ class SalesInvoiceController extends Controller
                 'grand_total' => $salesInvoice->lines->sum('line_total'),
                 'balance_due' => $salesInvoice->lines->sum('line_total'),
             ]);
-
-            // Delete old voucher(s) for this draft invoice and re-post with updated amounts
-            Voucher::where('reference_type', SalesInvoice::class)
-                ->where('reference_id', $salesInvoice->id)
-                ->each(function ($voucher) {
-                    $voucher->lines()->delete();
-                    $voucher->delete();
-                });
-
-            $salesInvoice->refresh();
-            app(AccountingService::class)->postSalesInvoice($salesInvoice, $request->user()->id);
 
             return $salesInvoice->load('lines.item', 'party', 'branch');
         });
@@ -352,7 +322,11 @@ class SalesInvoiceController extends Controller
             ]);
         }
 
-        $result = DB::transaction(function () use ($salesInvoice, $newStatus, $request) {
+        $result = DB::transaction(function () use ($salesInvoice, $newStatus, $currentStatus, $request) {
+            if ($currentStatus === 'draft') {
+                $this->removeDraftPostings($salesInvoice);
+            }
+
             $updateData = [
                 'status' => $newStatus,
                 'updated_by' => $request->user()->id,
@@ -360,10 +334,7 @@ class SalesInvoiceController extends Controller
 
             // Backfill financial_year_id on confirm if missing
             if ($newStatus === 'confirmed' && ! $salesInvoice->financial_year_id) {
-                $fy = FinancialYear::where('company_id', $salesInvoice->company_id)
-                    ->whereDate('start_date', '<=', $salesInvoice->invoice_date)
-                    ->whereDate('end_date', '>=', $salesInvoice->invoice_date)
-                    ->first();
+                $fy = FinancialYear::forDate($salesInvoice->company_id, $salesInvoice->invoice_date);
 
                 if ($fy) {
                     $updateData['financial_year_id'] = $fy->id;
@@ -392,8 +363,7 @@ class SalesInvoiceController extends Controller
                         'reference_type' => SalesInvoice::class,
                         'reference_id' => $salesInvoice->id,
                         'quantity' => -$baseQuantity,
-                        'rate' => $line->rate,
-                        'value' => $baseQuantity * $line->rate,
+                        ...$line->stockRateAndValue(),
                         'narration' => "Invoice #{$salesInvoice->invoice_number} confirmed",
                         'created_by' => $request->user()->id,
                     ]);
@@ -424,19 +394,13 @@ class SalesInvoiceController extends Controller
                         'reference_type' => SalesInvoice::class,
                         'reference_id' => $salesInvoice->id,
                         'quantity' => $baseQuantity,
-                        'rate' => $line->rate,
-                        'value' => $baseQuantity * $line->rate,
+                        ...$line->stockRateAndValue(),
                         'narration' => "Reversal: Invoice #{$salesInvoice->invoice_number} cancelled",
                         'created_by' => $request->user()->id,
                     ]);
                 }
 
-                Voucher::where('reference_type', SalesInvoice::class)
-                    ->where('reference_id', $salesInvoice->id)
-                    ->each(function ($voucher) {
-                        $voucher->lines()->delete();
-                        $voucher->delete();
-                    });
+                app(AccountingService::class)->removeVouchers(SalesInvoice::class, $salesInvoice->id);
             }
 
             return $salesInvoice->load('lines.item', 'party', 'branch');
@@ -492,19 +456,13 @@ class SalesInvoiceController extends Controller
                         'reference_type' => SalesInvoice::class,
                         'reference_id' => $invoice->id,
                         'quantity' => $baseQty,
-                        'rate' => $line->rate,
-                        'value' => $baseQty * $line->rate,
+                        ...$line->stockRateAndValue(),
                         'narration' => "Reversal: Invoice #{$invoice->invoice_number} cancelled",
                         'created_by' => $request->user()->id,
                     ]);
                 }
 
-                Voucher::where('reference_type', SalesInvoice::class)
-                    ->where('reference_id', $invoice->id)
-                    ->each(function ($voucher) {
-                        $voucher->lines()->delete();
-                        $voucher->delete();
-                    });
+                app(AccountingService::class)->removeVouchers(SalesInvoice::class, $invoice->id);
 
                 $cancelled++;
             }
@@ -515,6 +473,19 @@ class SalesInvoiceController extends Controller
             'cancelled' => $cancelled,
             'skipped' => $skipped,
         ]);
+    }
+
+    /**
+     * A draft must not affect stock or accounts: both are posted when it is confirmed.
+     * Removes what earlier versions posted when a draft was edited.
+     */
+    private function removeDraftPostings(SalesInvoice $invoice): void
+    {
+        StockLedger::where('reference_type', SalesInvoice::class)
+            ->where('reference_id', $invoice->id)
+            ->delete();
+
+        app(AccountingService::class)->removeVouchers(SalesInvoice::class, $invoice->id);
     }
 
     /**
@@ -590,7 +561,10 @@ class SalesInvoiceController extends Controller
             return response()->json(['message' => 'Only draft invoices can be deleted'], 422);
         }
 
-        $salesInvoice->delete();
+        DB::transaction(function () use ($salesInvoice) {
+            $this->removeDraftPostings($salesInvoice);
+            $salesInvoice->delete();
+        });
 
         return response()->json(['message' => 'Sales invoice deleted']);
     }

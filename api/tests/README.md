@@ -9,6 +9,10 @@ PHPUnit test suites. Coverage so far is offline sync and retry-safe creation; th
 | [`Feature/OfflineTestCase.php`](Feature/OfflineTestCase.php) | Base class: a company with a godown, item, customer and vendor, signed in as admin, plus an admin of another company |
 | [`Feature/RetrySafeCreateTest.php`](Feature/RetrySafeCreateTest.php) | Repeating a bill or receipt with the same `id` never creates a second one |
 | [`Feature/SyncTest.php`](Feature/SyncTest.php) | `sync/pull` paging, deletions, stock balances and company isolation; `sync/push` ids and refused tables |
+| [`Feature/FinancialYearBoundaryTest.php`](Feature/FinancialYearBoundaryTest.php) | Every document, report and list splits the years at midnight in India |
+| [`Feature/PostingIntegrityTest.php`](Feature/PostingIntegrityTest.php) | Stock, vouchers, paid amounts, statements and sorted lists after cancels, edits and deletes |
+| [`Feature/YearCarryForwardTest.php`](Feature/YearCarryForwardTest.php) | Balances and earlier profit carry into the next year; trial balance, balance sheet and statements agree |
+| [`Feature/UserAccessTest.php`](Feature/UserAccessTest.php) | New users can sign in with their role's permissions; who may change the company and numbering |
 | [`Feature/NumberingPerCompanyTest.php`](Feature/NumberingPerCompanyTest.php) | Two companies can use the same document number; one company cannot use it twice |
 | [`Unit/ExampleTest.php`](Unit/ExampleTest.php) | `assertTrue(true)` |
 | [`Feature/ExampleTest.php`](Feature/ExampleTest.php) | `GET /` expects 200. `routes/web.php` only defines routes under `/api`, so this test likely fails as written |

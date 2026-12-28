@@ -22,8 +22,7 @@ trait FiltersByFinancialYear
         } elseif ($request->financial_year_id) {
             $fy = FinancialYear::find($request->financial_year_id);
             if ($fy) {
-                $query->whereDate($dateColumn, '>=', $fy->start_date)
-                    ->whereDate($dateColumn, '<=', $fy->end_date);
+                $query->whereBetween($dateColumn, [$fy->startsAt(), $fy->endsAt()]);
             }
         }
 

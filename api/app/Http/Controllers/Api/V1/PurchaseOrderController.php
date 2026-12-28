@@ -26,6 +26,8 @@ class PurchaseOrderController extends Controller
         $this->authorize('viewAny', PurchaseOrder::class);
 
         $query = PurchaseOrder::with('party', 'branch')
+            ->select('purchase_orders.*') // a sort join must not replace the document's own id
+            ->when($request->party_id, fn ($q, $p) => $q->where('purchase_orders.party_id', $p))
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->search, fn ($q, $s) => $q->where('po_number', 'like', "%{$s}%"))
             ->when($request->date_from, fn ($q, $d) => $q->where('po_date', '>=', $d))
@@ -36,15 +38,15 @@ class PurchaseOrderController extends Controller
             $sortOrder = $request->sort_order === 'asc' ? 'asc' : 'desc';
 
             match ($request->sort_by) {
-                'po_number' => $query->orderBy('po_number', $sortOrder),
+                'po_number' => $query->orderBy('purchase_orders.po_number', $sortOrder),
                 'vendor_name' => $query->join('parties', 'purchase_orders.party_id', '=', 'parties.id')->orderBy('parties.name', $sortOrder),
-                'po_date' => $query->orderBy('po_date', $sortOrder),
-                'grand_total' => $query->orderBy('grand_total', $sortOrder),
-                'status' => $query->orderBy('status', $sortOrder),
-                default => $query->latest('po_date'),
+                'po_date' => $query->orderBy('purchase_orders.po_date', $sortOrder),
+                'grand_total' => $query->orderBy('purchase_orders.grand_total', $sortOrder),
+                'status' => $query->orderBy('purchase_orders.status', $sortOrder),
+                default => $query->latest('purchase_orders.po_date'),
             };
         } else {
-            $query->latest('po_date');
+            $query->latest('purchase_orders.po_date');
         }
 
         $this->applyFYFilter($query, $request);
@@ -75,10 +77,7 @@ class PurchaseOrderController extends Controller
 
         $po = DB::transaction(function () use ($validated, $request) {
             // Always resolve financial year from PO date
-            $fy = FinancialYear::where('company_id', $request->user()->company_id)
-                ->whereDate('start_date', '<=', $validated['po_date'])
-                ->whereDate('end_date', '>=', $validated['po_date'])
-                ->first();
+            $fy = FinancialYear::forDate($request->user()->company_id, $validated['po_date']);
 
             if (! $fy) {
                 throw ValidationException::withMessages(['po_date' => 'No financial year found for the selected date']);

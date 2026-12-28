@@ -17,6 +17,7 @@ use App\Traits\CreatesOnce;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class POSController extends Controller
@@ -146,10 +147,7 @@ class POSController extends Controller
             $isInterState = $validated['is_inter_state'] ?? false;
 
             // Find financial year for invoice date
-            $fy = FinancialYear::where('company_id', $companyId)
-                ->whereDate('start_date', '<=', $validated['invoice_date'])
-                ->whereDate('end_date', '>=', $validated['invoice_date'])
-                ->first();
+            $fy = FinancialYear::forDate($companyId, $validated['invoice_date']);
 
             if (! $fy) {
                 throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
@@ -220,8 +218,9 @@ class POSController extends Controller
                     'reference_type' => SalesInvoice::class,
                     'reference_id' => $invoice->id,
                     'quantity' => -$baseQuantity,
-                    'rate' => $line['rate'],
-                    'value' => $baseQuantity * $line['rate'],
+                    // The POS rate is for the unit sold (say a box); stock is kept per base unit
+                    'rate' => $line['rate'] / $conversionFactor,
+                    'value' => $line['quantity'] * $line['rate'],
                     'narration' => "POS Sale #{$invoiceNumber}",
                     'created_by' => $userId,
                 ]);
@@ -377,10 +376,7 @@ class POSController extends Controller
         $invoice = DB::transaction(function () use ($validated, $companyId, $userId, $partyId) {
             $isInterState = $validated['is_inter_state'] ?? false;
 
-            $fy = FinancialYear::where('company_id', $companyId)
-                ->whereDate('start_date', '<=', $validated['invoice_date'])
-                ->whereDate('end_date', '>=', $validated['invoice_date'])
-                ->first();
+            $fy = FinancialYear::forDate($companyId, $validated['invoice_date']);
 
             if (! $fy) {
                 throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
@@ -390,7 +386,7 @@ class POSController extends Controller
                 'party_id' => $partyId,
                 'godown_id' => $validated['godown_id'],
                 'financial_year_id' => $fy->id,
-                'invoice_number' => 'HOLD-'.now()->format('ymdHis'),
+                'invoice_number' => 'HOLD-'.now()->format('ymdHis').'-'.strtoupper(Str::random(4)),
                 'invoice_date' => $validated['invoice_date'],
                 'is_inter_state' => $isInterState,
                 'status' => 'draft',

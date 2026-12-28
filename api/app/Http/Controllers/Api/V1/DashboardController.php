@@ -8,6 +8,7 @@ use App\Models\Ledger;
 use App\Models\PaymentReceipt;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
+use App\Services\LedgerOpenings;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,8 +38,8 @@ class DashboardController extends Controller
             if ($request->financial_year_id) {
                 $fy = FinancialYear::find($request->financial_year_id);
                 if ($fy) {
-                    $fyStart = Carbon::parse($fy->start_date)->startOfDay();
-                    $fyEnd = Carbon::parse($fy->end_date)->endOfDay();
+                    $fyStart = $fy->startsAt();
+                    $fyEnd = $fy->endsAt();
                     if ($period === 'this_year') {
                         $range = ['from' => $fyStart, 'to' => $fyEnd];
                     } else {
@@ -91,8 +92,8 @@ class DashboardController extends Controller
                 'output_cgst', 'output_sgst', 'output_igst',
                 'input_cgst',  'input_sgst',  'input_igst',
             ])
-            ->whereDate('vouchers.voucher_date', '>=', $range['from']->toDateString())
-            ->whereDate('vouchers.voucher_date', '<=', $range['to']->toDateString())
+            ->where('vouchers.voucher_date', '>=', $range['from'])
+            ->where('vouchers.voucher_date', '<=', $range['to'])
             ->select(
                 'ledgers.system_key',
                 DB::raw('SUM(voucher_lines.debit)  as total_debit'),
@@ -137,8 +138,8 @@ class DashboardController extends Controller
                 ->where('vouchers.company_id', $companyId)
                 ->where('vouchers.is_posted', true)
                 ->whereIn('voucher_lines.ledger_id', $pnlLedgers->pluck('id'))
-                ->whereDate('vouchers.voucher_date', '>=', $range['from']->toDateString())
-                ->whereDate('vouchers.voucher_date', '<=', $range['to']->toDateString())
+                ->where('vouchers.voucher_date', '>=', $range['from'])
+                ->where('vouchers.voucher_date', '<=', $range['to'])
                 ->select(
                     'voucher_lines.ledger_id',
                     DB::raw('SUM(voucher_lines.debit) as total_debit'),
@@ -161,36 +162,9 @@ class DashboardController extends Controller
             }
         }
 
-        // ── Stock valuation: SUM(qty) × purchase_price (matches P&L report) ──
-        // We use quantity × cost price, NOT the value column, because sales entries
-        // store selling price in value — using value would overstate closing stock.
-        $stockValue = function (?string $beforeDate, ?string $upToDate) use ($companyId): float {
-            $q = DB::table('stock_ledger')->where('company_id', $companyId);
-            if ($beforeDate) {
-                $q->whereDate('created_at', '<', $beforeDate);
-            } elseif ($upToDate) {
-                $q->whereDate('created_at', '<=', $upToDate);
-            }
-            $rows = $q->select('item_id', DB::raw('SUM(quantity) as total_qty'))
-                ->groupBy('item_id')
-                ->havingRaw('SUM(quantity) > 0')
-                ->get();
-            if ($rows->isEmpty()) {
-                return 0.0;
-            }
-            $prices = DB::table('items')
-                ->whereIn('id', $rows->pluck('item_id'))
-                ->pluck('purchase_price', 'id');
-            $val = 0.0;
-            foreach ($rows as $row) {
-                $val += (float) $row->total_qty * (float) ($prices[$row->item_id] ?? 0);
-            }
-
-            return $val;
-        };
-
-        $openingStock = $stockValue($range['from']->toDateString(), null);
-        $closingStock = $stockValue(null, $range['to']->toDateString());
+        // ── Stock valuation: same rule as the P&L report ──────────────────────
+        $openingStock = LedgerOpenings::stockValue($companyId, $range['from']->toDateTimeString(), null);
+        $closingStock = LedgerOpenings::stockValue($companyId, null, $range['to']->toDateTimeString());
 
         // Net P&L = Income − Expense + Closing Stock − Opening Stock
         $pnl = $pnlIncome - $pnlExpense + $closingStock - $openingStock;
@@ -323,8 +297,8 @@ class DashboardController extends Controller
             if ($request->financial_year_id) {
                 $fy = FinancialYear::find($request->financial_year_id);
                 if ($fy) {
-                    $fyStart = Carbon::parse($fy->start_date)->startOfDay();
-                    $fyEnd = Carbon::parse($fy->end_date)->endOfDay();
+                    $fyStart = $fy->startsAt();
+                    $fyEnd = $fy->endsAt();
                     if ($period === 'this_year') {
                         $range = ['from' => $fyStart, 'to' => $fyEnd];
                     } else {

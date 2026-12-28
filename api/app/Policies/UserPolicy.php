@@ -18,7 +18,8 @@ class UserPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo('user.create');
+        // Whoever creates a user also learns or sets the password, so this is for admins only
+        return $user->role === 'admin';
     }
 
     public function update(User $user, User $model): bool
