@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { batchesApi } from '@/api/inventory';
+import { useRefreshMasters } from '@/components/inventory/masters';
+import { Button, CanAccess, Card, DateField, Input, NumberInput, Select, Sheet, Txt } from '@/components/ui';
+import { useBatches, useItems } from '@/hooks/useMasters';
+import type { DraftLine } from '@/lib/invoice';
+import { colors } from '@/lib/theme';
+import { toast } from '@/lib/toast';
+import { formatDate, toNumber } from '@/lib/utils';
+import type { Batch, Item } from '@/types';
+import { onceError } from './shared';
+
+/** One batch choice per batch-tracked line, with a way to add a batch that just arrived. */
+export function BatchFields({ lines, onChange }: { lines: DraftLine[]; onChange: (lines: DraftLine[]) => void }) {
+  const { data: items = [] } = useItems();
+  const { data: saved = [] } = useBatches();
+  const [added, setAdded] = useState<Batch[]>([]);
+  const [adding, setAdding] = useState<{ item: Item; key: string } | null>(null);
+  const batches = [...saved, ...added.filter((a) => !saved.some((b) => b.id === a.id))];
+  const tracked = lines.flatMap((line) => {
+    const item = items.find((i) => i.id === line.item_id);
+    return item?.is_batch_tracked ? [{ line, item }] : [];
+  });
+  if (!tracked.length) return null;
+
+  const pick = (key: string, batch_id: string) => onChange(lines.map((l) => (l.key === key ? { ...l, batch_id } : l)));
+  return (
+    <Card title="Batches" style={{ marginTop: 2 }}>
+      {tracked.map(({ line, item }) => {
+        const own = batches.filter((b) => b.item_id === item.id);
+        return (
+          <Card key={line.key} style={{ paddingBottom: 0 }}>
+            <Select label={`Batch for ${item.name}`} required value={line.batch_id} onChange={(id) => pick(line.key, id)}
+              placeholder={own.length ? 'Select batch' : 'No batches yet'}
+              options={own.map((b) => ({ value: b.id, label: b.batch_number, subtitle: b.expiry_date ? `Expires ${formatDate(b.expiry_date)}` : 'No expiry' }))} />
+            <CanAccess permission="inventory.edit">
+              <Button small variant="secondary" icon="plus" title={`New batch for ${item.name}`} onPress={() => setAdding({ item, key: line.key })} style={{ marginBottom: 12 }} />
+            </CanAccess>
+          </Card>
+        );
+      })}
+      {adding ? <BatchSheet item={adding.item} onClose={() => setAdding(null)}
+        onCreated={(batch) => { setAdded((a) => [...a, batch]); pick(adding.key, batch.id); setAdding(null); }} /> : null}
+    </Card>
+  );
+}
+
+function BatchSheet({ item, onClose, onCreated }: { item: Item; onClose: () => void; onCreated: (batch: Batch) => void }) {
+  const refreshMasters = useRefreshMasters();
+  const [f, setF] = useState({ batch_number: '', manufacturing_date: '', expiry_date: '', purchase_price: '', selling_price: '' });
+  const [error, setError] = useState('');
+  const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
+  const price = (text: string) => (text.trim() ? toNumber(text) : null);
+  const save = useMutation({
+    mutationFn: () => batchesApi.create(item.id, {
+      batch_number: f.batch_number.trim(), manufacturing_date: f.manufacturing_date || null, expiry_date: f.expiry_date || null,
+      purchase_price: price(f.purchase_price), selling_price: price(f.selling_price),
+    }),
+    onSuccess: (res) => { toast.success('Batch created'); onCreated(res.data.data); refreshMasters(); },
+    onError: (e) => setError(onceError(e)),
+  });
+  const submit = () => {
+    const problem = !f.batch_number.trim() ? 'Enter the batch number'
+      : f.manufacturing_date && f.expiry_date && f.expiry_date < f.manufacturing_date ? 'Expiry date must be on or after the manufacturing date' : '';
+    setError(problem);
+    if (!problem) save.mutate();
+  };
+  return (
+    <Sheet visible title={`New batch: ${item.name}`} onClose={onClose} footer={<Button title="Create batch" loading={save.isPending} onPress={submit} />}>
+      <Input label="Batch number" required value={f.batch_number} onChangeText={(batch_number) => set({ batch_number })} autoCapitalize="characters" autoCorrect={false} />
+      <DateField label="Manufacturing date" allowClear value={f.manufacturing_date} onChange={(manufacturing_date) => set({ manufacturing_date })} />
+      <DateField label="Expiry date" allowClear value={f.expiry_date} onChange={(expiry_date) => set({ expiry_date })} />
+      <NumberInput label="Purchase price (₹)" value={f.purchase_price} onChangeText={(purchase_price) => set({ purchase_price })} />
+      <NumberInput label="Selling price (₹)" value={f.selling_price} onChangeText={(selling_price) => set({ selling_price })} />
+      {error ? <Txt color={colors.danger}>{error}</Txt> : null}
+    </Sheet>
+  );
+}

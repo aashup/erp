@@ -1,39 +1,53 @@
 # mobile
 
-The React Native (Expo) Android/iOS client for the ERP. **Status: early scaffold.** The app entry point still shows the Expo starter screen. The only ERP code here is a permission-filtered menu ported from the web app, and it is not wired into the app yet.
-
-The planned mobile stack (WatermelonDB offline storage, expo-router, NetInfo auto-sync) is described in the root [claude.md](../claude.md). None of it is installed yet.
+The Android/iOS client for the ERP: Expo SDK 55, React Native, expo-router. It uses the same API, permissions and menu as the web app in [`fe/`](../fe).
 
 ## Running
 
 ```bash
-cd mobile
 npm install
-npm start          # expo start (scan the QR code with Expo Go)
-npm run android    # expo start --android
-npm run ios        # expo start --ios
-npm run web        # expo start --web
+EXPO_PUBLIC_API_URL=https://your-api.example.com npm start
 ```
 
-Versions: Expo SDK ~55, React Native 0.83, React 19.2, TypeScript ~5.9.
+Without `EXPO_PUBLIC_API_URL` the app calls port 8000 on the computer running Expo. Release builds must set it, and should use `https`: Android blocks plain `http` in release builds.
+
+```bash
+npm run typecheck
+npm test
+```
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| [index.ts](index.ts) | Registers `App` as the root component (`registerRootComponent`). |
-| [App.tsx](App.tsx) | The Expo starter screen ("Open up App.tsx…"), not replaced yet. |
-| [app.json](app.json) | Expo config: app name/slug `mobile`, portrait, icons, splash, Android adaptive icon. |
-| [tsconfig.json](tsconfig.json) | Extends `expo/tsconfig.base`, `strict: true`. |
-| `assets/` | App icon, splash, favicon and Android adaptive-icon layers. |
-| [config/menuConfig.ts](config/menuConfig.ts) | `MenuItem` type and `MENU_CONFIG`, the module menu tree (Dashboard, Inventory, Parties, Users & Groups, Purchase, Sales, Accounting, Reports, Settings). Each item has an optional `requiredPermission` in `module.action` form (e.g. `inventory.view`). Mirrors `fe/src/config/menuConfig.ts`. |
-| [hooks/usePermissions.ts](hooks/usePermissions.ts) | `hasPermission(perm)` checks `user.permissions` from the auth store. `getVisibleMenuItems(items)` recursively drops items the user can't see, and drops groups whose children all disappeared. |
-| [store/authStore.ts](store/authStore.ts) | Zustand store with `user`, `token` and `isAuthenticated`, persisted to AsyncStorage (`setAuth`, `logout`, `updateUser`, `loadAuth`). |
-| [components/PermissionBasedNavigation.tsx](components/PermissionBasedNavigation.tsx) | A reference component that renders the filtered menu as an indented list. The comments at the bottom show how to plug it into an expo-router Drawer or Tabs layout. |
+| `app/(auth)` | Login and company registration |
+| `app/(app)/(tabs)` | Dashboard, POS and Menu tabs |
+| `app/(app)/…` | Every other screen. Paths match `href` in `config/menuConfig.ts` and the web app's URLs |
+| `api/` | One module per API area, copied from `fe/src/api` |
+| `components/ui` | UI kit. Import from `@/components/ui` |
+| `components/LineItemsEditor.tsx` | Item lines and totals for invoices and orders |
+| `hooks/useMasters.ts` | Items, parties, godowns and batches from the phone's copy, for pickers |
+| `lib/db.ts` | SQLite storage |
+| `lib/outbox.ts` | Documents saved without a connection |
+| `lib/sync.ts` | Sends the outbox, then downloads master data |
+| `lib/axios.ts` | API client: token, financial year, saved copies, errors |
+| `lib/invoice.ts` | Line and tax arithmetic |
+| `lib/print.ts` | Thermal and A4 printing and sharing |
+| `testing/server.ts` | Fake API and role permissions for tests |
 
-## Known gaps before this compiles as an ERP client
+## Working offline
 
-- **Missing dependencies:** `zustand` and `@react-native-async-storage/async-storage` are imported but not listed in `package.json`.
-- **Missing type module:** `@/types` (the `User` type) is imported, but there is no `types/` folder.
-- **Missing path alias:** the `@/…` alias is used, but `tsconfig.json` doesn't define `paths`, so those imports won't resolve.
-- **Not wired in:** `App.tsx` doesn't use any of the files above. There is no navigation, no login screen, no API client and no offline DB yet.
+- **Reading:** the last answer to every GET is saved, so any page opened before opens again offline. Master data is downloaded by sync.
+- **Saving:** only new POS bills, sales invoices, purchase invoices, payments and receipts can be saved offline, with `saveDocument()`. Everything else needs a connection.
+- **No duplicates:** each of those documents has an id made on the phone, once per form. The API saves an id only once, so resending is safe.
+- **Refused documents** stay on the Sync page with the server's reason until the user retries or deletes them.
+- **Signing out** removes downloaded data but keeps unsent documents. They are sent when the same user signs in again.
+
+## Conventions
+
+- Dates in forms are local `YYYY-MM-DD`. Send document dates with `dateToUtcIso()` and read them with `apiDateToLocalDate()`, as the web app does.
+- Keep typed numbers as text and convert with `toNumber()` when saving.
+- Put `selectedFY?.id` in the query key of anything filtered by financial year. `ListScreen` already does.
+- The API client shows a message for every failed action. Pass `{ silent: true }` if the screen shows its own.
+- Hide actions the user may not perform with `<CanAccess permission="module.action">`.
+- Use `confirm()` before anything that cannot be undone.
