@@ -9,6 +9,7 @@ Framework-agnostic infrastructure: the HTTP client, offline database, sync engin
 | [`sync.ts`](sync.ts) | Offline sync engine |
 | [`thermalTemplateRenderer.ts`](thermalTemplateRenderer.ts) | Client-side thermal receipt rendering and print window |
 | [`utils.ts`](utils.ts) | Formatting, date, GST and round-off helpers |
+| [`crashReport.ts`](crashReport.ts) | Sends crashes to `POST /crash-reports`; keeps them in `localStorage` while offline. `crashReportStart.ts` switches it on and must stay the first import in `main.tsx`. Used by `components/CrashBoundary.tsx`, which wraps the app and each page |
 | [`constants.ts`](constants.ts) | `INDIAN_STATES` list of `{ value: '27', label: 'Maharashtra (27)' }`. It holds a **subset** of 20 states/UTs, not all GST state codes. |
 
 ## axios.ts

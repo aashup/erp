@@ -12,6 +12,7 @@ PHPUnit test suites. Coverage so far is offline sync and retry-safe creation; th
 | [`Feature/FinancialYearBoundaryTest.php`](Feature/FinancialYearBoundaryTest.php) | Every document, report and list splits the years at midnight in India |
 | [`Feature/PostingIntegrityTest.php`](Feature/PostingIntegrityTest.php) | Stock, vouchers, paid amounts, statements and sorted lists after cancels, edits and deletes |
 | [`Feature/YearCarryForwardTest.php`](Feature/YearCarryForwardTest.php) | Balances and earlier profit carry into the next year; trial balance, balance sheet and statements agree |
+| [`Feature/CrashReportTest.php`](Feature/CrashReportTest.php) | App crashes are logged with the sender, checked and rate limited |
 | [`Feature/UserAccessTest.php`](Feature/UserAccessTest.php) | New users can sign in with their role's permissions; who may change the company and numbering |
 | [`Feature/NumberingPerCompanyTest.php`](Feature/NumberingPerCompanyTest.php) | Two companies can use the same document number; one company cannot use it twice |
 | [`Unit/ExampleTest.php`](Unit/ExampleTest.php) | `assertTrue(true)` |

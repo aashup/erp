@@ -31,6 +31,7 @@ npm test
 | `lib/outbox.ts` | Documents saved without a connection |
 | `lib/sync.ts` | Sends the outbox, then downloads master data |
 | `lib/axios.ts` | API client: token, financial year, saved copies, errors |
+| `lib/crashReport.ts` | Sends crashes to the API. `components/CrashBoundary.tsx` wraps the app and each screen |
 | `lib/invoice.ts` | Line and tax arithmetic |
 | `lib/print.ts` | Thermal and A4 printing and sharing |
 | `testing/server.ts` | Fake API and role permissions for tests |

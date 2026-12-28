@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -36,6 +37,9 @@ return [
         'trace' => env('LOG_DEPRECATIONS_TRACE', false),
     ],
 
+    // Where app crash reports go. Use "stderr" on hosts that lose files on every deploy.
+    'crash_channel' => env('CRASH_LOG_CHANNEL', 'crashes'),
+
     /*
     |--------------------------------------------------------------------------
     | Log Channels
@@ -51,6 +55,15 @@ return [
     */
 
     'channels' => [
+
+        // Crashes reported by the web and mobile apps, one JSON object per line
+        'crashes' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/crashes.log'),
+            'level' => 'error',
+            'days' => 30,
+            'formatter' => JsonFormatter::class,
+        ],
 
         'stack' => [
             'driver' => 'stack',

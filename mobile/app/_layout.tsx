@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CrashBoundary } from '@/components/CrashBoundary';
 import { Toast } from '@/components/Toast';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isOffline } from '@/lib/axios';
+import { reportCrash, sendCrashReports, setCrashPage } from '@/lib/crashReport';
 import { session } from '@/lib/session';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/store/authStore';
@@ -28,9 +31,18 @@ session.onExpired = () => {
 };
 
 export default function RootLayout() {
+  return <CrashBoundary><Root /></CrashBoundary>;
+}
+
+function Root() {
   const { ready, isAuthenticated, user, loadAuth } = useAuthStore();
 
-  useEffect(() => { loadAuth(); }, [loadAuth]);
+  const online = useOnlineStatus();
+  const pathname = usePathname();
+
+  useEffect(() => { setCrashPage(pathname); }, [pathname]);
+  useEffect(() => { if (ready && online) sendCrashReports(); }, [ready, online]); // from the last run, or while offline
+  useEffect(() => { loadAuth().catch((e) => reportCrash(e, 'error')); }, [loadAuth]);
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   // Never show one user's data to the next
   useEffect(() => () => queryClient.clear(), [user?.id]);

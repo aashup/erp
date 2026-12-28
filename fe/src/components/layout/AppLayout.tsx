@@ -1,7 +1,8 @@
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { useThemeStore } from '@/store/themeStore';
 import { useFinancialYear } from '@/hooks/useFinancialYear';
+import { CrashBoundary } from '@/components/CrashBoundary';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { Footer } from './Footer';
@@ -17,6 +18,7 @@ export function AppLayout() {
   const { showSidebar } = useThemeStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   // Initialize FY loading & auto-select
   useFinancialYear();
@@ -73,7 +75,9 @@ export function AppLayout() {
       <div className={cn('flex flex-1 flex-col', showSidebar ? 'md:pl-64' : '')}>
         <Header onMobileMenuToggle={() => setMobileMenuOpen(true)} />
         <main className="flex-1 p-4 sm:p-6 pb-20 sm:pb-24">
-          <Outlet />
+          <CrashBoundary resetKey={pathname}>
+            <Outlet />
+          </CrashBoundary>
         </main>
       </div>
 

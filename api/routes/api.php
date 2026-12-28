@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\DocumentCounterController;
 use App\Http\Controllers\Api\V1\BranchController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CompanySettingController;
+use App\Http\Controllers\Api\V1\CrashReportController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DepartmentController;
 use App\Http\Controllers\Api\V1\DesignationController;
@@ -48,6 +49,9 @@ use Illuminate\Support\Facades\Route;
 */
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+
+// Crashes in the web and mobile apps (no auth — the login page can crash too)
+Route::post('/crash-reports', [CrashReportController::class, 'store'])->middleware('throttle:30,1');
 
 // Public invoice share (no auth — WhatsApp/social preview)
 Route::get('/public/invoices/{token}', [PublicInvoiceController::class, 'show']);

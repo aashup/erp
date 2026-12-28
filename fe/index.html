@@ -11,6 +11,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Shown if the app crashes or cannot be downloaded before its first screen. Plain code, so it works without the app. -->
+    <script>
+      window.addEventListener('error', function (event) {
+        var root = document.getElementById('root');
+        var failed = event.error || (event.target && event.target.tagName === 'SCRIPT');
+        if (!failed || root.childNodes.length) return;
+        root.innerHTML = '<div role="alert" style="font-family:sans-serif;text-align:center;padding:20vh 24px 0">' +
+          '<h1 style="font-size:20px">The app could not start</h1>' +
+          '<p>Check your connection and reload. If this keeps happening, contact support.</p>' +
+          '<button onclick="location.reload()" style="padding:8px 16px">Reload</button></div>';
+      }, true);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
