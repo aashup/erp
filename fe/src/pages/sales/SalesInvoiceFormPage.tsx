@@ -9,7 +9,7 @@ import { useFYBounds } from '@/hooks/useFinancialYear';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useAuthStore } from '@/store/authStore';
 import { db } from '@/lib/db';
-import { buildSyncRecord } from '@/lib/sync';
+import { queueInvoice } from '@/lib/sync';
 import { useDateStore } from '@/store/dateStore';
 import { partiesApi } from '@/api/parties';
 import { itemsApi, godownsApi, stockLedgerApi } from '@/api/inventory';
@@ -187,27 +187,19 @@ export default function SalesInvoiceFormPage() {
     setValue('is_inter_state', autoIsInterState, { shouldDirty: true });
   }, [watch('party_id'), company, customersData, setValue]);
 
+  // Kept while this form is open, so pressing Save again after a lost response cannot create a second invoice
+  const [newInvoiceId] = useState(() => crypto.randomUUID());
+
   const createMutation = useMutation({
+    networkMode: 'always', // the default pauses while offline, before the offline save below can run
     mutationFn: async (data: Record<string, unknown>) => {
-      const { lines, ...header } = data as { lines: Record<string, unknown>[]; [k: string]: unknown };
-      const invoiceRecord = buildSyncRecord<import('@/types').SalesInvoice>(header, user!.company_id);
-      await db.salesInvoices.put(invoiceRecord);
-      for (const line of (lines ?? [])) {
-        await db.salesInvoiceLines.put(
-          buildSyncRecord<import('@/types').SalesInvoiceLine>(
-            { ...line, sales_invoice_id: invoiceRecord.id },
-            user!.company_id,
-          ),
-        );
-      }
       if (isOnline) {
-        const res = await salesInvoicesApi.create(data);
+        const res = await salesInvoicesApi.create({ ...data, id: newInvoiceId });
         await db.salesInvoices.put({ ...res.data.data, sync_status: 'synced' });
-        await db.salesInvoices.delete(invoiceRecord.id);
-        return res;
+        return;
       }
+      await queueInvoice('sales', 'create', newInvoiceId, user!.company_id, data);
       toast('Saved offline — will sync when back online');
-      return { data: { data: invoiceRecord } };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
@@ -217,32 +209,15 @@ export default function SalesInvoiceFormPage() {
   });
 
   const updateMutation = useMutation({
+    networkMode: 'always', // the default pauses while offline, before the offline save below can run
     mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
-      const { lines, ...header } = data as { lines: Record<string, unknown>[]; [k: string]: unknown };
-      const existing = await db.salesInvoices.get(id);
-      const invoiceRecord = buildSyncRecord<import('@/types').SalesInvoice>(
-        { ...existing, ...header },
-        user!.company_id,
-        id,
-        existing?.created_at,
-      );
-      await db.salesInvoices.put(invoiceRecord);
-      for (const line of (lines ?? [])) {
-        await db.salesInvoiceLines.put(
-          buildSyncRecord<import('@/types').SalesInvoiceLine>(
-            { ...line, sales_invoice_id: id },
-            user!.company_id,
-            (line as { id?: string }).id,
-          ),
-        );
-      }
       if (isOnline) {
         const res = await salesInvoicesApi.update(id, data);
         await db.salesInvoices.put({ ...res.data.data, sync_status: 'synced' });
-        return res;
+        return;
       }
+      await queueInvoice('sales', 'update', id, user!.company_id, data);
       toast('Saved offline — will sync when back online');
-      return { data: { data: invoiceRecord } };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });

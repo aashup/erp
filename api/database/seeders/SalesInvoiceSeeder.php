@@ -100,6 +100,7 @@ class SalesInvoiceSeeder extends Seeder
                     'item_id' => $item->id,
                     'godown_id' => $godown->id,
                     'type' => 'sale',
+                    'date' => $invoice->invoice_date,
                     'reference_type' => SalesInvoice::class,
                     'reference_id' => $invoice->id,
                     'quantity' => -$qty,

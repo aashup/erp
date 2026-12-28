@@ -45,6 +45,7 @@ class DocumentCounter extends Model
         $counter = static::where('company_id', $companyId)
             ->where('financial_year_id', $fyId)
             ->where('document_type', $documentType)
+            ->lockForUpdate() // parallel bills must not read the same number
             ->first();
 
         if (! $counter) {

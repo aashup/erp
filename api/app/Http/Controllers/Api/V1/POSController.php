@@ -13,6 +13,7 @@ use App\Models\PaymentReceipt;
 use App\Models\SalesInvoice;
 use App\Models\StockLedger;
 use App\Services\AccountingService;
+use App\Traits\CreatesOnce;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 class POSController extends Controller
 {
+    use CreatesOnce;
+
     /**
      * Fast item search for POS — returns items with current stock in specified godown.
      */
@@ -68,6 +71,7 @@ class POSController extends Controller
         $this->requireAnyPermission('pos.create');
 
         $validated = $request->validate([
+            'id' => 'nullable|uuid',
             'party_id' => 'nullable|uuid|exists:parties,id',
             'godown_id' => 'required|uuid|exists:godowns,id',
             'is_inter_state' => 'boolean',
@@ -130,7 +134,15 @@ class POSController extends Controller
             $partyId = $walkIn->id;
         }
 
-        $invoice = DB::transaction(function () use ($validated, $companyId, $userId, $partyId, $isPostPayment) {
+        // Primary payment mode for display
+        $primaryMode = $isPostPayment ? 'post' : ($validated['payments'][0]['mode'] ?? 'cash');
+        $id = $validated['id'] ?? null;
+
+        $isSame = fn (SalesInvoice $saved) => $saved->party_id === $partyId
+            && $saved->pos_payment_mode === $primaryMode
+            && $this->hasSameLines($saved, $validated['lines']);
+
+        [$invoice, $status] = $this->createOnce(SalesInvoice::class, $id, $isSame, fn () => DB::transaction(function () use ($validated, $companyId, $userId, $partyId, $isPostPayment, $primaryMode, $id) {
             $isInterState = $validated['is_inter_state'] ?? false;
 
             // Find financial year for invoice date
@@ -155,10 +167,7 @@ class POSController extends Controller
             $nextNumber = $counter->getAndIncrementCounter($companyId, $fy->id, 'sales_invoice');
             $invoiceNumber = $counter->prefix.'-'.str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
 
-            // Determine primary payment mode for display
-            $primaryMode = $isPostPayment ? 'post' : ($validated['payments'][0]['mode'] ?? 'cash');
-
-            $invoice = SalesInvoice::create([
+            $invoice = new SalesInvoice([
                 'party_id' => $partyId,
                 'godown_id' => $validated['godown_id'],
                 'financial_year_id' => $fy->id,
@@ -174,6 +183,8 @@ class POSController extends Controller
                 'created_by' => $userId,
                 'updated_by' => null,
             ]);
+            $invoice->id = $id;
+            $invoice->save();
 
             foreach ($validated['lines'] as $line) {
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
@@ -271,7 +282,8 @@ class POSController extends Controller
 
                 // Create receipt-number counter prefix
                 $receiptPrefix = 'RCP';
-                $receiptBase = now()->format('ymdHis');
+                // The invoice id keeps numbers unique when queued bills are replayed within one second
+                $receiptBase = now()->format('ymdHis').'-'.strtoupper(substr($invoice->id, 0, 8));
                 $receiptIdx = 0;
 
                 $party = Party::find($partyId);
@@ -320,10 +332,10 @@ class POSController extends Controller
                 }
             }
 
-            return $invoice->load('lines.item', 'party');
-        });
+            return $invoice;
+        }));
 
-        return response()->json(['data' => $invoice], 201);
+        return response()->json(['data' => $invoice->load('lines.item', 'party')], $status);
     }
 
     /**

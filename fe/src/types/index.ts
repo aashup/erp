@@ -843,6 +843,16 @@ export interface RegisterResponse {
   };
 }
 
+/** An invoice saved offline, waiting to be sent to the real invoice endpoint. */
+export interface PendingInvoice {
+  id: string;         // the invoice's own UUID; the server saves it under the same id
+  company_id: string;
+  kind: 'sales' | 'purchase';
+  op: 'create' | 'update';
+  payload: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface POSPendingCheckout {
   id: string;         // same UUID as the temp local invoice
   company_id: string;

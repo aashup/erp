@@ -9,13 +9,16 @@ use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\Voucher;
 use App\Services\AccountingService;
+use App\Traits\CreatesOnce;
 use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class PaymentReceiptController extends Controller
 {
-    use FiltersByFinancialYear;
+    use CreatesOnce, FiltersByFinancialYear;
 
     public function index(Request $request): JsonResponse
     {
@@ -40,9 +43,10 @@ class PaymentReceiptController extends Controller
         $this->authorize('create', PaymentReceipt::class);
 
         $validated = $request->validate([
+            'id' => 'nullable|uuid',
             'party_id' => 'required|uuid|exists:parties,id',
             'type' => 'required|in:payment,receipt',
-            'receipt_number' => 'required|string|unique:payment_receipts',
+            'receipt_number' => ['required', 'string', Rule::unique('payment_receipts', 'receipt_number')->where('company_id', $request->user()->company_id)->ignore($this->clientId($request))],
             'receipt_date' => 'required|date',
             'amount' => 'required|numeric|min:0.01',
             'payment_mode' => 'required|in:cash,bank,cheque,upi,other',
@@ -53,75 +57,89 @@ class PaymentReceiptController extends Controller
             'sales_invoice_id' => 'nullable|uuid|exists:sales_invoices,id',
         ]);
 
-        $receipt = PaymentReceipt::create([
-            ...$validated,
-            'created_by' => $request->user()->id,
-        ]);
+        $id = $validated['id'] ?? null;
 
-        // Auto-post journal entry
-        $party = Party::find($validated['party_id']);
-        if ($party) {
-            $accountingService = app(AccountingService::class);
-            $narration = "{$validated['type']} #{$receipt->receipt_number} — {$party->name}";
+        $isSame = fn (PaymentReceipt $saved) => $saved->party_id === $validated['party_id']
+            && $saved->type === $validated['type']
+            && $saved->receipt_number === $validated['receipt_number']
+            && abs((float) $saved->amount - (float) $validated['amount']) < 0.005;
 
-            if ($validated['type'] === 'payment') {
-                $accountingService->postPayment(
-                    $request->user()->company_id,
-                    $party,
-                    (float) $validated['amount'],
-                    $validated['payment_mode'],
-                    $validated['receipt_date'],
-                    $narration,
-                    $request->user()->id,
-                    PaymentReceipt::class,
-                    $receipt->id,
-                );
-            } else {
-                $accountingService->postReceipt(
-                    $request->user()->company_id,
-                    $party,
-                    (float) $validated['amount'],
-                    $validated['payment_mode'],
-                    $validated['receipt_date'],
-                    $narration,
-                    $request->user()->id,
-                    PaymentReceipt::class,
-                    $receipt->id,
-                );
+        // One transaction, so a receipt is never saved without its journal entry
+        [$receipt, $status] = $this->createOnce(PaymentReceipt::class, $id, $isSame, fn () => DB::transaction(function () use ($validated, $request, $id) {
+            $receipt = new PaymentReceipt([
+                ...$validated,
+                'created_by' => $request->user()->id,
+            ]);
+            $receipt->id = $id;
+            $receipt->save();
+
+            // Auto-post journal entry
+            $party = Party::find($validated['party_id']);
+            if ($party) {
+                $accountingService = app(AccountingService::class);
+                $narration = "{$validated['type']} #{$receipt->receipt_number} — {$party->name}";
+
+                if ($validated['type'] === 'payment') {
+                    $accountingService->postPayment(
+                        $request->user()->company_id,
+                        $party,
+                        (float) $validated['amount'],
+                        $validated['payment_mode'],
+                        $validated['receipt_date'],
+                        $narration,
+                        $request->user()->id,
+                        PaymentReceipt::class,
+                        $receipt->id,
+                    );
+                } else {
+                    $accountingService->postReceipt(
+                        $request->user()->company_id,
+                        $party,
+                        (float) $validated['amount'],
+                        $validated['payment_mode'],
+                        $validated['receipt_date'],
+                        $narration,
+                        $request->user()->id,
+                        PaymentReceipt::class,
+                        $receipt->id,
+                    );
+                }
             }
-        }
 
-        // Update purchase invoice balance if linked
-        if (! empty($validated['purchase_invoice_id'])) {
-            $invoice = PurchaseInvoice::find($validated['purchase_invoice_id']);
-            if ($invoice && $validated['type'] === 'payment') {
-                $newAmountPaid = min(
-                    (float) $invoice->amount_paid + (float) $validated['amount'],
-                    (float) $invoice->grand_total
-                );
-                $invoice->update([
-                    'amount_paid' => $newAmountPaid,
-                    'balance_due' => max(0, (float) $invoice->grand_total - $newAmountPaid),
-                ]);
+            // Update purchase invoice balance if linked
+            if (! empty($validated['purchase_invoice_id'])) {
+                $invoice = PurchaseInvoice::find($validated['purchase_invoice_id']);
+                if ($invoice && $validated['type'] === 'payment') {
+                    $newAmountPaid = min(
+                        (float) $invoice->amount_paid + (float) $validated['amount'],
+                        (float) $invoice->grand_total
+                    );
+                    $invoice->update([
+                        'amount_paid' => $newAmountPaid,
+                        'balance_due' => max(0, (float) $invoice->grand_total - $newAmountPaid),
+                    ]);
+                }
             }
-        }
 
-        // Update sales invoice balance if linked
-        if (! empty($validated['sales_invoice_id'])) {
-            $invoice = SalesInvoice::find($validated['sales_invoice_id']);
-            if ($invoice && $validated['type'] === 'receipt') {
-                $newAmountPaid = min(
-                    (float) $invoice->amount_paid + (float) $validated['amount'],
-                    (float) $invoice->grand_total
-                );
-                $invoice->update([
-                    'amount_paid' => $newAmountPaid,
-                    'balance_due' => max(0, (float) $invoice->grand_total - $newAmountPaid),
-                ]);
+            // Update sales invoice balance if linked
+            if (! empty($validated['sales_invoice_id'])) {
+                $invoice = SalesInvoice::find($validated['sales_invoice_id']);
+                if ($invoice && $validated['type'] === 'receipt') {
+                    $newAmountPaid = min(
+                        (float) $invoice->amount_paid + (float) $validated['amount'],
+                        (float) $invoice->grand_total
+                    );
+                    $invoice->update([
+                        'amount_paid' => $newAmountPaid,
+                        'balance_due' => max(0, (float) $invoice->grand_total - $newAmountPaid),
+                    ]);
+                }
             }
-        }
 
-        return response()->json(['data' => $receipt], 201);
+            return $receipt;
+        }));
+
+        return response()->json(['data' => $receipt], $status);
     }
 
     public function show(PaymentReceipt $paymentReceipt): JsonResponse

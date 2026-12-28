@@ -9,6 +9,7 @@ use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class VoucherController extends Controller
 {
@@ -53,7 +54,7 @@ class VoucherController extends Controller
 
         $validated = $request->validate([
             'financial_year_id' => 'required|uuid|exists:financial_years,id',
-            'voucher_number' => 'nullable|string|unique:vouchers',
+            'voucher_number' => ['nullable', 'string', Rule::unique('vouchers', 'voucher_number')->where('company_id', $request->user()->company_id)],
             'voucher_date' => 'required|date',
             'voucher_type' => 'required|in:purchase,sales,payment,receipt,journal,contra',
             'narration' => 'nullable|string',

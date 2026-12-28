@@ -22,6 +22,7 @@ import type {
   SalesInvoiceLine,
   VoucherLine,
   POSPendingCheckout,
+  PendingInvoice,
 } from '@/types';
 
 class ErpDatabase extends Dexie {
@@ -54,6 +55,9 @@ class ErpDatabase extends Dexie {
 
   // v5 tables
   posPendingCheckouts!: EntityTable<POSPendingCheckout, 'id'>;
+
+  // v6 tables
+  pendingInvoices!: EntityTable<PendingInvoice, 'id'>;
 
   constructor() {
     super('erpdb');
@@ -99,6 +103,15 @@ class ErpDatabase extends Dexie {
     // via /pos/checkout — cannot use generic sync/push due to server-side side effects).
     this.version(5).stores({
       posPendingCheckouts: 'id, company_id, created_at',
+    });
+
+    // v6: queue for invoices saved offline, replayed through the real invoice endpoints.
+    // Clearing last_synced_at re-downloads everything: earlier pulls stopped at 2,000
+    // records per table and never fetched the rest.
+    this.version(6).stores({
+      pendingInvoices: 'id, company_id, created_at',
+    }).upgrade(() => {
+      localStorage.removeItem('last_synced_at');
     });
   }
 }

@@ -15,6 +15,7 @@ use App\Models\Voucher;
 use App\Services\AccountingService;
 use App\Services\InvoicePdfService;
 use App\Services\ThermalTemplateRenderer;
+use App\Traits\CreatesOnce;
 use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 
 class SalesInvoiceController extends Controller
 {
-    use FiltersByFinancialYear;
+    use CreatesOnce, FiltersByFinancialYear;
 
     public function index(Request $request): JsonResponse
     {
@@ -65,10 +66,11 @@ class SalesInvoiceController extends Controller
         $this->authorize('create', SalesInvoice::class);
 
         $validated = $request->validate([
+            'id' => 'nullable|uuid',
             'party_id' => 'required|uuid|exists:parties,id',
             'branch_id' => 'nullable|uuid|exists:branches,id',
             'sales_order_id' => 'nullable|uuid|exists:sales_orders,id',
-            'invoice_number' => 'nullable|string|unique:sales_invoices',
+            'invoice_number' => ['nullable', 'string', Rule::unique('sales_invoices', 'invoice_number')->where('company_id', $request->user()->company_id)->ignore($this->clientId($request))],
             'invoice_date' => 'required|date',
             'due_date' => 'nullable|date',
             'is_inter_state' => 'boolean',
@@ -85,7 +87,12 @@ class SalesInvoiceController extends Controller
             'lines.*.godown_id' => 'nullable|uuid|exists:godowns,id',
         ]);
 
-        $invoice = DB::transaction(function () use ($validated, $request) {
+        $id = $validated['id'] ?? null;
+
+        $isSame = fn (SalesInvoice $saved) => $saved->party_id === $validated['party_id']
+            && $this->hasSameLines($saved, $validated['lines']);
+
+        [$invoice, $status] = $this->createOnce(SalesInvoice::class, $id, $isSame, fn () => DB::transaction(function () use ($validated, $request, $id) {
             $isInterState = $validated['is_inter_state'] ?? false;
 
             // Always resolve financial year from invoice date
@@ -119,12 +126,14 @@ class SalesInvoiceController extends Controller
                 $validated['invoice_number'] = $counter->prefix.'-'.str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
             }
 
-            $invoice = SalesInvoice::create([
+            $invoice = new SalesInvoice([
                 ...$validated,
                 'status' => 'confirmed',
                 'created_by' => $request->user()->id,
                 'updated_by' => null,
             ]);
+            $invoice->id = $id;
+            $invoice->save();
 
             foreach ($validated['lines'] as $line) {
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
@@ -176,10 +185,10 @@ class SalesInvoiceController extends Controller
             $invoice->refresh();
             app(AccountingService::class)->postSalesInvoice($invoice, $request->user()->id);
 
-            return $invoice->load('lines.item', 'party');
-        });
+            return $invoice;
+        }));
 
-        return response()->json(['data' => $invoice], 201);
+        return response()->json(['data' => $invoice->load('lines.item', 'party')], $status);
     }
 
     public function show(SalesInvoice $salesInvoice): JsonResponse
@@ -203,7 +212,7 @@ class SalesInvoiceController extends Controller
             'party_id' => 'required|uuid|exists:parties,id',
             'branch_id' => 'nullable|uuid|exists:branches,id',
             'sales_order_id' => 'nullable|uuid|exists:sales_orders,id',
-            'invoice_number' => ['nullable', 'string', Rule::unique('sales_invoices', 'invoice_number')->ignore($salesInvoice->id)],
+            'invoice_number' => ['nullable', 'string', Rule::unique('sales_invoices', 'invoice_number')->where('company_id', $request->user()->company_id)->ignore($salesInvoice->id)],
             'invoice_date' => 'required|date',
             'due_date' => 'nullable|date',
             'is_inter_state' => 'boolean',

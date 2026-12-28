@@ -126,8 +126,12 @@ class CompanySetting extends Model
      */
     public static function getAndIncrementVoucherIndex(string $companyId, string $voucherType): int
     {
-        // Get current indices
-        $rawValue = static::getValue($companyId, static::VOUCHERS_INDEX_KEY);
+        // Get current indices, locked: all voucher types share this row, so parallel
+        // posts must not overwrite each other's increments
+        $rawValue = static::where('company_id', $companyId)
+            ->where('key', static::VOUCHERS_INDEX_KEY)
+            ->lockForUpdate()
+            ->value('value');
         $indices = static::normalizeVouchersIndex($rawValue);
 
         // Get current value for this type

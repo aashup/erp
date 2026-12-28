@@ -33,6 +33,7 @@ Framework-agnostic infrastructure: the HTTP client, offline database, sync engin
 | 3 | `itemGroups`, `units`, `financialYears`, `purchaseInvoiceLines`, `salesInvoiceLines`, `poLines`, `soLines`, `voucherLines` |
 | 4 | No schema change. The upgrade clears `last_synced_at` to force a full pull, because batches are now included in `/sync/pull`. |
 | 5 | `posPendingCheckouts` (id, company_id, created_at): queue of offline POS sales waiting to be replayed |
+| 6 | `pendingInvoices` (id, company_id, created_at): queue of sales and purchase invoices saved offline. The upgrade clears `last_synced_at` to force a full pull. |
 
 ## sync.ts — sync engine
 
@@ -40,14 +41,16 @@ Twenty-one Dexie tables map to API table names (`purchaseOrders` → `purchase_o
 
 | Function | Behaviour |
 |---|---|
-| `pushPendingChanges()` | Collects every row with `sync_status: 'pending'` and sends `POST /sync/push { changes: [{ table, records }] }`. Rows listed in the response's `failed` array become `conflict`; all others become `synced` with `synced_at` set. |
-| `pullServerChanges()` | Calls `GET /sync/pull?last_synced_at=` and upserts each returned record as `synced` (server wins). A local row that is still `pending` is marked `conflict` instead, and the server copy is **not** stored. Saves the response's `synced_at` to `localStorage.last_synced_at`. |
-| `syncAll()` | Push, then pull. |
+| `pushPendingChanges()` | Collects `sync_status: 'pending'` rows and sends `POST /sync/push { changes: [{ table, records }] }`. Skips the pull-only tables (invoices, vouchers, receipts and their lines), which the server refuses. Rows listed in the response's `failed` array become `conflict`; all others become `synced`. |
+| `pullServerChanges()` | Calls `GET /sync/pull` page by page (`next_cursor` while `has_more`) and upserts each record as `synced` (server wins). Records with `deleted_at` are removed. A local row that is still `pending` is marked `conflict` instead, and the server copy is **not** stored. Saves `synced_at` only after the last page. |
+| `syncAll()` | Push masters, replay queued POS checkouts, replay queued invoices, then pull. |
 | `bootstrapAllData()` | Clears `last_synced_at` and runs a full pull. Called after login. |
-| `clearLocalData()` | Empties all synced tables and `last_synced_at`. Called on logout. It does **not** clear `posPendingCheckouts`. |
+| `clearLocalData()` | Empties all synced tables and `last_synced_at`. Called on logout. It does **not** clear `posPendingCheckouts` or `pendingInvoices`. |
 | `buildSyncRecord(data, companyId, existingId?, existingCreatedAt?)` | Builds an offline record: new `crypto.randomUUID()` unless an id is passed, `sync_status: 'pending'`, `updated_at_local`/`created_at`/`updated_at` set to now. |
-| `getPendingCount()` | Number of pending rows across all tables plus queued POS checkouts. |
-| `syncPendingPOSCheckouts()` | Replays each queued checkout through `POST /pos/checkout` in `created_at` order. On success it stores the server invoice, deletes the local placeholder invoice (same id as the queue entry) and dequeues. Failures stay queued. It runs before `syncAll()` so placeholder invoices are not pushed generically. If the server ever returned the placeholder's own id, the delete would remove the real invoice. |
+| `getPendingCount()` | Pending rows in the pushable tables plus queued POS checkouts and invoices. |
+| `syncPendingPOSCheckouts()` | Replays each queued checkout through `POST /pos/checkout` in `created_at` order, sending the queue id as the invoice `id`, so a repeat returns the saved bill. The server invoice overwrites the placeholder. Failures stay queued. |
+| `queueInvoice(kind, op, id, companyId, payload)` | Saves an invoice to the local list and to `pendingInvoices`. |
+| `syncPendingInvoices()` | Sends queued invoices to `POST`/`PUT` `/sales-invoices` or `/purchase-invoices`. Failures stay queued. |
 
 Orchestration (when to sync) lives in [`hooks/useSync.ts`](../hooks/README.md).
 

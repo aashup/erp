@@ -15,6 +15,7 @@ Shared TypeScript interfaces mirroring the API's JSON. Everything lives in [`ind
 | Settings / printing | `InvoiceTemplate`, `CompanySettings` (open key/value map with typed `default_invoice_template`, `item_units`, `thermal_printer_paper_size`), `ThermalTemplate` |
 | Payroll | `Department`, `Designation`, `Employee`, `AdvanceVoucherRow`, `SalaryComponentDefinition`, `CustomComponent`, `SalaryStructure`, `PayrollEntry`, `PayrollRun` |
 | POS offline | `POSPendingCheckout` (`id`, `company_id`, `payload`, `created_at`), stored in Dexie `posPendingCheckouts` |
+| Invoice offline | `PendingInvoice` (`id`, `company_id`, `kind`, `op`, `payload`, `created_at`), stored in Dexie `pendingInvoices` |
 | Wrappers | `ApiResponse<T>`, `PaginatedResponse<T>` |
 
 Module-specific types are also declared next to their API wrappers: the audit-trail types in [`api/accounting.ts`](../api/accounting.ts), dashboard stats in [`api/dashboard.ts`](../api/dashboard.ts), OCR results in [`api/ocr.ts`](../api/ocr.ts), the POS checkout payload in [`api/pos.ts`](../api/pos.ts), and Tally previews in [`api/tallyImport.ts`](../api/tallyImport.ts).

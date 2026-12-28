@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignUuid('financial_year_id')->nullable()->constrained('financial_years')->nullOnDelete();
             $table->foreignUuid('party_id')->constrained('parties');
             $table->foreignUuid('branch_id')->nullable()->constrained('branches')->nullOnDelete();
-            $table->string('so_number')->unique();
+            $table->string('so_number');
             $table->datetime('so_date');
             $table->datetime('expected_delivery_date')->nullable();
             $table->enum('status', ['draft', 'confirmed', 'partially_delivered', 'delivered', 'cancelled'])->default('draft');
@@ -33,6 +33,8 @@ return new class extends Migration
             $table->timestamp('updated_at_local')->useCurrent();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->unique(['company_id', 'so_number']);
         });
 
         Schema::create('so_lines', function (Blueprint $table) {

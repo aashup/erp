@@ -78,6 +78,9 @@ export default function POSPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  // Id of the bill in the cart. Kept across failed attempts, so retrying a checkout whose
+  // response was lost returns the saved bill instead of creating a second one.
+  const billIdRef = useRef<string>(crypto.randomUUID());
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -241,6 +244,7 @@ export default function POSPage() {
   }
 
   function handleClear() {
+    billIdRef.current = crypto.randomUUID();
     setCart([]);
     setCustomer(null);
     setNotes('');
@@ -341,7 +345,7 @@ export default function POSPage() {
     if (!godown) { toast.error('No godown configured'); return; }
     setCheckoutLoading(true);
     const invoiceDateUtc = new Date().toISOString();
-    const invoiceId = crypto.randomUUID();
+    const invoiceId = billIdRef.current;
 
     // Compute per-line values for the local invoice
     const computedLines = cart.map((l) => {
@@ -408,6 +412,7 @@ export default function POSPage() {
     try {
       if (isOnline) {
         const res = await posApi.checkout({
+          id: invoiceId,
           party_id: customer?.id ?? null,
           godown_id: godown.id,
           is_inter_state: isInterState,

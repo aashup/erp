@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignUuid('branch_id')->nullable()->constrained('branches')->nullOnDelete();
             $table->foreignUuid('purchase_order_id')->nullable()->constrained('purchase_orders')->nullOnDelete();
             $table->foreignUuid('godown_id')->nullable()->constrained('godowns')->nullOnDelete();
-            $table->string('invoice_number')->unique();
+            $table->string('invoice_number');
             $table->string('vendor_invoice_number')->nullable();
             $table->datetime('invoice_date');
             $table->datetime('due_date')->nullable();
@@ -43,6 +43,8 @@ return new class extends Migration
             $table->timestamp('updated_at_local')->useCurrent();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->unique(['company_id', 'invoice_number']);
         });
 
         Schema::create('purchase_invoice_lines', function (Blueprint $table) {

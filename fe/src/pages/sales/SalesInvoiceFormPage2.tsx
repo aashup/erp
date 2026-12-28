@@ -197,9 +197,12 @@ export default function SalesInvoiceFormPage2() {
     setValue("is_inter_state", autoIsInterState, { shouldDirty: true });
   }, [watch("party_id"), company, customersData, setValue]);
 
+  // Kept while this form is open, so pressing Save again after a lost response cannot create a second invoice
+  const [newInvoiceId] = useState(() => crypto.randomUUID());
+
   const createMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      salesInvoicesApi.create(data),
+      salesInvoicesApi.create({ ...data, id: newInvoiceId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sales-invoices"] });
       toast.success("Sales invoice created");

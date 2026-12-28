@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\FinancialYear;
 use App\Models\Godown;
 use App\Models\Item;
+use App\Models\ItemAlternateUnit;
 use App\Models\ItemGroup;
 use App\Models\Ledger;
 use App\Models\Party;
@@ -21,15 +22,42 @@ use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceLine;
 use App\Models\SalesOrder;
 use App\Models\SoLine;
+use App\Models\StockLedger;
 use App\Models\Unit;
 use App\Models\Voucher;
 use App\Models\VoucherLine;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SyncController extends Controller
 {
+    /** Default number of records in one pull page. */
+    private const PAGE_SIZE = 1000;
+
+    /**
+     * Seconds re-sent before last_synced_at. Covers second-precision timestamps and
+     * records whose transaction was still open during the previous pull.
+     */
+    private const OVERLAP_SECONDS = 30;
+
+    /**
+     * Tables that push refuses. Saving these as raw rows would skip numbering, stock
+     * and accounting entries, so clients must create them through the endpoint named here.
+     */
+    private const POSTED_DOCUMENTS = [
+        'sales_invoices' => '/sales-invoices or /pos/checkout',
+        'sales_invoice_lines' => '/sales-invoices or /pos/checkout',
+        'purchase_invoices' => '/purchase-invoices',
+        'purchase_invoice_lines' => '/purchase-invoices',
+        'vouchers' => '/vouchers',
+        'voucher_lines' => '/vouchers',
+        'payment_receipts' => '/payment-receipts',
+    ];
+
     /**
      * Models that have a direct company_id column (BelongsToCompany trait).
      */
@@ -62,6 +90,7 @@ class SyncController extends Controller
         'purchase_invoice_lines' => [PurchaseInvoiceLine::class, 'purchaseInvoice'],
         'sales_invoice_lines' => [SalesInvoiceLine::class,   'salesInvoice'],
         'voucher_lines' => [VoucherLine::class,        'voucher'],
+        'item_alternate_units' => [ItemAlternateUnit::class, 'item'],
     ];
 
     /**
@@ -74,26 +103,21 @@ class SyncController extends Controller
         'item_groups' => 'inventory',
         'units' => 'inventory',
         'batches' => 'inventory',
+        'item_alternate_units' => 'inventory',
         'parties' => 'party',
         'branches' => 'branch',
         'financial_years' => 'accounting',
         'accounting_groups' => 'accounting',
         'ledgers' => 'accounting',
-        'vouchers' => 'accounting',
-        'voucher_lines' => 'accounting',
         'purchase_orders' => 'purchase',
         'po_lines' => 'purchase',
-        'purchase_invoices' => 'purchase',
-        'purchase_invoice_lines' => 'purchase',
         'sales_orders' => 'sales',
         'so_lines' => 'sales',
-        'sales_invoices' => 'sales',
-        'sales_invoice_lines' => 'sales',
     ];
 
     public function push(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $request->validate([
             'changes' => 'required|array',
             'changes.*.table' => 'required|string',
             'changes.*.records' => 'required|array',
@@ -106,11 +130,22 @@ class SyncController extends Controller
         $synced = 0;
         $failed = [];
 
-        foreach ($validated['changes'] as $change) {
+        // Read the raw input: validate() returns only each record's `id`, the one field with a rule
+        foreach ($request->input('changes') as $change) {
             $table = $change['table'];
             $isCompanyModel = isset($this->companyModels[$table]);
 
-            if (! $isCompanyModel && ! isset($this->lineModels[$table])) {
+            $refusal = match (true) {
+                isset(self::POSTED_DOCUMENTS[$table]) => "{$table} cannot be pushed. Send it to POST ".self::POSTED_DOCUMENTS[$table].'.',
+                ! $isCompanyModel && ! isset($this->lineModels[$table]) => "Unknown table {$table}",
+                default => null,
+            };
+
+            if ($refusal) {
+                foreach ($change['records'] as $record) {
+                    $failed[] = ['table' => $table, 'id' => $record['id'], 'error' => $refusal];
+                }
+
                 continue;
             }
 
@@ -135,14 +170,17 @@ class SyncController extends Controller
                         throw new \RuntimeException("Missing permission {$permission}");
                     }
 
-                    DB::transaction(function () use ($modelClass, $record) {
-                        $modelClass::withoutGlobalScopes()->updateOrCreate(
-                            ['id' => $record['id']],
-                            array_merge($record, [
-                                'sync_status' => 'synced',
-                                'synced_at'   => now(),
-                            ])
-                        );
+                    DB::transaction(function () use ($modelClass, $existing, $record) {
+                        $model = $existing ?? new $modelClass;
+                        $model->fill([
+                            ...$record,
+                            'sync_status' => 'synced',
+                            'synced_at' => now(),
+                        ]);
+                        // `id` is not fillable: without this the server would generate a new one
+                        // and every retry would create another copy
+                        $model->id = $record['id'];
+                        $model->save();
                     });
                     $synced++;
                 } catch (\Throwable $e) {
@@ -193,47 +231,134 @@ class SyncController extends Controller
         }
     }
 
+    /**
+     * Returns changes since `last_synced_at` (everything when omitted), one page at a time.
+     *
+     * While `has_more` is true, call again with `cursor` = `next_cursor`. Store `synced_at`
+     * as the next `last_synced_at` only after the last page: it is the time the first page
+     * was requested, so changes made while paging are picked up by the next pull.
+     */
     public function pull(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'last_synced_at' => 'nullable|date',
+            'cursor' => 'nullable|string|max:1000',
+            'limit' => 'nullable|integer|min:1|max:2000',
+        ]);
+
         $companyId = $request->user()->company_id;
-        $lastSyncAt = $request->input('last_synced_at');
+        $remaining = (int) ($validated['limit'] ?? self::PAGE_SIZE);
+
+        $cursor = isset($validated['cursor'])
+            ? $this->decodeCursor($validated['cursor'])
+            : [
+                'table' => 0,
+                'id' => null,
+                'since' => isset($validated['last_synced_at'])
+                    ? Carbon::parse($validated['last_synced_at'])->utc()->subSeconds(self::OVERLAP_SECONDS)->toDateTimeString()
+                    : null,
+                'synced_at' => now()->toISOString(),
+            ];
+
+        $tables = [...array_keys($this->companyModels), ...array_keys($this->lineModels), 'stock_balances'];
         $changes = [];
+        $hasMore = false;
 
-        // Company-scoped models — filter directly by company_id
-        foreach ($this->companyModels as $table => $modelClass) {
-            $query = $modelClass::withoutGlobalScopes()
-                ->where('company_id', $companyId);
+        for (; $cursor['table'] < count($tables); $cursor['table']++, $cursor['id'] = null) {
+            $table = $tables[$cursor['table']];
 
-            if ($lastSyncAt) {
-                $query->where('updated_at', '>', $lastSyncAt);
+            // Ask for one extra id to learn whether this table has another page
+            $ids = $this->changedIds($table, $companyId, $cursor['since'], $cursor['id'], $remaining + 1);
+            $hasMore = $ids->count() > $remaining;
+            $ids = $ids->take($remaining);
+
+            if ($ids->isNotEmpty()) {
+                $changes[$table] = $table === 'stock_balances'
+                    ? $this->stockBalances($companyId, $ids)
+                    : $this->modelFor($table)::withoutGlobalScopes()->whereKey($ids)->orderBy('id')->get();
+                $cursor['id'] = $ids->last();
+                $remaining -= $ids->count();
             }
 
-            $records = $query->limit(2000)->get();
-
-            if ($records->isNotEmpty()) {
-                $changes[$table] = $records;
-            }
-        }
-
-        // Line-item models — scope through the parent relationship
-        foreach ($this->lineModels as $table => [$modelClass, $relation]) {
-            $query = $modelClass::withoutGlobalScopes()
-                ->whereHas($relation, fn ($q) => $q->where('company_id', $companyId));
-
-            if ($lastSyncAt) {
-                $query->where('updated_at', '>', $lastSyncAt);
-            }
-
-            $records = $query->limit(2000)->get();
-
-            if ($records->isNotEmpty()) {
-                $changes[$table] = $records;
+            if ($hasMore) {
+                break;
             }
         }
 
         return response()->json([
             'data' => $changes,
-            'synced_at' => now()->toISOString(),
+            'synced_at' => $cursor['synced_at'],
+            'has_more' => $hasMore,
+            'next_cursor' => $hasMore ? base64_encode(json_encode($cursor)) : null,
         ]);
+    }
+
+    /**
+     * Ids changed since the given time, after $afterId. Stock balances page by item id.
+     */
+    private function changedIds(string $table, string $companyId, ?string $since, ?string $afterId, int $limit): Collection
+    {
+        if ($table === 'stock_balances') {
+            $key = 'item_id';
+            $query = StockLedger::withoutGlobalScopes()->where('company_id', $companyId)->distinct();
+        } elseif (isset($this->companyModels[$table])) {
+            $key = 'id';
+            $query = $this->companyModels[$table]::withoutGlobalScopes()->where('company_id', $companyId);
+        } else {
+            $key = 'id';
+            [$modelClass, $relation] = $this->lineModels[$table];
+            $query = $modelClass::withoutGlobalScopes()
+                ->whereHas($relation, fn ($q) => $q->where('company_id', $companyId));
+        }
+
+        return $query
+            ->when($since, fn ($q) => $q->where('updated_at', '>=', $since))
+            ->when($afterId, fn ($q) => $q->where($key, '>', $afterId))
+            ->orderBy($key)
+            ->limit($limit)
+            ->pluck($key);
+    }
+
+    private function modelFor(string $table): string
+    {
+        return $this->companyModels[$table] ?? $this->lineModels[$table][0];
+    }
+
+    /**
+     * Current stock (base units) per item, godown and batch. Rows are absolute values
+     * with a stable id, so the client overwrites its copy.
+     */
+    private function stockBalances(string $companyId, Collection $itemIds): Collection
+    {
+        return StockLedger::withoutGlobalScopes()
+            ->where('company_id', $companyId)
+            ->whereIn('item_id', $itemIds)
+            ->groupBy('item_id', 'godown_id', 'batch_id')
+            ->selectRaw('item_id, godown_id, batch_id, SUM(quantity) as balance')
+            ->toBase()
+            ->get()
+            ->map(fn ($row) => [
+                'id' => implode(':', [$row->item_id, $row->godown_id, $row->batch_id ?? 'none']),
+                'company_id' => $companyId,
+                'item_id' => $row->item_id,
+                'godown_id' => $row->godown_id,
+                'batch_id' => $row->batch_id,
+                'quantity' => (float) $row->balance,
+            ]);
+    }
+
+    private function decodeCursor(string $encoded): array
+    {
+        $cursor = json_decode((string) base64_decode($encoded, true), true);
+
+        if (! is_array($cursor)
+            || ! is_int($cursor['table'] ?? null) || $cursor['table'] < 0
+            || ! is_string($cursor['id'] ?? '')
+            || ! is_string($cursor['since'] ?? '')
+            || ! is_string($cursor['synced_at'] ?? null)) {
+            throw ValidationException::withMessages(['cursor' => 'Invalid sync cursor. Start the pull again.']);
+        }
+
+        return $cursor + ['id' => null, 'since' => null];
     }
 }

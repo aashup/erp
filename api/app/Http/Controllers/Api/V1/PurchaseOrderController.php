@@ -14,6 +14,7 @@ use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PurchaseOrderController extends Controller
@@ -60,7 +61,7 @@ class PurchaseOrderController extends Controller
         $validated = $request->validate([
             'party_id' => 'required|uuid|exists:parties,id',
             'branch_id' => 'nullable|uuid|exists:branches,id',
-            'po_number' => 'nullable|string|unique:purchase_orders',
+            'po_number' => ['nullable', 'string', Rule::unique('purchase_orders', 'po_number')->where('company_id', $request->user()->company_id)],
             'po_date' => 'required|date',
             'expected_delivery_date' => 'nullable|date|after_or_equal:po_date',
             'notes' => 'nullable|string',

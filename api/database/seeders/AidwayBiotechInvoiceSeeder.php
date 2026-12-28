@@ -401,6 +401,7 @@ class AidwayBiotechInvoiceSeeder extends Seeder
                     'item_id' => $item->id,
                     'godown_id' => $godown->id,
                     'type' => 'purchase',
+                    'date' => $invoice->invoice_date,
                     'reference_type' => PurchaseInvoice::class,
                     'reference_id' => $invoice->id,
                     'quantity' => $qty,

@@ -40,8 +40,8 @@ Several files create more than one table, and some file names no longer match th
 |---|---|---|
 | `…200005_create_chart_of_accounts_table` | `accounting_groups` | `parent_id`, `code`, `type` enum `asset\|liability\|equity\|income\|expense`, `system_key`, `is_system`, `balance_type` |
 | `…200005_create_ledgers_table` | `ledgers` | `group_id`, `opening_balance`, `opening_type` dr/cr, `system_key` (unique per company), `ledgerable_type/id` morph, `is_bill_wise`, `allow_manual_entry` |
-| ⚠ `2026_03_24_000013_create_journal_entries_table` | `vouchers`, `voucher_lines` | `voucher_number` (**globally unique**), `voucher_type` enum `purchase\|sales\|payment\|receipt\|journal\|contra\|payroll`, `source`, `reference_type/id`, `is_posted`. Lines: `ledger_id`, `debit`, `credit` |
-| `2026_03_24_000018_create_payment_receipts_table` | `payment_receipts` | `type` payment/receipt, `receipt_number` (unique), `payment_mode`, optional `purchase_invoice_id` / `sales_invoice_id` |
+| ⚠ `2026_03_24_000013_create_journal_entries_table` | `vouchers`, `voucher_lines` | `voucher_number` (unique per company), `voucher_type` enum `purchase\|sales\|payment\|receipt\|journal\|contra\|payroll`, `source`, `reference_type/id`, `is_posted`. Lines: `ledger_id`, `debit`, `credit` |
+| `2026_03_24_000018_create_payment_receipts_table` | `payment_receipts` | `type` payment/receipt, `receipt_number` (unique per company), `payment_mode`, optional `purchase_invoice_id` / `sales_invoice_id` |
 | (in document_counters file) | `ledger_closing_balances` | `financial_year_id`, `ledger_id`, `closing_balance`, `balance_type`. Unique `(financial_year_id, ledger_id)` |
 
 ## Parties & inventory
@@ -58,16 +58,16 @@ Several files create more than one table, and some file names no longer match th
 
 | File | Tables | Notable columns |
 |---|---|---|
-| `2026_03_24_000011_create_purchase_orders_table` | `purchase_orders`, `po_lines` | `financial_year_id`, `po_number` (unique, nullable), `status` `draft\|confirmed\|partially_received\|received\|cancelled`. Lines: `received_quantity` |
-| `2026_03_24_000014_create_purchase_invoices_table` | `purchase_invoices`, `purchase_invoice_lines`, `ocr_invoice_logs` | `invoice_number` (**globally unique**), `vendor_invoice_number`, `is_inter_state`, `status` `draft\|confirmed\|cancelled`, `cgst/sgst/igst_total`, `amount_paid`, `balance_due`. Lines: `unit`, `conversion_factor`, `batch_id`, `godown_id`. OCR log: `provider`, `model`, `raw_response`, `extracted_data` JSON, `status` |
-| `2026_03_24_000015_create_purchase_returns_table` | `purchase_returns`, `purchase_return_lines` | `return_number`. No API uses these yet |
+| `2026_03_24_000011_create_purchase_orders_table` | `purchase_orders`, `po_lines` | `financial_year_id`, `po_number` (unique per company, nullable), `status` `draft\|confirmed\|partially_received\|received\|cancelled`. Lines: `received_quantity` |
+| `2026_03_24_000014_create_purchase_invoices_table` | `purchase_invoices`, `purchase_invoice_lines`, `ocr_invoice_logs` | `invoice_number` (unique per company), `vendor_invoice_number`, `is_inter_state`, `status` `draft\|confirmed\|cancelled`, `cgst/sgst/igst_total`, `amount_paid`, `balance_due`. Lines: `unit`, `conversion_factor`, `batch_id`, `godown_id`. OCR log: `provider`, `model`, `raw_response`, `extracted_data` JSON, `status` |
+| `2026_03_24_000015_create_purchase_returns_table` | `purchase_returns`, `purchase_return_lines` | `return_number` (unique per company). No API uses these yet |
 
 ## Sales
 
 | File | Tables | Notable columns |
 |---|---|---|
-| `2026_03_24_000012_create_sales_orders_table` | `sales_orders`, `so_lines` | `so_number` (unique), `status` `draft\|confirmed\|partially_delivered\|delivered\|cancelled`. Lines: `delivered_quantity` |
-| `2026_03_24_000016_create_sales_invoices_table` | `sales_invoices`, `sales_invoice_lines` | `invoice_number` (**globally unique**), `is_inter_state`, `is_printed`, `round_off`, `balance_due`, POS fields `pos_held`, `pos_payment_mode`, `amount_tendered`, `change_amount`, `share_token` (unique) |
+| `2026_03_24_000012_create_sales_orders_table` | `sales_orders`, `so_lines` | `so_number` (unique per company), `status` `draft\|confirmed\|partially_delivered\|delivered\|cancelled`. Lines: `delivered_quantity` |
+| `2026_03_24_000016_create_sales_invoices_table` | `sales_invoices`, `sales_invoice_lines` | `invoice_number` (unique per company), `is_inter_state`, `is_printed`, `round_off`, `balance_due`, POS fields `pos_held`, `pos_payment_mode`, `amount_tendered`, `change_amount`, `share_token` (unique) |
 | `2026_03_24_000017_create_sales_returns_table` | `sales_returns`, `sales_return_lines` | No API uses these yet |
 | `2026_04_05_create_thermal_templates_table` | `thermal_templates` | `name`, `html_content` (longText), `paper_size` enum `2inch\|3inch`, `is_default`. Plain index only: MySQL has no partial unique index, so the controller enforces one default per paper size |
 
@@ -82,4 +82,4 @@ Several files create more than one table, and some file names no longer match th
 | `payroll_runs` | `month`, `year`, `working_days`, `status` `draft\|approved\|paid`, totals, `voucher_id`. Unique `(company_id, month, year)` |
 | `payroll_entries` | `payroll_run_id`, `employee_id`, `present_days`, earnings, deductions, `net_salary`, employer PF/ESI, `custom_components`, `is_paid`, `payment_voucher_id` |
 
-Document numbers (`invoice_number`, `po_number`, `so_number`, `voucher_number`) are unique across **all companies**, but the generated prefixes (`SI2627-00001`, `SAL-00001`) do not include a company identifier. A second tenant can therefore collide.
+Document numbers (`invoice_number`, `po_number`, `so_number`, `voucher_number`, `receipt_number`, `return_number`) are unique **within a company**. Two companies can both have `SI2627-00001`, so always look a document up by number together with its `company_id`.

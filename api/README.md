@@ -68,7 +68,7 @@ Some integration settings live **per company in the `company_settings` table**, 
 | [`app/Models`](app/Models/README.md) | Eloquent models (44) |
 | [`app/Policies`](app/Policies/README.md) | Authorization policies (26) |
 | [`app/Services`](app/Services/README.md) | Accounting posting, PDF/thermal rendering, payroll, Tally import, default chart of accounts |
-| [`app/Traits`](app/Traits/README.md) | `HasUuid`, `HasSyncColumns`, `BelongsToCompany`, `FiltersByFinancialYear` |
+| [`app/Traits`](app/Traits/README.md) | `HasUuid`, `HasSyncColumns`, `BelongsToCompany`, `FiltersByFinancialYear`, `CreatesOnce` |
 | [`app/Observers`](app/Observers/README.md) | Company / FY / Party / Employee side effects |
 | [`app/Helpers`](app/Helpers/README.md) | `NumberToWords` (Indian amount in words) |
 | [`app/Console/Commands`](app/Console/Commands/README.md) | `accounting:snapshot-closing-balances` |

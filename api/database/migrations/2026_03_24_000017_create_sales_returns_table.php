@@ -14,7 +14,7 @@ return new class extends Migration
             $table->foreignUuid('company_id')->constrained('companies')->cascadeOnDelete();
             $table->foreignUuid('sales_invoice_id')->constrained('sales_invoices');
             $table->foreignUuid('party_id')->constrained('parties');
-            $table->string('return_number')->unique();
+            $table->string('return_number');
             $table->datetime('return_date');
             $table->enum('status', ['draft', 'confirmed', 'cancelled'])->default('draft');
             $table->decimal('total_amount', 15, 2)->default(0);
@@ -30,6 +30,8 @@ return new class extends Migration
             $table->timestamp('updated_at_local')->useCurrent();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->unique(['company_id', 'return_number']);
         });
 
         Schema::create('sales_return_lines', function (Blueprint $table) {

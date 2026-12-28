@@ -13,7 +13,7 @@ return new class extends Migration
             $table->uuid('id')->primary()->default(DB::raw('(UUID())'));
             $table->foreignUuid('company_id')->constrained('companies')->cascadeOnDelete();
             $table->foreignUuid('financial_year_id')->constrained('financial_years');
-            $table->string('voucher_number')->unique();
+            $table->string('voucher_number');
             $table->datetime('voucher_date');
             $table->enum('voucher_type', ['purchase', 'sales', 'payment', 'receipt', 'journal', 'contra', 'payroll']);
             $table->text('narration')->nullable();
@@ -31,6 +31,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['reference_type', 'reference_id']);
+
+            $table->unique(['company_id', 'voucher_number']);
         });
 
         Schema::create('voucher_lines', function (Blueprint $table) {

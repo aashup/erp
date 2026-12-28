@@ -23,6 +23,8 @@ export interface POSCheckoutLine {
 }
 
 export interface POSCheckoutPayload {
+  /** Client-generated UUID. Repeating a checkout with the same id returns the saved bill. */
+  id?: string;
   party_id?: string | null;
   godown_id: string;
   is_inter_state?: boolean;

@@ -14,7 +14,7 @@ return new class extends Migration
             $table->foreignUuid('company_id')->constrained('companies')->cascadeOnDelete();
             $table->foreignUuid('party_id')->constrained('parties');
             $table->enum('type', ['payment', 'receipt']);
-            $table->string('receipt_number')->unique();
+            $table->string('receipt_number');
             $table->datetime('receipt_date');
             $table->decimal('amount', 15, 2);
             $table->enum('payment_mode', ['cash', 'bank', 'cheque', 'upi', 'other'])->default('cash');
@@ -32,6 +32,8 @@ return new class extends Migration
             $table->timestamp('updated_at_local')->useCurrent();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->unique(['company_id', 'receipt_number']);
         });
     }
 

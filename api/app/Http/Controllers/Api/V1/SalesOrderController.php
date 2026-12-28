@@ -14,6 +14,7 @@ use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class SalesOrderController extends Controller
@@ -60,7 +61,7 @@ class SalesOrderController extends Controller
         $validated = $request->validate([
             'party_id' => 'required|uuid|exists:parties,id',
             'branch_id' => 'nullable|uuid|exists:branches,id',
-            'so_number' => 'nullable|string|unique:sales_orders',
+            'so_number' => ['nullable', 'string', Rule::unique('sales_orders', 'so_number')->where('company_id', $request->user()->company_id)],
             'so_date' => 'required|date',
             'expected_delivery_date' => 'nullable|date|after_or_equal:so_date',
             'notes' => 'nullable|string',
