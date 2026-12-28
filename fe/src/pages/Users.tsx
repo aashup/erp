@@ -30,6 +30,7 @@ const schema = z.object({
   role: z.enum(['admin', 'manager', 'accountant', 'salesman']),
   branch_id: z.string().optional().nullable(),
   is_active: z.boolean().default(true),
+  password: z.string().refine((v) => !v || v.length >= 8, 'Use at least 8 characters').optional(),
 });
 
 type UserForm = z.infer<typeof schema>;
@@ -55,7 +56,8 @@ export default function Users() {
   const { hasPermission } = usePermissions();
   const { user: currentUser, beginImpersonation } = useAuthStore();
   const isSuperAdmin = currentUser?.email === 'aashu@xtrox.com';
-  const canCreate = hasPermission('user.create');
+  // Creating a user or setting a password is for admins only; the API enforces this
+  const isAdmin = currentUser?.role === 'admin';
   const canEdit = hasPermission('user.edit');
   const canDelete = hasPermission('user.delete');
   const [page, setPage] = useState(1);
@@ -66,6 +68,7 @@ export default function Users() {
   const [showModal, setShowModal] = useState(false);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
+  const [newLogin, setNewLogin] = useState<{ name: string; email: string; password: string } | null>(null);
   const [sortBy, setSortBy] = useState('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
@@ -91,9 +94,10 @@ export default function Users() {
 
   const createMutation = useMutation({
     mutationFn: (data: UserForm) => usersApi.create(data),
-    onSuccess: () => {
+    onSuccess: ({ data: { data: created, temporary_password } }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       setShowModal(false);
+      if (temporary_password) setNewLogin({ name: created.name, email: created.email, password: temporary_password });
     },
   });
 
@@ -126,17 +130,18 @@ export default function Users() {
 
   const openCreate = () => {
     setEditUser(null);
-    reset({ name: '', email: '', phone: '', role: 'salesman', branch_id: null, is_active: true });
+    reset({ name: '', email: '', phone: '', role: 'salesman', branch_id: null, is_active: true, password: '' });
     setShowModal(true);
   };
 
   const openEdit = (u: User) => {
     setEditUser(u);
-    reset({ name: u.name, email: u.email, phone: u.phone ?? '', role: u.role, branch_id: u.branch_id ?? null, is_active: u.is_active });
+    reset({ name: u.name, email: u.email, phone: u.phone ?? '', role: u.role, branch_id: u.branch_id ?? null, is_active: u.is_active, password: '' });
     setShowModal(true);
   };
 
-  const onSubmit = (formData: UserForm) => {
+  const onSubmit = ({ password, ...rest }: UserForm) => {
+    const formData: UserForm = password ? { ...rest, password } : rest;
     if (editUser) updateMutation.mutate({ id: editUser.id, data: formData });
     else createMutation.mutate(formData);
   };
@@ -252,7 +257,7 @@ export default function Users() {
             <Filter className="h-4 w-4" />
             Filters
           </button>
-          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add User</Button>}
+          {isAdmin && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add User</Button>}
         </div>
       </div>
       <Card>
@@ -287,6 +292,18 @@ export default function Users() {
               value={watch('branch_id') ?? ''}
               onChange={(val) => setValue('branch_id', val || null, { shouldValidate: true })}
             />
+            {/* Your own password is changed in Settings, which asks for the current one */}
+            {isAdmin && editUser?.id !== currentUser?.id && (
+              <Input
+                id="password"
+                label={editUser ? 'New password' : 'Password'}
+                type="password"
+                autoComplete="new-password"
+                placeholder={editUser ? 'Leave blank to keep the current one' : 'Leave blank to generate one'}
+                error={errors.password?.message}
+                {...register('password')}
+              />
+            )}
             {editUser && (
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" {...register('is_active')} />
@@ -299,6 +316,20 @@ export default function Users() {
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>{editUser ? 'Update' : 'Create'}</Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Shown once: closes only with the button, so a stray click cannot lose the password */}
+      <Modal open={!!newLogin} onClose={() => {}} title="User created" size="sm">
+        <div className="space-y-4 text-sm">
+          <p>Give these sign-in details to {newLogin?.name}. The password will not be shown again.</p>
+          <dl className="space-y-2 rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
+            <div><dt className="text-gray-500 dark:text-gray-400">Email</dt><dd className="select-all break-all font-medium">{newLogin?.email}</dd></div>
+            <div><dt className="text-gray-500 dark:text-gray-400">Temporary password</dt><dd className="select-all break-all font-mono text-base font-semibold">{newLogin?.password}</dd></div>
+          </dl>
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => { setNewLogin(null); createMutation.reset(); }}>I've saved it</Button>
+          </div>
+        </div>
       </Modal>
 
       {/* Filter Panel */}

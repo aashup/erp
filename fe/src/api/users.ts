@@ -1,16 +1,19 @@
 import api from '@/lib/axios';
 import type { ApiResponse, PaginatedResponse, User } from '@/types';
 
+/** `password` is only ever sent. When it is left out of a new user, the API makes one. */
+export type UserInput = Partial<User> & { password?: string };
+
 export const usersApi = {
   list: (params?: Record<string, string>) =>
     api.get<PaginatedResponse<User>>('/users', { params }),
 
   get: (id: string) => api.get<ApiResponse<User>>(`/users/${id}`),
 
-  create: (data: Partial<User>) =>
-    api.post<ApiResponse<User>>('/users', data),
+  create: (data: UserInput) =>
+    api.post<ApiResponse<User> & { temporary_password?: string }>('/users', data),
 
-  update: (id: string, data: Partial<User>) =>
+  update: (id: string, data: UserInput) =>
     api.put<ApiResponse<User>>(`/users/${id}`, data),
 
   delete: (id: string) => api.delete(`/users/${id}`),
