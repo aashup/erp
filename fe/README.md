@@ -44,7 +44,7 @@ From [`package.json`](package.json):
 
 From the repo root, `make start` runs `docker compose up -d`. The `fe` service:
 
-- is built from [`Dockerfile`](Dockerfile) (`node:24-alpine`, `npm install --legacy-peer-deps`, `CMD npm run dev`)
+- is built from [`Dockerfile`](Dockerfile) (`node:24-alpine`, `npm install`, `CMD npm run dev`)
 - bind-mounts `./fe` to `/app` so edits apply live; `node_modules` lives in the named volume `fe_node_modules`
 - publishes port **3000**
 - sets `VITE_PROXY_TARGET=http://api:8000` so the Vite proxy reaches the `api` container

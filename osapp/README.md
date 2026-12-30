@@ -4,7 +4,7 @@ ERP for Mac and Windows, built with [Tauri v2](https://v2.tauri.app). It shows t
 
 ## Commands
 
-Needs Node 24 and [Rust](https://rustup.rs), and on Windows also the Visual Studio C++ build tools. Run once: `npm --prefix ../fe ci --legacy-peer-deps && npm ci`.
+Needs Node 24 and [Rust](https://rustup.rs), and on Windows also the Visual Studio C++ build tools. Run once: `npm --prefix ../fe ci && npm ci`.
 
 | Command | What it does |
 |---|---|

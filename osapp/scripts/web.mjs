@@ -7,7 +7,7 @@ const fe = join(import.meta.dirname, '../../fe');
 const dist = join(import.meta.dirname, '../dist');
 
 if (!existsSync(join(fe, 'node_modules/vite'))) {
-  console.error('The web app\'s libraries are missing. Run: npm --prefix ../fe ci --legacy-peer-deps');
+  console.error('The web app\'s libraries are missing. Run: npm --prefix ../fe ci');
   process.exit(1);
 }
 

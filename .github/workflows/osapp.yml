@@ -29,7 +29,7 @@ jobs:
           node-version: 24
       - run: rustup toolchain install stable --profile minimal --target ${{ matrix.targets }} && rustup default stable
         shell: bash
-      - run: npm --prefix fe ci --legacy-peer-deps
+      - run: npm --prefix fe ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
       - run: npm --prefix osapp ci
