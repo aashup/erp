@@ -367,6 +367,8 @@ public class PayrollTests
         app.Server.Before = path => path == "payroll-runs/r1/payslip/e1" ? (200, body) : null;
         await app.Erp.Tick();
         Assert.True(app.Erp.IsOnline);
+        // Being back online starts a sync, whose answers would show the app online again below
+        await app.Erp.SyncQuietly();
         body = "<html>";
         await Assert.ThrowsAsync<UnreachableException>(() => app.Erp.Payslip(run, run.Entries![0]));
         await Assert.ThrowsAsync<FormException>(() => app.Erp.Payslip(run, run.Entries![0]));

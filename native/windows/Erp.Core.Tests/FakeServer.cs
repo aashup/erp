@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -9,8 +10,8 @@ namespace Erp.Core.Tests;
 sealed class FakeServer : HttpMessageHandler
 {
     public const string Company = "c1";
-    public List<string> Requests { get; } = [];
-    public List<string> Bodies { get; } = [];
+    public Log Requests { get; } = new();
+    public Log Bodies { get; } = new();
     public Dictionary<string, JsonElement> Bills { get; } = [];
     public Queue<string> Pages { get; } = new();
     public string CompanyId { get; set; } = Company;
@@ -88,6 +89,24 @@ sealed class FakeServer : HttpMessageHandler
 
     static HttpResponseMessage Answer(int status, string body) =>
         new((HttpStatusCode)status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+}
+
+/// <summary>A list that a test can read while a sync in the background adds to it.</summary>
+sealed class Log : IEnumerable<string>
+{
+    readonly List<string> lines = [];
+
+    public int Count { get { lock (lines) return lines.Count; } }
+
+    public string this[int index] { get { lock (lines) return lines[index]; } }
+
+    public void Add(string line) { lock (lines) lines.Add(line); }
+
+    public void Clear() { lock (lines) lines.Clear(); }
+
+    public IEnumerator<string> GetEnumerator() { lock (lines) return lines.ToList().GetEnumerator(); }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
 /// <summary>A signed-in app on an empty database, against the pretend server.</summary>

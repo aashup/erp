@@ -16,6 +16,8 @@
     <EnableMsixTooling>true</EnableMsixTooling>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Only matters to apps that are trimmed or compiled ahead of time; only reported when building on Windows -->
+    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../../../osapp/src-tauri/icons/icon.ico</ApplicationIcon>
   </PropertyGroup>
