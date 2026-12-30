@@ -40,6 +40,27 @@ test.each([
   for (const label of hidden) expect(screen.queryByText(label)).toBeNull();
 });
 
+test('the menu search finds pages the user may open', async () => {
+  fakeServer({ 'POST /login': () => login('salesman') });
+  renderRouter('./app');
+  await signIn();
+  await waitFor(() => expect(session.token).toBe('tok'));
+  fireEvent.press(await screen.findByText('Menu'));
+  const box = await screen.findByLabelText('Search menu');
+
+  fireEvent.changeText(box, 'customer'); // a keyword of Parties
+  expect(screen.getByText('Parties')).toBeTruthy();
+  expect(screen.queryByText('Items')).toBeNull();
+  fireEvent.changeText(box, 'sales inv'); // group and page name together
+  expect(screen.getByText('Invoices')).toBeTruthy();
+  expect(screen.queryByText('Orders')).toBeNull();
+  fireEvent.changeText(box, 'trial balance'); // not allowed for a salesman
+  expect(screen.getByText('No page found for “trial balance”')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Clear search'));
+  expect(screen.getByText('Items')).toBeTruthy();
+  expect(screen.getByText('Sign out')).toBeTruthy();
+});
+
 test('an ended session returns to login', async () => {
   const server = fakeServer({ 'POST /login': () => login('admin') });
   renderRouter('./app');

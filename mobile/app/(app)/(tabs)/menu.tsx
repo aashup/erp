@@ -1,14 +1,22 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/api/auth';
-import { Button, Card, Row, Txt, confirm, type IconName } from '@/components/ui';
+import { Button, Card, IconButton, Input, KeyboardArea, Message, Row, Txt, confirm, type IconName } from '@/components/ui';
 import { MENU_CONFIG, type MenuItem } from '@/config/menuConfig';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
+import { searchMenu } from '@/lib/menuSearch';
 import { colors } from '@/lib/theme';
 import { useAuthStore } from '@/store/authStore';
+
+/** Pages that are not in the menu itself but can be searched for. */
+const MORE: MenuItem[] = [
+  { id: 'profile', label: 'Profile', href: '/profile', icon: 'user' },
+  { id: 'sync', label: 'Sync', href: '/sync', icon: 'refresh-cw' },
+];
 
 export default function Menu() {
   const router = useRouter();
@@ -16,6 +24,7 @@ export default function Menu() {
   const { getVisibleMenuItems } = usePermissions();
   const { pending, rejected } = useSync();
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
 
   const signOut = async () => {
     // Revoke the token if we can; signing out must also work offline
@@ -28,26 +37,41 @@ export default function Menu() {
     ? `${unsent} unsent document(s) will stay on this phone and be sent when you sign in here again.`
     : 'You will need a connection to sign in again.', 'Sign out', signOut);
 
+  const searching = !!search.trim();
+  const all = getVisibleMenuItems(MENU_CONFIG);
   // Dashboard and POS have their own tabs
-  const groups = getVisibleMenuItems(MENU_CONFIG).filter((m) => m.id !== 'dashboard' && m.id !== 'pos');
+  const groups = searching ? searchMenu([...all, ...MORE], search) : all.filter((m) => m.id !== 'dashboard' && m.id !== 'pos');
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
-      <Card onPress={() => router.push('/profile')}>
-        <Txt bold size={17}>{user?.name}</Txt>
-        <Txt muted>{user?.company?.name}{user?.role ? ` · ${user.role}` : ''}</Txt>
-      </Card>
-      {groups.map((group) => (
-        <Card key={group.id} style={{ paddingBottom: 4 }}>
-          <Row style={{ justifyContent: 'flex-start', marginBottom: 4 }}>
-            <Feather name={(group.icon === 'user-cog' ? 'user-check' : group.icon ?? 'circle') as IconName} size={18} color={colors.muted} />
-            <Txt bold muted size={13}>{group.label.toUpperCase()}</Txt>
-          </Row>
-          {(group.children ?? [group]).map((item) => <MenuRow key={item.id} item={item} onPress={() => router.push(item.href as Href)} />)}
-        </Card>
-      ))}
-      <Button title="Sync" icon="refresh-cw" variant="secondary" onPress={() => router.push('/sync')} style={{ marginBottom: 10 }} />
-      <Button title="Sign out" icon="log-out" variant="secondary" onPress={askSignOut} />
-    </ScrollView>
+    <KeyboardArea>
+      <Row style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+        <Input value={search} onChangeText={setSearch} placeholder="Search menu and settings" accessibilityLabel="Search menu"
+          autoCorrect={false} autoCapitalize="none" returnKeyType="search" containerStyle={{ flex: 1 }} />
+        {search ? <IconButton icon="x" label="Clear search" onPress={() => setSearch('')} /> : null}
+      </Row>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0 }} keyboardShouldPersistTaps="handled">
+        {searching ? null : (
+          <Card onPress={() => router.push('/profile')}>
+            <Txt bold size={17}>{user?.name}</Txt>
+            <Txt muted>{user?.company?.name}{user?.role ? ` · ${user.role}` : ''}</Txt>
+          </Card>
+        )}
+        {groups.map((group) => (
+          <Card key={group.id} style={{ paddingBottom: 4 }}>
+            <Row style={{ justifyContent: 'flex-start', marginBottom: 4 }}>
+              <Feather name={(group.icon === 'user-cog' ? 'user-check' : group.icon ?? 'circle') as IconName} size={18} color={colors.muted} />
+              <Txt bold muted size={13}>{group.label.toUpperCase()}</Txt>
+            </Row>
+            {(group.children ?? [group]).map((item) => <MenuRow key={item.id} item={item} onPress={() => router.push(item.href as Href)} />)}
+          </Card>
+        ))}
+        {searching ? (groups.length ? null : <Message title={`No page found for “${search.trim()}”`} />) : (
+          <>
+            <Button title="Sync" icon="refresh-cw" variant="secondary" onPress={() => router.push('/sync')} style={{ marginBottom: 10 }} />
+            <Button title="Sign out" icon="log-out" variant="secondary" onPress={askSignOut} />
+          </>
+        )}
+      </ScrollView>
+    </KeyboardArea>
   );
 }
 
