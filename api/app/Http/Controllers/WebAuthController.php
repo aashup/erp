@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureServerAdmin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -9,16 +10,11 @@ class WebAuthController extends Controller
 {
     public function showLogin()
     {
-        if (Auth::guard('web')->check()) {
+        if (EnsureServerAdmin::allows(Auth::guard('web')->user())) {
             return redirect('/api/home');
         }
 
         return view('welcome');
-    }
-
-    public function home()
-    {
-        return view('home');
     }
 
     public function login(Request $request)
@@ -28,13 +24,11 @@ class WebAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $allowed = array_map('trim', explode(',', env('TELESCOPE_ALLOWED_EMAILS', '')));
-
-        if (! in_array($credentials['email'], $allowed)) {
+        if (! in_array($credentials['email'], config('server_console.allowed_emails'), true)) {
             return back()->withErrors(['email' => 'Access denied.'])->withInput();
         }
 
-        if (! Auth::guard('web')->attempt($credentials, true)) {
+        if (! Auth::guard('web')->attempt([...$credentials, 'is_active' => true], true)) {
             return back()->withErrors(['email' => 'Invalid credentials.'])->withInput();
         }
 

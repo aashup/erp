@@ -1,6 +1,6 @@
 # Commands
 
-Custom Artisan commands. None are scheduled: `routes/console.php` only holds the stock `inspire` command.
+Custom Artisan commands. None are scheduled: `routes/console.php` only schedules a heartbeat that shows whether cron is running.
 
 | Command | File | What it does |
 |---|---|---|

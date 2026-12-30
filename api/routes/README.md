@@ -5,8 +5,8 @@ Route definitions. `bootstrap/app.php` registers `api.php` with **`apiPrefix: 'a
 | File | Contents |
 |---|---|
 | [`api.php`](api.php) | All JSON API routes |
-| [`web.php`](web.php) | Minimal session login under `/api` (`GET /api`, `POST /api/login`, `POST /api/logout`, `GET /api/home` behind `auth:web`) served by `WebAuthController` |
-| [`console.php`](console.php) | Only the stock `inspire` command. No schedules. Custom commands are in [`app/Console/Commands`](../app/Console/Commands/README.md) |
+| [`web.php`](web.php) | Server console under `/api`, with its own session login (`WebAuthController`). `home`, `commands`, `test-email` and `health` are served by `ServerConsoleController` behind `EnsureServerAdmin`: an active user whose email is in `TELESCOPE_ALLOWED_EMAILS` |
+| [`console.php`](console.php) | The stock `inspire` command and the every-minute `scheduler-heartbeat`, which the console's cron status reads. Custom commands are in [`app/Console/Commands`](../app/Console/Commands/README.md) |
 
 ## Auth and permission model
 

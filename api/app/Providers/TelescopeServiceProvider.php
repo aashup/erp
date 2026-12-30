@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureServerAdmin;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Telescope\IncomingEntry;
@@ -54,13 +55,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     protected function gate(): void
     {
         Gate::define('viewTelescope', function ($user = null) {
-            $sessionUser = Auth::guard('web')->user();
-            if (! $sessionUser) {
-                return false;
-            }
-            $allowed = array_map('trim', explode(',', env('TELESCOPE_ALLOWED_EMAILS', '')));
-
-            return in_array($sessionUser->email, $allowed);
+            return EnsureServerAdmin::allows(Auth::guard('web')->user());
         });
     }
 }

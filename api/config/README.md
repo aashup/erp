@@ -6,6 +6,7 @@ Laravel configuration. Most files are framework defaults. This page lists only w
 |---|---|
 | [`permission.php`](permission.php) | Spatie models are swapped for `App\Models\Permission` / `App\Models\Role` (UUID PK `uuid`). `column_names.model_morph_key = 'model_uuid'`. `teams = false` |
 | [`activitylog.php`](activitylog.php) | `activity_model = App\Models\Activity`, a company-scoped subclass read by `GET /reports/audit-trail`. Enabled through `ACTIVITY_LOGGER_ENABLED` (default true) |
+| [`server_console.php`](server_console.php) | `allowed_emails` from `TELESCOPE_ALLOWED_EMAILS`: who may use the server console and Telescope |
 | [`telescope.php`](telescope.php) | `path` is `api/telescope` (`TELESCOPE_PATH`). Enabled by default (`TELESCOPE_ENABLED`) |
 | [`sanctum.php`](sanctum.php) | Default: `guard = ['web']`, tokens never expire (`expiration = null`) |
 | [`auth.php`](auth.php) | Default `web` session guard and `users` provider. API routes use `auth:sanctum` bearer tokens |

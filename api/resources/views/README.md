@@ -9,7 +9,7 @@ Blade templates for invoice printing (A4 PDF and HTML/thermal), the public invoi
 | [`invoices/templates/thermal.blade.php`](invoices/templates/thermal.blade.php) | `InvoicePdfService::generateHtml(…, 'thermal', $paperSize)` | **Built-in thermal fallback**, used when the company has no default `ThermalTemplate` for the paper size. Font sizes switch on `$paperSize` (`2inch` = 58mm, `3inch` = 80mm) |
 | [`invoices/public.blade.php`](invoices/public.blade.php) | `PublicInvoiceController@show` | Public share page (`/api/v1/public/invoices/{token}`) with Open Graph meta tags for WhatsApp previews. Embeds the thermal invoice HTML |
 | [`payroll/payslip.blade.php`](payroll/payslip.blade.php) | `PayrollController@payslip` (DomPDF) | Payslip: company header, employee, attendance, earnings, deductions (including the custom-component snapshot), net pay, employer contributions |
-| [`welcome.blade.php`](welcome.blade.php) / [`home.blade.php`](home.blade.php) | `WebAuthController` | Session login page and "Dashboard" page under `/api` |
+| [`welcome.blade.php`](welcome.blade.php) / [`home.blade.php`](home.blade.php) / [`server/`](server) | `WebAuthController`, `ServerConsoleController` | Server console under `/api`: login, home, artisan commands, test email and health. The commands on offer are listed in `App\Services\ServerCommands` |
 
 ## Data passed to invoice templates
 
