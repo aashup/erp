@@ -2,6 +2,10 @@ name: Windows native app
 
 on:
   workflow_dispatch:
+  # GitHub can only start it by hand once this file is on main
+  push:
+    branches: [offline-safe-billing]
+    paths: [native/windows/**, native/shared/**, .github/workflows/native-windows.yml]
 
 permissions:
   contents: read
