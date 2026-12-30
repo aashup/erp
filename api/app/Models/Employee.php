@@ -65,7 +65,9 @@ class Employee extends Model
 
     public function salaryStructure()
     {
-        return $this->hasOne(SalaryStructure::class)->where('is_active', true)->latestOfMany('effective_from');
+        // The condition belongs inside: outside, an older inactive salary with a later date hides the active one
+        return $this->hasOne(SalaryStructure::class)
+            ->ofMany(['effective_from' => 'max', 'id' => 'max'], fn ($query) => $query->where('is_active', true));
     }
 
     public function salaryStructures()

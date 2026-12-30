@@ -21,6 +21,13 @@ class PayrollService
             ->get();
 
         return DB::transaction(function () use ($companyId, $month, $year, $workingDays, $employees) {
+            // A deleted draft still holds its month in the unique index
+            PayrollRun::onlyTrashed()
+                ->where('company_id', $companyId)
+                ->where('month', $month)
+                ->where('year', $year)
+                ->forceDelete();
+
             $run = PayrollRun::create([
                 'company_id' => $companyId,
                 'month' => $month,

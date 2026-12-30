@@ -105,6 +105,7 @@
     "Payment/receipt deleted": "भुगतान/प्राप्ति हटा दी गई",
     "Payroll run already exists for this month/year.": "इस महीने का पेरोल पहले से बना है।",
     "Payroll run deleted": "पेरोल हटा दिया गया",
+    "The payroll voucher could not be made. Check the financial year and the default account groups.": "पेरोल का वाउचर नहीं बन सका। वित्तीय वर्ष और डिफ़ॉल्ट खाता ग्रुप जाँचें।",
     "Post payment requires a registered customer to be selected.": "उधार बेचने के लिए सेव किया हुआ ग्राहक चुनें।",
     "Profile updated successfully": "प्रोफ़ाइल अपडेट हो गई",
     "Purchase invoice cannot be saved: journal entry could not be created. Ensure the vendor has a creditor ledger, purchase_account ledger exists, and a financial year covers the invoice date.": "खरीद इनवॉइस सेव नहीं हो सका: जर्नल एंट्री नहीं बन सकी। देखें कि विक्रेता का लेनदार लेजर, खरीद का लेजर और इनवॉइस की तारीख का वित्तीय वर्ष बने हैं।",

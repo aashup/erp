@@ -315,7 +315,8 @@ class AccountingService
      *
      * Dr: Salary Expense (gross + employer PF + employer ESI)
      *   Cr: [Per-employee salary ledger] (net salary per employee)
-     *   Cr: Salary Payable shared (TDS — fallback for employees without individual ledger)
+     *       or Dr, when the deductions are more than the salary: the employee owes the difference
+     *   Cr: Salary Payable shared (TDS, custom deductions — fallback for employees without individual ledger)
      *   Cr: PF Payable (employee PF + employer PF)
      *   Cr: ESI Payable (employee ESI + employer ESI)
      *   Cr: PT Payable (professional tax)
@@ -334,8 +335,11 @@ class AccountingService
         $totalPt = $run->entries->sum('professional_tax');
         $totalTds = $run->entries->sum('tds');
 
-        $salaryExpenseLedger = Ledger::findBySystemKey($companyId, 'salary_expense');
-        $salaryPayableLedger = Ledger::findBySystemKey($companyId, 'salary_payable');
+        $totalCustom = $run->entries->sum(fn ($entry) => collect($entry->custom_components)
+            ->where('type', 'deduction')->sum('amount'));
+
+        $salaryExpenseLedger = $this->getOrCreatePayrollLedger($companyId, 'salary_expense');
+        $salaryPayableLedger = $this->getOrCreatePayrollLedger($companyId, 'salary_payable');
 
         if (! $salaryExpenseLedger || ! $salaryPayableLedger) {
             return null;
@@ -350,7 +354,7 @@ class AccountingService
         return DB::transaction(function () use (
             $run, $companyId, $userId, $fy, $voucherDate,
             $totalGross, $totalPfEmployer, $totalEsiEmployer,
-            $totalPfEmployee, $totalEsiEmployee, $totalPt, $totalTds,
+            $totalPfEmployee, $totalEsiEmployee, $totalPt, $totalTds, $totalCustom,
             $salaryExpenseLedger, $salaryPayableLedger
         ) {
             $periodLabel = date('F Y', mktime(0, 0, 0, $run->month, 1, $run->year));
@@ -382,7 +386,7 @@ class AccountingService
             // Cr: Per-employee net salary (individual ledgers; fallback to shared salary_payable)
             foreach ($run->entries as $payrollEntry) {
                 $empNet = round((float) $payrollEntry->net_salary, 2);
-                if ($empNet <= 0) {
+                if ($empNet == 0) {
                     continue;
                 }
                 $ledgerId = ($payrollEntry->employee && $payrollEntry->employee->salary_ledger_id)
@@ -391,8 +395,8 @@ class AccountingService
 
                 $entry->lines()->create([
                     'ledger_id' => $ledgerId,
-                    'debit' => 0,
-                    'credit' => $empNet,
+                    'debit' => max(-$empNet, 0),
+                    'credit' => max($empNet, 0),
                     'narration' => 'Net salary — ' . ($payrollEntry->employee?->name ?? $payrollEntry->employee_id),
                 ]);
             }
@@ -400,42 +404,36 @@ class AccountingService
             // Cr: PF Payable
             $totalPf = round((float) $totalPfEmployee + $totalPfEmployer, 2);
             if ($totalPf > 0) {
-                $pfLedger = Ledger::findBySystemKey($companyId, 'pf_payable');
-                if ($pfLedger) {
-                    $entry->lines()->create([
-                        'ledger_id' => $pfLedger->id,
-                        'debit' => 0,
-                        'credit' => $totalPf,
-                        'narration' => 'PF payable (employee + employer)',
-                    ]);
-                }
+                $pfLedger = $this->getOrCreatePayrollLedger($companyId, 'pf_payable') ?? $salaryPayableLedger;
+                $entry->lines()->create([
+                    'ledger_id' => $pfLedger->id,
+                    'debit' => 0,
+                    'credit' => $totalPf,
+                    'narration' => 'PF payable (employee + employer)',
+                ]);
             }
 
             // Cr: ESI Payable
             $totalEsi = round((float) $totalEsiEmployee + $totalEsiEmployer, 2);
             if ($totalEsi > 0) {
-                $esiLedger = Ledger::findBySystemKey($companyId, 'esi_payable');
-                if ($esiLedger) {
-                    $entry->lines()->create([
-                        'ledger_id' => $esiLedger->id,
-                        'debit' => 0,
-                        'credit' => $totalEsi,
-                        'narration' => 'ESI payable (employee + employer)',
-                    ]);
-                }
+                $esiLedger = $this->getOrCreatePayrollLedger($companyId, 'esi_payable') ?? $salaryPayableLedger;
+                $entry->lines()->create([
+                    'ledger_id' => $esiLedger->id,
+                    'debit' => 0,
+                    'credit' => $totalEsi,
+                    'narration' => 'ESI payable (employee + employer)',
+                ]);
             }
 
             // Cr: PT Payable
             if ($totalPt > 0) {
-                $ptLedger = Ledger::findBySystemKey($companyId, 'pt_payable');
-                if ($ptLedger) {
-                    $entry->lines()->create([
-                        'ledger_id' => $ptLedger->id,
-                        'debit' => 0,
-                        'credit' => round((float) $totalPt, 2),
-                        'narration' => 'Professional tax payable',
-                    ]);
-                }
+                $ptLedger = $this->getOrCreatePayrollLedger($companyId, 'pt_payable') ?? $salaryPayableLedger;
+                $entry->lines()->create([
+                    'ledger_id' => $ptLedger->id,
+                    'debit' => 0,
+                    'credit' => round((float) $totalPt, 2),
+                    'narration' => 'Professional tax payable',
+                ]);
             }
 
             // Cr: TDS (added to shared salary_payable)
@@ -445,6 +443,16 @@ class AccountingService
                     'debit' => 0,
                     'credit' => round((float) $totalTds, 2),
                     'narration' => 'TDS payable',
+                ]);
+            }
+
+            // Cr: custom deductions (kept in shared salary_payable, like TDS)
+            if ($totalCustom > 0) {
+                $entry->lines()->create([
+                    'ledger_id' => $salaryPayableLedger->id,
+                    'debit' => 0,
+                    'credit' => round((float) $totalCustom, 2),
+                    'narration' => 'Other salary deductions',
                 ]);
             }
 
@@ -462,15 +470,16 @@ class AccountingService
     {
         $companyId = $run->company_id;
 
-        $salaryPayableLedger = Ledger::findBySystemKey($companyId, 'salary_payable');
+        $salaryPayableLedger = $this->getOrCreatePayrollLedger($companyId, 'salary_payable');
 
         $voucherDate = now()->format('Y-m-d');
         $fy = $this->getCurrentFY($companyId, $voucherDate);
-        if (! $fy) {
+        if (! $fy || ! $salaryPayableLedger) {
             return null;
         }
 
-        $totalAmount = collect($entries)->sum(fn ($e) => (float) $e->net_salary);
+        // Nothing is paid out to an employee whose deductions are more than the salary
+        $totalAmount = collect($entries)->sum(fn ($e) => max((float) $e->net_salary, 0));
         $periodLabel = date('F Y', mktime(0, 0, 0, $run->month, 1, $run->year));
         $count = count($entries);
 
@@ -503,11 +512,7 @@ class AccountingService
                 }
                 $ledgerId = ($payrollEntry->employee && $payrollEntry->employee->salary_ledger_id)
                     ? $payrollEntry->employee->salary_ledger_id
-                    : $salaryPayableLedger?->id;
-
-                if (! $ledgerId) {
-                    continue;
-                }
+                    : $salaryPayableLedger->id;
 
                 $voucher->lines()->create([
                     'ledger_id' => $ledgerId,
@@ -710,6 +715,34 @@ class AccountingService
             'allow_manual_entry'  => false,
             'is_system'           => true,
         ]);
+    }
+
+    /**
+     * Find a payroll system ledger, or create it for a company whose accounts were
+     * loaded before it was one of the defaults. Null when its group is missing too.
+     */
+    private function getOrCreatePayrollLedger(string $companyId, string $systemKey): ?Ledger
+    {
+        if ($existing = Ledger::findBySystemKey($companyId, $systemKey)) {
+            return $existing;
+        }
+
+        // Name and group codes as in DefaultGroupsService, with the parent group as fallback
+        [$name, $codes] = match ($systemKey) {
+            'salary_expense' => ['Salary Expense', ['5100', '5200']],
+            'salary_payable' => ['Salary Payable', ['2022', '2020', '2000']],
+            'pf_payable' => ['PF Payable', ['2010', '2000']],
+            'esi_payable' => ['ESI Payable', ['2010', '2000']],
+            'pt_payable' => ['Professional Tax Payable', ['2010', '2000']],
+        };
+
+        $groups = AccountingGroup::where('company_id', $companyId)->whereIn('code', $codes)->get()->keyBy('code');
+        $code = collect($codes)->first(fn ($code) => $groups->has($code));
+
+        return $code ? Ledger::createOrFirst(
+            ['company_id' => $companyId, 'system_key' => $systemKey],
+            ['name' => $name, 'group_id' => $groups[$code]->id, 'is_system' => true, 'allow_manual_entry' => true],
+        ) : null;
     }
 
     /**

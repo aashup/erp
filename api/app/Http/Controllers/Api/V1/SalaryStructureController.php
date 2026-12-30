@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\SalaryStructure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SalaryStructureController extends Controller
 {
@@ -31,14 +32,16 @@ class SalaryStructureController extends Controller
             'custom_components.*.amount'        => 'required|numeric|min:0',
         ]);
 
-        // Deactivate previous structure
-        SalaryStructure::where('employee_id', $employee->id)->update(['is_active' => false]);
+        $structure = DB::transaction(function () use ($validated, $employee) {
+            // Deactivate previous structure
+            SalaryStructure::where('employee_id', $employee->id)->update(['is_active' => false]);
 
-        $structure = SalaryStructure::create(array_merge($validated, [
-            'company_id' => $employee->company_id,
-            'employee_id' => $employee->id,
-            'is_active' => true,
-        ]));
+            return SalaryStructure::create(array_merge($this->emptyAsZero($validated), [
+                'company_id' => $employee->company_id,
+                'employee_id' => $employee->id,
+                'is_active' => true,
+            ]));
+        });
 
         return response()->json(['data' => $structure], 201);
     }
@@ -66,7 +69,7 @@ class SalaryStructureController extends Controller
             'tds_amount' => 'nullable|numeric|min:0',
         ]);
 
-        $salaryStructure->update($validated);
+        $salaryStructure->update($this->emptyAsZero($validated));
 
         return response()->json(['data' => $salaryStructure]);
     }
@@ -78,5 +81,19 @@ class SalaryStructureController extends Controller
         $salaryStructure->delete();
 
         return response()->json(['message' => __('Salary structure deleted')]);
+    }
+
+    /** An amount left empty arrives as null, which its column does not take. */
+    private function emptyAsZero(array $validated): array
+    {
+        $amounts = ['hra', 'da', 'conveyance', 'medical', 'special_allowance', 'professional_tax', 'tds_amount'];
+
+        foreach ($amounts as $amount) {
+            if (array_key_exists($amount, $validated)) {
+                $validated[$amount] ??= 0;
+            }
+        }
+
+        return $validated;
     }
 }

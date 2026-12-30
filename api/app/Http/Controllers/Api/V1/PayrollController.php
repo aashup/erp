@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Employee;
 use App\Models\Ledger;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
@@ -51,14 +50,13 @@ class PayrollController extends Controller
         $year = (int) $validated['year'];
         $workingDays = (int) ($validated['working_days'] ?? 26);
 
-        // Prevent duplicate run
-        $existing = PayrollRun::where('company_id', $companyId)
+        // Prevent duplicate run. A deleted draft does not count: the service replaces it.
+        $exists = PayrollRun::where('company_id', $companyId)
             ->where('month', $month)
             ->where('year', $year)
-            ->withTrashed()
-            ->first();
+            ->exists();
 
-        if ($existing) {
+        if ($exists) {
             return response()->json(['message' => __('Payroll run already exists for this month/year.')], 422);
         }
 
@@ -83,6 +81,7 @@ class PayrollController extends Controller
     public function updateEntry(Request $request, PayrollRun $payrollRun, PayrollEntry $entry): JsonResponse
     {
         $this->authorize('update', $payrollRun);
+        abort_unless($entry->payroll_run_id === $payrollRun->id, 404);
 
         if ($payrollRun->status !== 'draft') {
             return response()->json(['message' => __('Only draft runs can be edited.')], 422);
@@ -110,14 +109,20 @@ class PayrollController extends Controller
 
         $userId = auth()->id();
 
-        $voucher = $this->accountingService->postPayroll($payrollRun, $userId);
+        $approved = DB::transaction(function () use ($payrollRun, $userId) {
+            $voucher = $this->accountingService->postPayroll($payrollRun, $userId);
 
-        $payrollRun->update([
-            'status' => 'approved',
-            'approved_at' => now(),
-            'approved_by' => $userId,
-            'voucher_id' => $voucher?->id,
-        ]);
+            return $voucher && $payrollRun->update([
+                'status' => 'approved',
+                'approved_at' => now(),
+                'approved_by' => $userId,
+                'voucher_id' => $voucher->id,
+            ]);
+        });
+
+        if (! $approved) {
+            return response()->json(['message' => __('The payroll voucher could not be made. Check the financial year and the default account groups.')], 422);
+        }
 
         return response()->json(['data' => $payrollRun->fresh(['voucher'])]);
     }
@@ -196,15 +201,16 @@ class PayrollController extends Controller
         return response()->json(['message' => __('Payroll run deleted')]);
     }
 
-    public function payslip(PayrollRun $payrollRun, Employee $employee): Response
+    public function payslip(PayrollRun $payrollRun, string $employee): Response
     {
         $this->authorize('view', $payrollRun);
 
         $entry = PayrollEntry::where('payroll_run_id', $payrollRun->id)
-            ->where('employee_id', $employee->id)
+            ->where('employee_id', $employee)
             ->firstOrFail();
 
-        $employee->load(['department', 'designation']);
+        // Through the entry, which also knows deleted employees
+        $employee = $entry->employee->load(['department', 'designation']);
         $company = auth()->user()->company;
 
         $data = [

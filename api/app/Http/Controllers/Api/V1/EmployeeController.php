@@ -73,6 +73,7 @@ class EmployeeController extends Controller
             'is_pf_applicable' => 'boolean',
             'is_esi_applicable' => 'boolean',
         ]);
+        $validated['employment_type'] ??= 'permanent';
 
         $companyId = $request->user()->company_id;
 
@@ -133,6 +134,11 @@ class EmployeeController extends Controller
             'is_esi_applicable' => 'boolean',
             'is_active' => 'boolean',
         ]);
+
+        // The column takes no null: left empty, the type stays as it is
+        if (! isset($validated['employment_type'])) {
+            unset($validated['employment_type']);
+        }
 
         $employee->update($validated);
 

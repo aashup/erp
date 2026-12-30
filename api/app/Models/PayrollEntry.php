@@ -64,9 +64,10 @@ class PayrollEntry extends Model
         return $this->belongsTo(PayrollRun::class);
     }
 
+    /** Also a deleted one: old payroll keeps its names, payslips and ledgers. */
     public function employee()
     {
-        return $this->belongsTo(Employee::class);
+        return $this->belongsTo(Employee::class)->withTrashed();
     }
 
     public function paymentVoucher()
