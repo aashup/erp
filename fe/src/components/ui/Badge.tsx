@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { tr } from '@/i18n';
 
 interface BadgeProps {
   children: React.ReactNode;
@@ -23,7 +24,7 @@ export function Badge({ children, variant = 'default', className }: BadgeProps) 
         className
       )}
     >
-      {children}
+      {typeof children === 'string' ? tr(children) : children}
     </span>
   );
 }

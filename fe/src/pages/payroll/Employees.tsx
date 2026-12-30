@@ -22,9 +22,10 @@ import { SalaryStructureModal } from './SalaryStructureModal';
 import EmployeeAdvancePanel from './EmployeeAdvancePanel';
 import { Plus, Pencil, Trash2, IndianRupee, Filter } from 'lucide-react';
 import { formatDate, todayLocalDate } from '@/lib/utils';
+import { tr } from '@/i18n';
 
 const schema = z.object({
-  name:              z.string().min(1, 'Name is required'),
+  name:              z.string().min(1, tr('Name is required')),
   gender:            z.enum(['male', 'female', 'other']).optional(),
   date_of_birth:     z.string().optional(),
   phone:             z.string().optional(),
@@ -34,7 +35,7 @@ const schema = z.object({
   state:             z.string().optional(),
   department_id:     z.string().optional(),
   designation_id:    z.string().optional(),
-  joining_date:      z.string().min(1, 'Joining date is required'),
+  joining_date:      z.string().min(1, tr('Joining date is required')),
   employment_type:   z.enum(['permanent', 'contract', 'part_time']).optional(),
   bank_account_name: z.string().optional(),
   bank_account_no:   z.string().optional(),
@@ -50,18 +51,18 @@ const schema = z.object({
 type EmployeeForm = z.infer<typeof schema>;
 
 const GENDER_OPTIONS = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-  { value: 'other', label: 'Other' },
+  { value: 'male', label: tr('Male') },
+  { value: 'female', label: tr('Female') },
+  { value: 'other', label: tr('Other') },
 ];
 const EMP_TYPE_OPTIONS = [
-  { value: 'permanent', label: 'Permanent' },
-  { value: 'contract', label: 'Contract' },
-  { value: 'part_time', label: 'Part Time' },
+  { value: 'permanent', label: tr('Permanent') },
+  { value: 'contract', label: tr('Contract') },
+  { value: 'part_time', label: tr('Part Time') },
 ];
 
 export default function Employees() {
-  usePageTitle('Employees');
+  usePageTitle(tr('Employees'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canCreate = hasPermission('payroll.create');
@@ -180,9 +181,9 @@ export default function Employees() {
   };
 
   const columns: ColumnDef<Employee, unknown>[] = [
-    { id: 'employee_code', accessorKey: 'employee_code', header: 'Code', cell: ({ getValue }) => getValue() || '—' },
+    { id: 'employee_code', accessorKey: 'employee_code', header: tr('Code'), cell: ({ getValue }) => getValue() || '—' },
     {
-      id: 'name', accessorKey: 'name', header: 'Name',
+      id: 'name', accessorKey: 'name', header: tr('Name'),
       cell: ({ row }) => (
         <button
           onClick={() => setAdvanceEmployee(row.original)}
@@ -193,31 +194,31 @@ export default function Employees() {
       ),
     },
     {
-      id: 'designation', header: 'Designation',
+      id: 'designation', header: tr('Designation'),
       cell: ({ row }) => row.original.designation?.name ?? '—',
     },
     {
-      id: 'department', header: 'Department',
+      id: 'department', header: tr('Department'),
       cell: ({ row }) => row.original.department?.name ?? '—',
     },
     {
-      id: 'joining_date', accessorKey: 'joining_date', header: 'Joining',
+      id: 'joining_date', accessorKey: 'joining_date', header: tr('Joining'),
       cell: ({ getValue }) => formatDate(getValue() as string),
     },
     {
-      id: 'pf_esi', header: 'PF/ESI',
+      id: 'pf_esi', header: tr('PF/ESI'),
       cell: ({ row }) => (
         <div className="flex gap-1">
-          <Badge variant={row.original.is_pf_applicable ? 'info' : 'default'}>PF</Badge>
-          <Badge variant={row.original.is_esi_applicable ? 'info' : 'default'}>ESI</Badge>
+          <Badge variant={row.original.is_pf_applicable ? 'info' : 'default'}>{tr('PF')}</Badge>
+          <Badge variant={row.original.is_esi_applicable ? 'info' : 'default'}>{tr('ESI')}</Badge>
         </div>
       ),
     },
     {
-      id: 'salary', header: 'Net Salary',
+      id: 'salary', header: tr('Net Salary'),
       cell: ({ row }) => {
         const s = row.original.salary_structure;
-        if (!s) return <span className="text-xs text-gray-400">Not set</span>;
+        if (!s) return <span className="text-xs text-gray-400">{tr('Not set')}</span>;
         const customEarnings = (s.custom_components ?? [])
           .filter((c) => c.type === 'earning')
           .reduce((sum, c) => sum + Number(c.amount), 0);
@@ -230,8 +231,8 @@ export default function Employees() {
       },
     },
     {
-      id: 'is_active', accessorKey: 'is_active', header: 'Status',
-      cell: ({ getValue }) => <Badge variant={getValue() ? 'success' : 'danger'}>{getValue() ? 'Active' : 'Inactive'}</Badge>,
+      id: 'is_active', accessorKey: 'is_active', header: tr('Status'),
+      cell: ({ getValue }) => <Badge variant={getValue() ? 'success' : 'danger'}>{getValue() ? tr('Active') : tr('Inactive')}</Badge>,
     },
     {
       id: 'actions', header: '',
@@ -240,7 +241,7 @@ export default function Employees() {
           <button
             onClick={() => setSalaryEmployee(row.original)}
             className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-            title="Salary Structure"
+            title={tr('Salary Structure')}
           >
             <IndianRupee className="h-4 w-4 text-green-600" />
           </button>
@@ -250,7 +251,7 @@ export default function Employees() {
             </button>
           )}
           {canDelete && (
-            <button onClick={() => { if (confirm('Delete employee?')) deleteMutation.mutate(row.original.id); }} className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700">
+            <button onClick={() => { if (confirm(tr('Delete employee?'))) deleteMutation.mutate(row.original.id); }} className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700">
               <Trash2 className="h-4 w-4 text-red-500" />
             </button>
           )}
@@ -262,11 +263,11 @@ export default function Employees() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Employees</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Employees')}</h1>
         <div className="flex items-center gap-3">
           <input
             type="text"
-            placeholder="Search name or code..."
+            placeholder={tr('Search name or code...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -276,19 +277,19 @@ export default function Employees() {
             className="relative flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
             {activeFilterCount > 0 && (
               <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">
                 {activeFilterCount}
               </span>
             )}
           </button>
-          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add Employee</Button>}
+          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> {tr('Add Employee')}</Button>}
         </div>
       </div>
 
       <Card>
-        <CardHeader><p className="text-sm text-gray-500 dark:text-gray-400">Manage employees and salary structures</p></CardHeader>
+        <CardHeader><p className="text-sm text-gray-500 dark:text-gray-400">{tr('Manage employees and salary structures')}</p></CardHeader>
         <DataTable columns={columns} data={data?.data ?? []} loading={isLoading} />
       </Card>
 
@@ -302,67 +303,67 @@ export default function Employees() {
       )}
 
       {/* Employee Form Modal */}
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editEmployee ? 'Edit Employee' : 'New Employee'} size="lg">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editEmployee ? tr('Edit Employee') : tr('New Employee')} size="lg">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {editEmployee && (
             <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800">
-              <span className="text-xs text-gray-500 dark:text-gray-400">Employee Code</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{tr('Employee Code')}</span>
               <span className="ml-auto font-mono text-sm font-semibold text-gray-800 dark:text-gray-100">{editEmployee.employee_code}</span>
             </div>
           )}
           <div className={editEmployee ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-4'}>
-            <Input id="name" label="Name *" error={errors.name?.message} {...register('name')} />
+            <Input id="name" label={tr('Name *')} error={errors.name?.message} {...register('name')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <SlideSelect name="gender" label="Gender" options={GENDER_OPTIONS}
+            <SlideSelect name="gender" label={tr('Gender')} options={GENDER_OPTIONS}
               value={watch('gender') ?? ''} onChange={(v) => setValue('gender', v as 'male'|'female'|'other')} />
-            <Input id="date_of_birth" label="Date of Birth" type="date" {...register('date_of_birth')} />
+            <Input id="date_of_birth" label={tr('Date of Birth')} type="date" {...register('date_of_birth')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input id="phone" label="Phone" {...register('phone')} />
-            <Input id="email" label="Email" type="email" error={errors.email?.message} {...register('email')} />
+            <Input id="phone" label={tr('Phone')} {...register('phone')} />
+            <Input id="email" label={tr('Email')} type="email" error={errors.email?.message} {...register('email')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <SlideSelect name="department_id" label="Department" options={deptOptions}
+            <SlideSelect name="department_id" label={tr('Department')} options={deptOptions}
               value={watch('department_id') ?? ''} onChange={(v) => setValue('department_id', v)}
-              onAddNew={() => setShowAddDept(true)} addNewLabel="Add New Department" />
-            <SlideSelect name="designation_id" label="Designation" options={desgOptions}
+              onAddNew={() => setShowAddDept(true)} addNewLabel={tr('Add New Department')} />
+            <SlideSelect name="designation_id" label={tr('Designation')} options={desgOptions}
               value={watch('designation_id') ?? ''} onChange={(v) => setValue('designation_id', v)}
-              onAddNew={() => setShowAddDesg(true)} addNewLabel="Add New Designation" />
+              onAddNew={() => setShowAddDesg(true)} addNewLabel={tr('Add New Designation')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input id="joining_date" label="Joining Date *" type="date" error={errors.joining_date?.message} {...register('joining_date')} />
-            <SlideSelect name="employment_type" label="Employment Type" options={EMP_TYPE_OPTIONS}
+            <Input id="joining_date" label={tr('Joining Date *')} type="date" error={errors.joining_date?.message} {...register('joining_date')} />
+            <SlideSelect name="employment_type" label={tr('Employment Type')} options={EMP_TYPE_OPTIONS}
               value={watch('employment_type') ?? 'permanent'} onChange={(v) => setValue('employment_type', v as 'permanent'|'contract'|'part_time')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input id="pan" label="PAN" {...register('pan')} />
-            <Input id="city" label="City" {...register('city')} />
+            <Input id="pan" label={tr('PAN')} {...register('pan')} />
+            <Input id="city" label={tr('City')} {...register('city')} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input id="pf_number" label="PF Number" {...register('pf_number')} />
-            <Input id="esi_number" label="ESI Number" {...register('esi_number')} />
+            <Input id="pf_number" label={tr('PF Number')} {...register('pf_number')} />
+            <Input id="esi_number" label={tr('ESI Number')} {...register('esi_number')} />
           </div>
           <div className="flex gap-6">
             <div className="flex items-center gap-2">
               <input type="checkbox" id="is_pf_applicable" {...register('is_pf_applicable')} className="rounded" />
-              <label htmlFor="is_pf_applicable" className="text-sm text-gray-700 dark:text-gray-300">PF Applicable</label>
+              <label htmlFor="is_pf_applicable" className="text-sm text-gray-700 dark:text-gray-300">{tr('PF Applicable')}</label>
             </div>
             <div className="flex items-center gap-2">
               <input type="checkbox" id="is_esi_applicable" {...register('is_esi_applicable')} className="rounded" />
-              <label htmlFor="is_esi_applicable" className="text-sm text-gray-700 dark:text-gray-300">ESI Applicable</label>
+              <label htmlFor="is_esi_applicable" className="text-sm text-gray-700 dark:text-gray-300">{tr('ESI Applicable')}</label>
             </div>
             {editEmployee && (
               <div className="flex items-center gap-2">
                 <input type="checkbox" id="is_active" {...register('is_active')} className="rounded" />
-                <label htmlFor="is_active" className="text-sm text-gray-700 dark:text-gray-300">Active</label>
+                <label htmlFor="is_active" className="text-sm text-gray-700 dark:text-gray-300">{tr('Active')}</label>
               </div>
             )}
           </div>
           <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>{tr('Cancel')}</Button>
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-              {editEmployee ? 'Update' : 'Create'}
+              {editEmployee ? tr('Update') : tr('Create')}
             </Button>
           </div>
         </form>
@@ -398,11 +399,11 @@ export default function Employees() {
 
         {/* Department */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Department</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Department')}</label>
           <SlideSelect
             name="filter_department"
-            placeholder="All Departments"
-            panelTitle="Filter by Department"
+            placeholder={tr('All Departments')}
+            panelTitle={tr('Filter by Department')}
             options={deptOptions}
             value={departmentFilter}
             onChange={(v) => { setDepartmentFilter(v); setPage(1); }}
@@ -412,18 +413,18 @@ export default function Employees() {
               onClick={() => { setDepartmentFilter(''); setPage(1); }}
               className="text-xs text-blue-600 hover:underline dark:text-blue-400"
             >
-              Clear
+              {tr('Clear')}
             </button>
           )}
         </div>
 
         {/* Designation */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Designation</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Designation')}</label>
           <SlideSelect
             name="filter_designation"
-            placeholder="All Designations"
-            panelTitle="Filter by Designation"
+            placeholder={tr('All Designations')}
+            panelTitle={tr('Filter by Designation')}
             options={desgOptions}
             value={designationFilter}
             onChange={(v) => { setDesignationFilter(v); setPage(1); }}
@@ -433,17 +434,17 @@ export default function Employees() {
               onClick={() => { setDesignationFilter(''); setPage(1); }}
               className="text-xs text-blue-600 hover:underline dark:text-blue-400"
             >
-              Clear
+              {tr('Clear')}
             </button>
           )}
         </div>
 
         {/* Joining Date Range */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Joining Date</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Joining Date')}</label>
           <div className="flex flex-col gap-2">
             <div>
-              <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">From</span>
+              <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{tr('From')}</span>
               <input
                 type="date"
                 value={joiningDateFrom}
@@ -452,7 +453,7 @@ export default function Employees() {
               />
             </div>
             <div>
-              <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">To</span>
+              <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{tr('To')}</span>
               <input
                 type="date"
                 value={joiningDateTo}
@@ -466,22 +467,22 @@ export default function Employees() {
               onClick={() => { setJoiningDateFrom(''); setJoiningDateTo(''); setPage(1); }}
               className="text-xs text-blue-600 hover:underline dark:text-blue-400"
             >
-              Clear
+              {tr('Clear')}
             </button>
           )}
         </div>
 
         {/* Status */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status</label>
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Status')}</label>
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All</option>
-            <option value="1">Active</option>
-            <option value="0">Inactive</option>
+            <option value="">{tr('All')}</option>
+            <option value="1">{tr('Active')}</option>
+            <option value="0">{tr('Inactive')}</option>
           </select>
         </div>
 
@@ -491,7 +492,7 @@ export default function Employees() {
             onClick={clearAllFilters}
             className="w-full rounded-lg border border-red-200 py-2 text-sm text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
           >
-            Clear All Filters
+            {tr('Clear All Filters')}
           </button>
         )}
       </FilterPanel>

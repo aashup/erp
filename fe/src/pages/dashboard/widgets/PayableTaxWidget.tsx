@@ -7,6 +7,7 @@ import { formatCurrency, periodToDateRange } from "@/lib/utils";
 import { PeriodFilter, type Period } from "./PeriodFilter";
 import { useFYStore } from "@/store/fyStore";
 import { useDateStore } from "@/store/dateStore";
+import { tr } from "@/i18n";
 
 function GstRow({
   label,
@@ -58,7 +59,7 @@ export function PayableTaxWidget() {
             <Landmark className="h-5 w-5" />
           </div>
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            Payable Tax
+            {tr('Payable Tax')}
           </h3>
         </div>
       </CardHeader>
@@ -76,7 +77,7 @@ export function PayableTaxWidget() {
               </p>
               {!isPositive && (
                 <p className="mt-1 text-xs text-sky-600 dark:text-sky-400">
-                  ITC exceeds output — carry forward
+                  {tr('ITC exceeds output — carry forward')}
                 </p>
               )}
 
@@ -84,7 +85,7 @@ export function PayableTaxWidget() {
               <div className="mt-3 space-y-1.5 border-t border-gray-100 dark:border-gray-700 pt-3">
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500 dark:text-gray-400">
-                    Output GST
+                    {tr('Output GST')}
                   </span>
                   <span className="text-amber-600 dark:text-amber-400">
                     +{formatCurrency(stats?.gst_output ?? 0)}
@@ -92,7 +93,7 @@ export function PayableTaxWidget() {
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500 dark:text-gray-400">
-                    Less ITC
+                    {tr('Less ITC')}
                   </span>
                   <span className="text-sky-600 dark:text-sky-400">
                     {formatCurrency(stats?.gst_input_credit ?? 0)}
@@ -103,24 +104,24 @@ export function PayableTaxWidget() {
                 <div className="border-t border-dashed border-gray-200 dark:border-gray-700 pt-2 mt-2">
                   <div className="grid grid-cols-3 gap-1 text-xs font-medium text-gray-400 dark:text-gray-500 mb-1">
                     <span></span>
-                    <span className="text-right">Output</span>
-                    <span className="text-right">ITC</span>
+                    <span className="text-right">{tr('Output')}</span>
+                    <span className="text-right">{tr('ITC')}</span>
                   </div>
                   {hasIgst ? (
                     <GstRow
-                      label="IGST"
+                      label={tr('IGST')}
                       output={stats?.gst_output_igst ?? 0}
                       itc={stats?.gst_input_igst ?? 0}
                     />
                   ) : (
                     <>
                       <GstRow
-                        label="CGST"
+                        label={tr('CGST')}
                         output={stats?.gst_output_cgst ?? 0}
                         itc={stats?.gst_input_cgst ?? 0}
                       />
                       <GstRow
-                        label="SGST"
+                        label={tr('SGST')}
                         output={stats?.gst_output_sgst ?? 0}
                         itc={stats?.gst_input_sgst ?? 0}
                       />
@@ -131,7 +132,7 @@ export function PayableTaxWidget() {
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-1">
                   <div className="flex justify-between text-xs font-semibold">
                     <span className="text-gray-500 dark:text-gray-400">
-                      Net Payable
+                      {tr('Net Payable')}
                     </span>
                     <span
                       className={

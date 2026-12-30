@@ -26,9 +26,10 @@ import {
   WifiOff,
 } from "lucide-react";
 import { FilterPanel } from "@/components/ui/FilterPanel";
+import { tr } from "@/i18n";
 
 export default function Items() {
-  usePageTitle("Items");
+  usePageTitle(tr('Items'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
@@ -48,6 +49,7 @@ export default function Items() {
 
   const { data, isLoading } = useOfflineListQuery({
     table: db.items,
+    page,
     queryKey: ["items", page, search, skuFilter, groupFilter, statusFilter, unitFilter, sortBy, sortOrder],
     apiFn: () =>
       itemsApi.list({
@@ -94,7 +96,7 @@ export default function Items() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { throw new Error('Deletion requires internet connection'); }
+      if (!isOnline) { throw new Error(tr('Deletion requires internet connection')); }
       await itemsApi.delete(id);
       await db.items.delete(id);
     },
@@ -135,16 +137,16 @@ export default function Items() {
         <button
           onClick={() => handleSort("name")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by name"
+          title={tr('Click to sort by name')}
         >
-          Name
+          {tr('Name')}
           {renderSortIcon("name")}
         </button>
       ),
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <span>{row.original.name}</span>
-          {row.original.is_batch_tracked && <Badge variant="info">Batch</Badge>}
+          {row.original.is_batch_tracked && <Badge variant="info">{tr('Batch')}</Badge>}
         </div>
       ),
     },
@@ -154,9 +156,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("sku")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by SKU"
+          title={tr('Click to sort by SKU')}
         >
-          SKU
+          {tr('SKU')}
           {renderSortIcon("sku")}
         </button>
       ),
@@ -168,9 +170,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("hsn_code")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by HSN"
+          title={tr('Click to sort by HSN')}
         >
-          HSN
+          {tr('HSN')}
           {renderSortIcon("hsn_code")}
         </button>
       ),
@@ -182,9 +184,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("unit")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by unit"
+          title={tr('Click to sort by unit')}
         >
-          Unit
+          {tr('Unit')}
           {renderSortIcon("unit")}
         </button>
       ),
@@ -211,9 +213,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("group_name")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by group"
+          title={tr('Click to sort by group')}
         >
-          Group
+          {tr('Group')}
           {renderSortIcon("group_name")}
         </button>
       ),
@@ -225,9 +227,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("igst")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by IGST"
+          title={tr('Click to sort by IGST')}
         >
-          IGST %{renderSortIcon("igst")}
+          {tr('IGST %')}{renderSortIcon("igst")}
         </button>
       ),
       cell: ({ row }) => `${row.original.igst}%`,
@@ -238,9 +240,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("sgst")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by SGST"
+          title={tr('Click to sort by SGST')}
         >
-          SGST %{renderSortIcon("sgst")}
+          {tr('SGST %')}{renderSortIcon("sgst")}
         </button>
       ),
       cell: ({ row }) => `${row.original.sgst}%`,
@@ -251,9 +253,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("cgst")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by CGST"
+          title={tr('Click to sort by CGST')}
         >
-          CGST %{renderSortIcon("cgst")}
+          {tr('CGST %')}{renderSortIcon("cgst")}
         </button>
       ),
       cell: ({ row }) => `${row.original.cgst}%`,
@@ -264,9 +266,9 @@ export default function Items() {
         <button
           onClick={() => handleSort("selling_price")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by price"
+          title={tr('Click to sort by price')}
         >
-          Price
+          {tr('Price')}
           {renderSortIcon("selling_price")}
         </button>
       ),
@@ -281,15 +283,15 @@ export default function Items() {
         <button
           onClick={() => handleSort("is_active")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by status"
+          title={tr('Click to sort by status')}
         >
-          Status
+          {tr('Status')}
           {renderSortIcon("is_active")}
         </button>
       ),
       cell: ({ row }) => (
         <Badge variant={row.original.is_active ? "success" : "danger"}>
-          {row.original.is_active ? "Active" : "Inactive"}
+          {row.original.is_active ? tr('Active') : tr('Inactive')}
         </Badge>
       ),
     },
@@ -304,7 +306,7 @@ export default function Items() {
                 navigate(`/inventory/items/${row.original.id}/batches`)
               }
               className="rounded p-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
-              title="Manage Batches"
+              title={tr('Manage Batches')}
             >
               <PackageOpen className="h-4 w-4 text-blue-500" />
             </button>
@@ -321,7 +323,7 @@ export default function Items() {
           {canDelete && (
             <button
               onClick={() => {
-                if (confirm("Delete this item?"))
+                if (confirm(tr('Delete this item?')))
                   deleteMutation.mutate(row.original.id);
               }}
               disabled={!isOnline}
@@ -339,7 +341,7 @@ export default function Items() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Items
+          {tr('Items')}
         </h1>
         <div className="flex items-center gap-2">
           <button
@@ -347,12 +349,12 @@ export default function Items() {
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
           {canCreate && (
             <div className="flex flex-col items-end gap-1">
               <Button onClick={() => navigate("/inventory/items/new")} disabled={!isOnline}>
-                <Plus className="mr-2 h-4 w-4" /> Add Item
+                <Plus className="mr-2 h-4 w-4" /> {tr('Add Item')}
               </Button>
             </div>
           )}
@@ -362,7 +364,7 @@ export default function Items() {
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached data. Edits will sync when back online.
+          {tr('You are offline — showing cached data. Edits will sync when back online.')}
         </div>
       )}
 
@@ -390,11 +392,11 @@ export default function Items() {
         {/* Search */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Search
+            {tr('Search')}
           </label>
           <input
             type="text"
-            placeholder="Search items..."
+            placeholder={tr('Search items...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -407,11 +409,11 @@ export default function Items() {
         {/* SKU Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by SKU
+            {tr('Filter by SKU')}
           </label>
           <input
             type="text"
-            placeholder="Search by SKU..."
+            placeholder={tr('Search by SKU...')}
             value={skuFilter}
             onChange={(e) => {
               setSkuFilter(e.target.value);
@@ -424,7 +426,7 @@ export default function Items() {
         {/* Group Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Group
+            {tr('Filter by Group')}
           </label>
           <select
             value={groupFilter}
@@ -434,7 +436,7 @@ export default function Items() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Groups</option>
+            <option value="">{tr('All Groups')}</option>
             {itemGroupsData?.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -446,7 +448,7 @@ export default function Items() {
         {/* Status Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Status
+            {tr('Filter by Status')}
           </label>
           <select
             value={statusFilter}
@@ -456,16 +458,16 @@ export default function Items() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="">{tr('All Status')}</option>
+            <option value="active">{tr('Active')}</option>
+            <option value="inactive">{tr('Inactive')}</option>
           </select>
         </div>
 
         {/* Unit Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Unit
+            {tr('Filter by Unit')}
           </label>
           <select
             value={unitFilter}
@@ -475,7 +477,7 @@ export default function Items() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Units</option>
+            <option value="">{tr('All Units')}</option>
             {unitOptions.map((u) => (
               <option key={u.value} value={u.value}>
                 {u.label}
@@ -496,7 +498,7 @@ export default function Items() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear Filters
+          {tr('Clear Filters')}
         </button>
       </FilterPanel>
     </div>

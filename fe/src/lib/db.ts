@@ -23,7 +23,25 @@ import type {
   VoucherLine,
   POSPendingCheckout,
   PendingInvoice,
+  ItemAlternateUnit,
 } from '@/types';
+
+/** Stock in base units per item, godown and batch, as sent by /sync/pull. */
+export interface StockBalance {
+  id: string;
+  company_id: string;
+  item_id: string;
+  godown_id: string;
+  batch_id: string | null;
+  quantity: number;
+}
+
+/** The last answer to a GET request, kept by the desktop app (lib/offlineAnswers.ts). */
+export interface SavedResponse {
+  key: string;
+  data: unknown;
+  saved_at: number;
+}
 
 class ErpDatabase extends Dexie {
   // v1 tables
@@ -58,6 +76,11 @@ class ErpDatabase extends Dexie {
 
   // v6 tables
   pendingInvoices!: EntityTable<PendingInvoice, 'id'>;
+
+  // v7 tables
+  itemAlternateUnits!: EntityTable<ItemAlternateUnit, 'id'>;
+  stockBalances!: EntityTable<StockBalance, 'id'>;
+  responses!: EntityTable<SavedResponse, 'key'>;
 
   constructor() {
     super('erpdb');
@@ -110,6 +133,16 @@ class ErpDatabase extends Dexie {
     // records per table and never fetched the rest.
     this.version(6).stores({
       pendingInvoices: 'id, company_id, created_at',
+    }).upgrade(() => {
+      localStorage.removeItem('last_synced_at');
+    });
+
+    // v7: alternate units and stock, so items can be searched and sold offline, and saved
+    // answers for the desktop app. The full pull fills the new tables.
+    this.version(7).stores({
+      itemAlternateUnits: 'id, item_id, sync_status',
+      stockBalances: 'id, company_id, item_id',
+      responses: 'key, saved_at',
     }).upgrade(() => {
       localStorage.removeItem('last_synced_at');
     });

@@ -7,6 +7,7 @@ import { formatCurrency, periodToDateRange } from "@/lib/utils";
 import { PeriodFilter, type Period } from "./PeriodFilter";
 import { useFYStore } from "@/store/fyStore";
 import { useDateStore } from "@/store/dateStore";
+import { tr } from "@/i18n";
 
 function Row({ label, value, colored }: { label: string; value: number; colored?: "green" | "red" }) {
   const cls =
@@ -45,7 +46,7 @@ export function TotalSalesWidget() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-green-500 text-white">
             <TrendingUp className="h-5 w-5" />
           </div>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Total Sales</h3>
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Total Sales')}</h3>
         </div>
       </CardHeader>
       <CardContent>
@@ -60,18 +61,18 @@ export function TotalSalesWidget() {
               </p>
 
               <div className="mt-3 space-y-1.5 border-t border-gray-100 dark:border-gray-700 pt-3">
-                <Row label="Taxable"  value={stats?.sales_taxable ?? 0} colored="green" />
+                <Row label={tr('Taxable')}  value={stats?.sales_taxable ?? 0} colored="green" />
                 <div className="border-t border-dashed border-gray-200 dark:border-gray-700 my-1" />
                 {hasIgst ? (
-                  <Row label="IGST" value={stats?.sales_igst ?? 0} colored="red" />
+                  <Row label={tr('IGST')} value={stats?.sales_igst ?? 0} colored="red" />
                 ) : (
                   <>
-                    <Row label="CGST" value={stats?.sales_cgst ?? 0} colored="red" />
-                    <Row label="SGST" value={stats?.sales_sgst ?? 0} colored="red" />
+                    <Row label={tr('CGST')} value={stats?.sales_cgst ?? 0} colored="red" />
+                    <Row label={tr('SGST')} value={stats?.sales_sgst ?? 0} colored="red" />
                   </>
                 )}
                 <div className="border-t border-gray-100 dark:border-gray-700 pt-1">
-                  <Row label="Total GST" value={totalGst} colored="red" />
+                  <Row label={tr('Total GST')} value={totalGst} colored="red" />
                 </div>
               </div>
             </>

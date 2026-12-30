@@ -8,9 +8,8 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useOfflineListQuery } from '@/hooks/useOfflineQuery';
-import { useAuthStore } from '@/store/authStore';
 import { db } from '@/lib/db';
-import { buildSyncRecord } from '@/lib/sync';
+import { saveMaster } from '@/lib/sync';
 import { godownsApi } from '@/api/inventory';
 import type { Godown } from '@/types';
 import { Card } from '@/components/ui/Card';
@@ -22,9 +21,10 @@ import { Modal } from '@/components/ui/Modal';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown, WifiOff } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 const schema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().min(1, tr('Name is required')),
   code: z.string().optional(),
   address: z.string().optional(),
   is_default: z.boolean().optional(),
@@ -33,11 +33,10 @@ const schema = z.object({
 type GodownForm = z.infer<typeof schema>;
 
 export default function Godowns() {
-  usePageTitle('Godowns');
+  usePageTitle(tr('Godowns'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const isOnline = useOnlineStatus();
-  const user = useAuthStore((s) => s.user);
   const canCreate = hasPermission('inventory.create');
   const canEdit = hasPermission('inventory.edit');
   const canDelete = hasPermission('inventory.delete');
@@ -60,42 +59,19 @@ export default function Godowns() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (formData: GodownForm) => {
-      const record = buildSyncRecord<Godown>(formData, user!.company_id);
-      await db.godowns.put(record);
-      if (isOnline) {
-        const res = await godownsApi.create(formData);
-        await db.godowns.put({ ...res.data.data, sync_status: 'synced' });
-        return res;
-      }
-      return { data: { data: record } };
-    },
+    mutationFn: (formData: GodownForm) => saveMaster<Godown>('godowns', formData, () => godownsApi.create(formData)),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['godowns'] }); setShowModal(false); },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data: formData }: { id: string; data: Partial<GodownForm> }) => {
-      const existing = await db.godowns.get(id);
-      const record = buildSyncRecord<Godown>(
-        { ...existing, ...formData },
-        user!.company_id,
-        id,
-        existing?.created_at,
-      );
-      await db.godowns.put(record);
-      if (isOnline) {
-        const res = await godownsApi.update(id, formData);
-        await db.godowns.put({ ...res.data.data, sync_status: 'synced' });
-        return res;
-      }
-      return { data: { data: record } };
-    },
+    mutationFn: ({ id, data: formData }: { id: string; data: Partial<GodownForm> }) =>
+      saveMaster<Godown>('godowns', formData, () => godownsApi.update(id, formData), id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['godowns'] }); setShowModal(false); },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { toast.error('Cannot delete while offline'); throw new Error('offline'); }
+      if (!isOnline) { toast.error(tr('Cannot delete while offline')); throw new Error('offline'); }
       await godownsApi.delete(id);
       await db.godowns.delete(id);
     },
@@ -133,9 +109,9 @@ export default function Godowns() {
         <button
           onClick={() => handleSort('name')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by name"
+          title={tr('Click to sort by name')}
         >
-          Name
+          {tr('Name')}
           {renderSortIcon('name')}
         </button>
       ),
@@ -147,9 +123,9 @@ export default function Godowns() {
         <button
           onClick={() => handleSort('code')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by code"
+          title={tr('Click to sort by code')}
         >
-          Code
+          {tr('Code')}
           {renderSortIcon('code')}
         </button>
       ),
@@ -161,9 +137,9 @@ export default function Godowns() {
         <button
           onClick={() => handleSort('address')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by address"
+          title={tr('Click to sort by address')}
         >
-          Address
+          {tr('Address')}
           {renderSortIcon('address')}
         </button>
       ),
@@ -175,13 +151,13 @@ export default function Godowns() {
         <button
           onClick={() => handleSort('is_default')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by default"
+          title={tr('Click to sort by default')}
         >
-          Default
+          {tr('Default')}
           {renderSortIcon('is_default')}
         </button>
       ),
-      cell: ({ row }) => row.original.is_default ? <Badge variant="info">Default</Badge> : '—',
+      cell: ({ row }) => row.original.is_default ? <Badge variant="info">{tr('Default')}</Badge> : '—',
     },
     {
       id: 'is_active',
@@ -189,21 +165,21 @@ export default function Godowns() {
         <button
           onClick={() => handleSort('is_active')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by status"
+          title={tr('Click to sort by status')}
         >
-          Status
+          {tr('Status')}
           {renderSortIcon('is_active')}
         </button>
       ),
-      cell: ({ row }) => <Badge variant={row.original.is_active ? 'success' : 'danger'}>{row.original.is_active ? 'Active' : 'Inactive'}</Badge>,
+      cell: ({ row }) => <Badge variant={row.original.is_active ? 'success' : 'danger'}>{row.original.is_active ? tr('Active') : tr('Inactive')}</Badge>,
     },
     ...(canEdit || canDelete ? [{
       id: 'actions',
       header: '',
       cell: ({ row }: { row: { original: Godown } }) => (
         <div className="flex items-center gap-1">
-          {canEdit && <button onClick={() => openEdit(row.original)} disabled={!isOnline} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" /></button>}
-          {canDelete && <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(row.original.id); }} disabled={!isOnline} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Trash2 className="h-4 w-4 text-red-500" /></button>}
+          {canEdit && <button onClick={() => openEdit(row.original)} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" /></button>}
+          {canDelete && <button onClick={() => { if (confirm(tr('Delete?'))) deleteMutation.mutate(row.original.id); }} disabled={!isOnline} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Trash2 className="h-4 w-4 text-red-500" /></button>}
         </div>
       ),
     } as ColumnDef<Godown, unknown>] : []),
@@ -212,41 +188,41 @@ export default function Godowns() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Godowns / Warehouses</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Godowns / Warehouses')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
-          {canCreate && <Button onClick={openCreate} disabled={!isOnline}><Plus className="mr-2 h-4 w-4" /> Add Godown</Button>}
+          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> {tr('Add Godown')}</Button>}
         </div>
       </div>
 
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached data. Edits will sync when back online.
+          {tr('You are offline — showing cached data. Edits will sync when back online.')}
         </div>
       )}
 
       <Card>
         <DataTable columns={columns} data={data?.data ?? []} loading={isLoading} />
       </Card>
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editGodown ? 'Edit Godown' : 'New Godown'}>
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editGodown ? tr('Edit Godown') : tr('New Godown')}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Input id="name" label="Name" error={errors.name?.message} {...register('name')} />
-          <Input id="code" label="Code" {...register('code')} />
-          <Input id="address" label="Address" {...register('address')} />
+          <Input id="name" label={tr('Name')} error={errors.name?.message} {...register('name')} />
+          <Input id="code" label={tr('Code')} {...register('code')} />
+          <Input id="address" label={tr('Address')} {...register('address')} />
           <div className="flex items-center gap-2">
             <input type="checkbox" id="is_default" {...register('is_default')} className="rounded" />
-            <label htmlFor="is_default" className="text-sm text-gray-700 dark:text-gray-300">Default godown</label>
+            <label htmlFor="is_default" className="text-sm text-gray-700 dark:text-gray-300">{tr('Default godown')}</label>
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>{editGodown ? 'Update' : 'Create'}</Button>
+            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>{tr('Cancel')}</Button>
+            <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>{editGodown ? tr('Update') : tr('Create')}</Button>
           </div>
         </form>
       </Modal>
@@ -257,7 +233,7 @@ export default function Godowns() {
         onClose={() => setShowFilterPanel(false)}
       >
         <div className="text-sm text-gray-500 dark:text-gray-400">
-          <p>No additional filters available. All godowns are displayed.</p>
+          <p>{tr('No additional filters available. All godowns are displayed.')}</p>
         </div>
       </FilterPanel>
     </div>

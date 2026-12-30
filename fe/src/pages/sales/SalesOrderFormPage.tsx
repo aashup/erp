@@ -18,10 +18,11 @@ import { SlideSelect } from "@/components/ui/SlideSelect";
 import { PartyFormModal } from "@/components/ui/PartyFormModal";
 import { Plus, ArrowLeft, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { tr } from "@/i18n";
 
 const lineSchema = z.object({
-  item_id: z.string().min(1, "Item required"),
-  quantity: z.coerce.number().min(1, "Min 1"),
+  item_id: z.string().min(1, tr('Item required')),
+  quantity: z.coerce.number().min(1, tr('Min 1')),
   rate: z.coerce.number().min(0),
   discount_percent: z.coerce.number().min(0).max(100).optional().default(0),
   gst_rate: z.coerce.number().min(0).optional().default(18),
@@ -29,12 +30,12 @@ const lineSchema = z.object({
 
 const soSchema = z.object({
   so_number: z.string().optional(),
-  party_id: z.string().min(1, "Customer is required"),
-  so_date: z.string().min(1, "Date is required"),
+  party_id: z.string().min(1, tr('Customer is required')),
+  so_date: z.string().min(1, tr('Date is required')),
   expected_delivery_date: z.string().optional(),
   is_inter_state: z.boolean().optional().default(false),
   notes: z.string().optional(),
-  lines: z.array(lineSchema).min(1, "Add at least one item"),
+  lines: z.array(lineSchema).min(1, tr('Add at least one item')),
 });
 
 type SoForm = z.infer<typeof soSchema>;
@@ -48,7 +49,7 @@ const makeEmptyLine = (): SoForm["lines"][number] => ({
 });
 
 export default function SalesOrderFormPage() {
-  usePageTitle("Sales Order");
+  usePageTitle(tr('Sales Order'));
   const navigate = useNavigate();
   const { orderId } = useParams<{ orderId: string }>();
   const isEditMode = Boolean(orderId);
@@ -61,7 +62,7 @@ export default function SalesOrderFormPage() {
     if (!fyBounds) return soSchema;
     return soSchema.superRefine((data, ctx) => {
       if (data.so_date && (data.so_date < fyBounds.start || data.so_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ["so_date"] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ["so_date"] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
@@ -154,7 +155,7 @@ export default function SalesOrderFormPage() {
     mutationFn: (data: Record<string, unknown>) => salesOrdersApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sales-orders"] });
-      toast.success("Sales order created");
+      toast.success(tr('Sales order created'));
       navigate("/sales/orders");
     },
   });
@@ -165,7 +166,7 @@ export default function SalesOrderFormPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sales-orders"] });
       queryClient.invalidateQueries({ queryKey: ["sales-order", orderId] });
-      toast.success("Sales order updated");
+      toast.success(tr('Sales order updated'));
       navigate("/sales/orders");
     },
   });
@@ -267,21 +268,21 @@ export default function SalesOrderFormPage() {
           <ArrowLeft className="h-5 w-5 text-gray-600 dark:text-gray-400" />
         </button>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          {isEditMode ? "Edit Sales Order" : "New Sales Order"}
+          {isEditMode ? tr('Edit Sales Order') : tr('New Sales Order')}
         </h1>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Header fields */}
         <Card>
-          <CardHeader><span className="font-semibold text-gray-700 dark:text-gray-200">Order Details</span></CardHeader>
+          <CardHeader><span className="font-semibold text-gray-700 dark:text-gray-200">{tr('Order Details')}</span></CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <SlideSelect
                 name="party_id"
-                label="Customer *"
-                placeholder="Select customer"
-                panelTitle="Select Customer"
+                label={tr('Customer *')}
+                placeholder={tr('Select customer')}
+                panelTitle={tr('Select Customer')}
                 options={customerOptions}
                 value={watch("party_id")}
                 onChange={(val) =>
@@ -289,26 +290,26 @@ export default function SalesOrderFormPage() {
                 }
                 error={errors.party_id?.message}
                 onAddNew={() => setShowAddCustomer(true)}
-                addNewLabel="Add New Customer"
+                addNewLabel={tr('Add New Customer')}
               />
               <Input
                 id="so_date"
-                label="SO Date *"
+                label={tr('SO Date *')}
                 type="date"
                 error={errors.so_date?.message}
                 {...register("so_date")}
               />
               <Input
                 id="expected_delivery_date"
-                label="Expected Delivery"
+                label={tr('Expected Delivery')}
                 type="date"
                 {...register("expected_delivery_date")}
               />
               <div className="sm:col-span-2">
                 <Input
                   id="notes"
-                  label="Notes"
-                  placeholder="Optional notes..."
+                  label={tr('Notes')}
+                  placeholder={tr('Optional notes...')}
                   {...register("notes")}
                 />
               </div>
@@ -323,7 +324,7 @@ export default function SalesOrderFormPage() {
                   htmlFor="is_inter_state"
                   className="text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
-                  Inter-state supply (IGST)
+                  {tr('Inter-state supply (IGST)')}
                 </label>
               </div>
             </div>
@@ -334,7 +335,7 @@ export default function SalesOrderFormPage() {
         <Card>
           <div className="flex items-center justify-between px-4 pt-4 pb-2">
             <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
-              Line Items
+              {tr('Line Items')}
             </h3>
             <Button
               type="button"
@@ -342,7 +343,7 @@ export default function SalesOrderFormPage() {
               size="sm"
               onClick={() => append(makeEmptyLine())}
             >
-              <Plus className="mr-1 h-3 w-3" /> Add Line
+              <Plus className="mr-1 h-3 w-3" /> {tr('Add Line')}
             </Button>
           </div>
           <CardContent>
@@ -354,12 +355,12 @@ export default function SalesOrderFormPage() {
 
             {/* Column headers */}
             <div className="mb-2 grid grid-cols-12 gap-2 px-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-              <div className="col-span-4">Item</div>
-              <div className="col-span-2">Qty</div>
-              <div className="col-span-2">Rate (₹)</div>
-              <div className="col-span-1">Disc %</div>
-              <div className="col-span-1">GST %</div>
-              <div className="col-span-1 text-right">Total</div>
+              <div className="col-span-4">{tr('Item')}</div>
+              <div className="col-span-2">{tr('Qty')}</div>
+              <div className="col-span-2">{tr('Rate (₹)')}</div>
+              <div className="col-span-1">{tr('Disc %')}</div>
+              <div className="col-span-1">{tr('GST %')}</div>
+              <div className="col-span-1 text-right">{tr('Total')}</div>
               <div className="col-span-1" />
             </div>
 
@@ -380,8 +381,8 @@ export default function SalesOrderFormPage() {
                           <>
                             <SlideSelect
                               name={`lines.${index}.item_id`}
-                              placeholder="Select item"
-                              panelTitle="Select Item"
+                              placeholder={tr('Select item')}
+                              panelTitle={tr('Select Item')}
                               options={filteredItemOptions}
                               value={watch(`lines.${index}.item_id`)}
                               onChange={(val) => handleItemChange(index, val)}
@@ -471,7 +472,7 @@ export default function SalesOrderFormPage() {
                     ) : <span />}
                     {getLineAvailableQty(index) && (
                       <span className="bg-blue-100 dark:bg-blue-900/40 px-2 py-1 rounded text-blue-900 dark:text-blue-200 font-semibold text-xs">
-                        Available: {getLineAvailableQty(index)}
+                        {tr('Available:')} {getLineAvailableQty(index)}
                       </span>
                     )}
                   </div>
@@ -483,7 +484,7 @@ export default function SalesOrderFormPage() {
             <div className="mt-4 border-t dark:border-gray-700 pt-3 space-y-1 text-sm text-right">
               <div>
                 <span className="text-gray-500 dark:text-gray-400">
-                  Taxable:{" "}
+                  {tr('Taxable:')}{" "}
                 </span>
                 <span className="font-medium">
                   {formatCurrency(totals.taxable)}
@@ -497,7 +498,7 @@ export default function SalesOrderFormPage() {
                       : "text-gray-500 dark:text-gray-400"
                   }
                 >
-                  CGST:{" "}
+                  {tr('CGST:')}{" "}
                 </span>
                 <span
                   className={`font-medium ${isInterState ? "text-gray-400 dark:text-gray-600" : ""}`}
@@ -513,7 +514,7 @@ export default function SalesOrderFormPage() {
                       : "text-gray-500 dark:text-gray-400"
                   }
                 >
-                  SGST:{" "}
+                  {tr('SGST:')}{" "}
                 </span>
                 <span
                   className={`font-medium ${isInterState ? "text-gray-400 dark:text-gray-600" : ""}`}
@@ -529,7 +530,7 @@ export default function SalesOrderFormPage() {
                       : "text-gray-500 dark:text-gray-400"
                   }
                 >
-                  IGST:{" "}
+                  {tr('IGST:')}{" "}
                 </span>
                 <span
                   className={`font-medium ${!isInterState ? "text-gray-400 dark:text-gray-600" : ""}`}
@@ -539,7 +540,7 @@ export default function SalesOrderFormPage() {
               </div>
               <div className="pt-1 border-t dark:border-gray-700">
                 <span className="text-gray-500 dark:text-gray-400">
-                  Grand Total:{" "}
+                  {tr('Grand Total:')}{" "}
                 </span>
                 <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
                   {formatCurrency(totals.grand)}
@@ -556,10 +557,10 @@ export default function SalesOrderFormPage() {
             variant="secondary"
             onClick={() => navigate("/sales/orders")}
           >
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" loading={isSaving}>
-            {isEditMode ? "Update Order" : "Create Order"}
+            {isEditMode ? tr('Update Order') : tr('Create Order')}
           </Button>
         </div>
       </form>

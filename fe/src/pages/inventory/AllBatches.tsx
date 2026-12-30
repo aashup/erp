@@ -17,6 +17,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { Plus, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 const dateRefinement = (data: { manufacturing_date?: string; expiry_date?: string }) => {
   if (data.manufacturing_date && data.expiry_date) {
@@ -26,7 +27,7 @@ const dateRefinement = (data: { manufacturing_date?: string; expiry_date?: strin
 };
 
 const batchFields = {
-  batch_number: z.string().min(1, 'Batch number is required'),
+  batch_number: z.string().min(1, tr('Batch number is required')),
   manufacturing_date: z.string().optional(),
   expiry_date: z.string().optional(),
   purchase_price: z.union([z.coerce.number().min(0), z.nan()])
@@ -38,15 +39,15 @@ const batchFields = {
 };
 
 const batchSchema = z.object({
-  item_id: z.string().min(1, 'Item is required'),
+  item_id: z.string().min(1, tr('Item is required')),
   ...batchFields,
 }).refine(dateRefinement, {
-  message: 'Expiry date must be on or after manufacturing date',
+  message: tr('Expiry date must be on or after manufacturing date'),
   path: ['expiry_date'],
 });
 
 const editSchema = z.object(batchFields).refine(dateRefinement, {
-  message: 'Expiry date must be on or after manufacturing date',
+  message: tr('Expiry date must be on or after manufacturing date'),
   path: ['expiry_date'],
 });
 
@@ -57,18 +58,18 @@ function getExpiryStatus(expiryDate: string | null): {
   label: string;
   variant: 'danger' | 'warning' | 'success' | 'default';
 } {
-  if (!expiryDate) return { label: 'No Expiry', variant: 'default' };
+  if (!expiryDate) return { label: tr('No Expiry'), variant: 'default' };
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const expiry = new Date(expiryDate);
   const diffDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return { label: 'Expired', variant: 'danger' };
-  if (diffDays <= 30) return { label: 'Expiring Soon', variant: 'warning' };
-  return { label: 'OK', variant: 'success' };
+  if (diffDays < 0) return { label: tr('Expired'), variant: 'danger' };
+  if (diffDays <= 30) return { label: tr('Expiring Soon'), variant: 'warning' };
+  return { label: tr('OK'), variant: 'success' };
 }
 
 export default function AllBatches() {
-  usePageTitle('Item Batches');
+  usePageTitle(tr('Item Batches'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canEdit = hasPermission('inventory.edit');
@@ -104,9 +105,9 @@ export default function AllBatches() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['batches-all'] });
       closeModal();
-      toast.success('Batch added');
+      toast.success(tr('Batch added'));
     },
-    onError: () => toast.error('Failed to add batch'),
+    onError: () => toast.error(tr('Failed to add batch')),
   });
 
   const updateMutation = useMutation({
@@ -115,19 +116,19 @@ export default function AllBatches() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['batches-all'] });
       closeModal();
-      toast.success('Batch updated');
+      toast.success(tr('Batch updated'));
     },
-    onError: () => toast.error('Failed to update batch'),
+    onError: () => toast.error(tr('Failed to update batch')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => batchesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['batches-all'] });
-      toast.success('Batch deleted');
+      toast.success(tr('Batch deleted'));
     },
     onError: (err: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-      const msg = err?.response?.data?.message ?? 'Failed to delete batch';
+      const msg = err?.response?.data?.message ?? tr('Failed to delete batch');
       toast.error(msg);
     },
   });
@@ -171,7 +172,7 @@ export default function AllBatches() {
   const columns: ColumnDef<Batch, unknown>[] = [
     {
       id: 'item_name',
-      header: 'Item',
+      header: tr('Item'),
       cell: ({ row }) => (
         <span className="font-medium text-gray-900 dark:text-gray-100">
           {row.original.item?.name ?? '—'}
@@ -180,18 +181,18 @@ export default function AllBatches() {
     },
     {
       id: 'batch_number',
-      header: 'Batch No',
+      header: tr('Batch No'),
       accessorKey: 'batch_number',
     },
     {
       id: 'manufacturing_date',
-      header: 'Mfg Date',
+      header: tr('Mfg Date'),
       cell: ({ row }) =>
         row.original.manufacturing_date ? formatDate(row.original.manufacturing_date) : '—',
     },
     {
       id: 'expiry_date',
-      header: 'Expiry Date',
+      header: tr('Expiry Date'),
       cell: ({ row }) => {
         const { label, variant } = getExpiryStatus(row.original.expiry_date);
         return (
@@ -204,19 +205,19 @@ export default function AllBatches() {
     },
     {
       id: 'purchase_price',
-      header: 'Purchase Price',
+      header: tr('Purchase Price'),
       cell: ({ row }) =>
         row.original.purchase_price != null ? formatCurrency(row.original.purchase_price) : '—',
     },
     {
       id: 'selling_price',
-      header: 'Selling Price',
+      header: tr('Selling Price'),
       cell: ({ row }) =>
         row.original.selling_price != null ? formatCurrency(row.original.selling_price) : '—',
     },
     {
       id: 'current_stock',
-      header: 'Stock',
+      header: tr('Stock'),
       cell: ({ row }) => {
         const stock = row.original.current_stock ?? 0;
         return (
@@ -235,7 +236,7 @@ export default function AllBatches() {
             <button
               onClick={() => openEdit(row.original)}
               className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-              title="Edit batch"
+              title={tr('Edit batch')}
             >
               <Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" />
             </button>
@@ -243,12 +244,12 @@ export default function AllBatches() {
           {canDelete && (
             <button
               onClick={() => {
-                if (confirm('Delete this batch? This will only work if the batch has zero stock.')) {
+                if (confirm(tr('Delete this batch? This will only work if the batch has zero stock.'))) {
                   deleteMutation.mutate(row.original.id);
                 }
               }}
               className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-              title="Delete batch"
+              title={tr('Delete batch')}
             >
               <Trash2 className="h-4 w-4 text-red-500" />
             </button>
@@ -262,10 +263,10 @@ export default function AllBatches() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Item Batches</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Item Batches')}</h1>
         {canCreate && (
           <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" /> Add Batch
+            <Plus className="mr-2 h-4 w-4" /> {tr('Add Batch')}
           </Button>
         )}
       </div>
@@ -276,13 +277,13 @@ export default function AllBatches() {
           {expiredCount > 0 && (
             <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
               <AlertTriangle className="h-4 w-4" />
-              <span><strong>{expiredCount}</strong> batch{expiredCount > 1 ? 'es' : ''} expired</span>
+              <span><strong>{expiredCount}</strong> {expiredCount > 1 ? tr('batches') : tr('batch')} {tr('expired')}</span>
             </div>
           )}
           {expiringSoonCount > 0 && (
             <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
               <AlertTriangle className="h-4 w-4" />
-              <span><strong>{expiringSoonCount}</strong> batch{expiringSoonCount > 1 ? 'es' : ''} expiring within 30 days</span>
+              <span><strong>{expiringSoonCount}</strong> {expiringSoonCount > 1 ? tr('batches') : tr('batch')} {tr('expiring within 30 days')}</span>
             </div>
           )}
         </div>
@@ -293,24 +294,24 @@ export default function AllBatches() {
         <DataTable columns={columns} data={batches ?? []} loading={isLoading} />
         {!isLoading && (batches ?? []).length === 0 && (
           <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            No batches yet. Click <strong>Add Batch</strong> to create the first one.
+            {tr('No batches yet. Click')} <strong>{tr('Add Batch')}</strong> {tr('to create the first one.')}
           </p>
         )}
       </Card>
 
       {/* Add Batch Modal */}
       {!editBatch && (
-        <Modal open={showModal} onClose={closeModal} title="Add Batch">
+        <Modal open={showModal} onClose={closeModal} title={tr('Add Batch')}>
           <form onSubmit={createForm.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Item <span className="text-red-500">*</span>
+                {tr('Item')} <span className="text-red-500">*</span>
               </label>
               <select
                 {...createForm.register('item_id')}
                 className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               >
-                <option value="">Select batch-tracked item…</option>
+                <option value="">{tr('Select batch-tracked item…')}</option>
                 {(batchTrackedItems ?? []).map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name} {item.sku ? `(${item.sku})` : ''}
@@ -323,48 +324,48 @@ export default function AllBatches() {
             </div>
             <Input
               id="batch_number"
-              label="Batch Number"
-              placeholder="e.g. BT-2024-001"
+              label={tr('Batch Number')}
+              placeholder={tr('e.g. BT-2024-001')}
               error={createForm.formState.errors.batch_number?.message}
               {...createForm.register('batch_number')}
             />
             <div className="grid grid-cols-2 gap-4">
               <Input
                 id="manufacturing_date"
-                label="Manufacturing Date"
+                label={tr('Manufacturing Date')}
                 type="date"
                 error={createForm.formState.errors.manufacturing_date?.message}
                 {...createForm.register('manufacturing_date')}
               />
               <Input
                 id="expiry_date"
-                label="Expiry Date"
+                label={tr('Expiry Date')}
                 type="date"
                 error={createForm.formState.errors.expiry_date?.message}
                 {...createForm.register('expiry_date')}
               />
               <Input
                 id="purchase_price"
-                label="Purchase Price"
+                label={tr('Purchase Price')}
                 type="number"
                 step="0.01"
-                placeholder="Optional"
+                placeholder={tr('Optional')}
                 error={createForm.formState.errors.purchase_price?.message}
                 {...createForm.register('purchase_price', { valueAsNumber: true })}
               />
               <Input
                 id="selling_price"
-                label="Selling Price"
+                label={tr('Selling Price')}
                 type="number"
                 step="0.01"
-                placeholder="Optional"
+                placeholder={tr('Optional')}
                 error={createForm.formState.errors.selling_price?.message}
                 {...createForm.register('selling_price', { valueAsNumber: true })}
               />
             </div>
             <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
-              <Button type="button" variant="secondary" onClick={closeModal}>Cancel</Button>
-              <Button type="submit" loading={createMutation.isPending}>Add Batch</Button>
+              <Button type="button" variant="secondary" onClick={closeModal}>{tr('Cancel')}</Button>
+              <Button type="submit" loading={createMutation.isPending}>{tr('Add Batch')}</Button>
             </div>
           </form>
         </Modal>
@@ -372,7 +373,7 @@ export default function AllBatches() {
 
       {/* Edit Batch Modal */}
       {editBatch && (
-        <Modal open={showModal} onClose={closeModal} title="Edit Batch">
+        <Modal open={showModal} onClose={closeModal} title={tr('Edit Batch')}>
           <form
             onSubmit={editForm.handleSubmit((data) =>
               updateMutation.mutate({ id: editBatch.id, data })
@@ -380,52 +381,52 @@ export default function AllBatches() {
             className="space-y-4"
           >
             <div className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-              Item: <span className="font-medium text-gray-900 dark:text-gray-100">{editBatch.item?.name}</span>
+              {tr('Item:')} <span className="font-medium text-gray-900 dark:text-gray-100">{editBatch.item?.name}</span>
             </div>
             <Input
               id="batch_number"
-              label="Batch Number"
-              placeholder="e.g. BT-2024-001"
+              label={tr('Batch Number')}
+              placeholder={tr('e.g. BT-2024-001')}
               error={editForm.formState.errors.batch_number?.message}
               {...editForm.register('batch_number')}
             />
             <div className="grid grid-cols-2 gap-4">
               <Input
                 id="manufacturing_date"
-                label="Manufacturing Date"
+                label={tr('Manufacturing Date')}
                 type="date"
                 error={editForm.formState.errors.manufacturing_date?.message}
                 {...editForm.register('manufacturing_date')}
               />
               <Input
                 id="expiry_date"
-                label="Expiry Date"
+                label={tr('Expiry Date')}
                 type="date"
                 error={editForm.formState.errors.expiry_date?.message}
                 {...editForm.register('expiry_date')}
               />
               <Input
                 id="purchase_price"
-                label="Purchase Price"
+                label={tr('Purchase Price')}
                 type="number"
                 step="0.01"
-                placeholder="Optional"
+                placeholder={tr('Optional')}
                 error={editForm.formState.errors.purchase_price?.message}
                 {...editForm.register('purchase_price', { valueAsNumber: true })}
               />
               <Input
                 id="selling_price"
-                label="Selling Price"
+                label={tr('Selling Price')}
                 type="number"
                 step="0.01"
-                placeholder="Optional"
+                placeholder={tr('Optional')}
                 error={editForm.formState.errors.selling_price?.message}
                 {...editForm.register('selling_price', { valueAsNumber: true })}
               />
             </div>
             <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
-              <Button type="button" variant="secondary" onClick={closeModal}>Cancel</Button>
-              <Button type="submit" loading={updateMutation.isPending}>Update</Button>
+              <Button type="button" variant="secondary" onClick={closeModal}>{tr('Cancel')}</Button>
+              <Button type="submit" loading={updateMutation.isPending}>{tr('Update')}</Button>
             </div>
           </form>
         </Modal>

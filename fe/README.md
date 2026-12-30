@@ -24,7 +24,7 @@ From [`package.json`](package.json):
 | Icons / toasts | `lucide-react`, `react-hot-toast` |
 | Barcode / QR | `jsbarcode`, `qrcode.react` (Settings > Utility) |
 | PWA | `vite-plugin-pwa` (Workbox) |
-| Desktop | `electron` 33, `electron-builder` 25 |
+| Desktop | `electron` 45, `electron-builder` 26 |
 
 ## Scripts
 
@@ -35,10 +35,10 @@ From [`package.json`](package.json):
 | `npm run lint` | `eslint .` |
 | `npm run preview` | Serves the built `dist/` |
 | `npm run profile:react` | Starts the standalone React DevTools |
-| `npm run electron:compile` | Compiles `electron/**/*.ts` into `dist-electron/` (via [`tsconfig.electron.json`](tsconfig.electron.json), CommonJS) |
-| `npm run dev:electron` | Runs Electron against `dist-electron/main/index.js`. In dev it loads `http://localhost:3000`, so start `npm run dev` first. |
-| `npm run build:electron` | Compiles Electron, then builds the web app |
-| `npm run dist:electron` | `build:electron` + `electron-builder --config electron-builder.config.cjs` → installers in `release/` |
+| `npm test` | Node tests in `tests/`: offline saving and sending, and the desktop app's request handler |
+| `npm run i18n:check` | Lists texts that have no Hindi |
+| `npm run dev:electron` | Compiles and opens the desktop app on the Vite dev server, so start `npm run dev` first |
+| `npm run dist:mac`, `dist:win`, `dist:electron` | Builds the installers for macOS, Windows, or both into `release/` |
 
 ## Running with Docker
 
@@ -57,15 +57,16 @@ Only names are listed here. See the `.env*` files for values.
 
 | Variable | Where it is read | Purpose |
 |---|---|---|
-| `VITE_PROXY_TARGET` | [`vite.config.ts`](vite.config.ts), [`electron.vite.config.ts`](electron.vite.config.ts) (dev server only) | Backend origin for the `/api` proxy. Set in `.env.development`, `.env.production` and docker-compose. |
-| `VITE_API_URL` | [`src/lib/axios.ts`](src/lib/axios.ts) | When set, axios uses `${VITE_API_URL}/api/v1` instead of the relative `/api/v1`. Needed for the packaged desktop app (see `.env.electron.example`). |
+| `VITE_PROXY_TARGET` | [`vite.config.ts`](vite.config.ts) (dev server only) | Backend origin for the `/api` proxy. Set in `.env.development`, `.env.production` and docker-compose. |
+| `VITE_API_URL` | [`src/lib/axios.ts`](src/lib/axios.ts) | When set, axios uses `${VITE_API_URL}/api/v1` instead of the relative `/api/v1`. Not for the desktop app, which has its own server address setting. |
 
-## Electron packaging
+## Desktop app
 
-- [`electron/`](electron/README.md): main and preload processes.
-- [`electron-builder.config.cjs`](electron-builder.config.cjs): appId `com.erp.desktop`, output `release/`. Targets are Windows NSIS (x64), macOS DMG (x64/arm64) and Linux AppImage (x64). It packages `dist/**` and `dist-electron/**`.
-- [`electron.vite.config.ts`](electron.vite.config.ts): an `electron-vite` config (main/preload/renderer, no PWA, `base: './'`). No npm script uses it, and `electron-vite` is not in `package.json`. The scripts above use plain `tsc` plus `vite.config.ts` instead.
-- The renderer skips service-worker registration when the user agent contains `Electron` ([`src/main.tsx`](src/main.tsx)).
+See [`electron/README.md`](electron/README.md). [`electron-builder.config.cjs`](electron-builder.config.cjs) sets the targets: macOS DMG (arm64, x64), Windows NSIS (x64) and Linux AppImage. The desktop app does not register the service worker.
+
+## Languages
+
+Every text on screen goes through `tr('English text')` from [`src/i18n`](src/i18n/index.ts); `src/i18n/hi.ts` holds the Hindi, keyed by the English. After adding a text, run `npm run i18n:check`. Put values in the text (`tr('{count} items', { count })`) rather than joining pieces. The switch is in the header and on the sign-in screen.
 
 ## PWA
 
@@ -73,7 +74,7 @@ Only names are listed here. See the `.env*` files for values.
 
 - `registerType: 'autoUpdate'`, and the service worker is also enabled in dev (`devOptions.enabled`). [`dev-dist/`](dev-dist) holds the generated dev output.
 - Workbox precaches all built assets. `navigateFallbackDenylist` excludes `/api/*`.
-- Runtime caching: Google Fonts uses `CacheFirst` (1 year). `GET /api/v1/*` uses `NetworkFirst` with a 10 s timeout, 300 entries and a 24 h max age.
+- Theme fonts are bundled (`src/fonts.css`). Runtime caching: `GET /api/v1/*` uses `NetworkFirst` with a 10 s timeout, 300 entries and a 24 h max age.
 
 ## Folder map
 
@@ -100,7 +101,7 @@ Only names are listed here. See the `.env*` files for values.
 - **Working date.** `dateStore.selectedDate` is a header-selected "working date", clamped to the FY. Forms use it as their default document date.
 - **Query keys.** Report pages should include `selectedFY?.id` in the React Query key. Only TrialBalance and AuditTrail currently do; the header-wide invalidation covers the others.
 - **Permissions.** `RequirePermission` (in `App.tsx`) guards audit and payroll routes. The sidebar is filtered by `usePermissions().getVisibleMenuItems`. Pages check `hasPermission('module.action')` inline. `CanAccess` exists but is unused.
-- **Offline-first.** Masters and documents are cached in Dexie. Creates made while offline are written with `sync_status: 'pending'` via `buildSyncRecord()`. `useSync` pushes and pulls through `/sync/push` and `/sync/pull`. POS offline checkouts are queued separately. See [src/lib/README.md](src/lib/README.md).
+- **Offline-first.** Masters and documents are cached in Dexie. Parties, branches, godowns and ledgers are saved with `saveMaster()`, invoices and receipts with `saveDocument()`, POS bills with `saveCheckout()`: on the server if it can be reached, otherwise locally until it can. `useSync` sends and downloads. What the server refused is listed at `/settings/unsent`. See [src/lib/README.md](src/lib/README.md).
 - **Printing.** A4 output comes from server PDF or HTML (`/sales-invoices/{id}/pdf|html`). Thermal output prefers a company thermal template rendered **client-side** by `lib/thermalTemplateRenderer.ts`, and falls back to the server's built-in thermal Blade view.
 - **Forms.** `react-hook-form` + `zodResolver`. Entity pickers use `SlideSelect`, a searchable slide-over.
 - **Path alias.** `@/` → `src/`.

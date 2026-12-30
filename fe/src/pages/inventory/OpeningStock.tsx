@@ -7,6 +7,7 @@ import { stockLedgerApi, godownsApi, itemsApi } from '@/api/inventory';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Plus, X } from 'lucide-react';
+import { tr } from '@/i18n';
 
 interface OpeningRow {
   item_id: string;
@@ -18,7 +19,7 @@ interface OpeningRow {
 const emptyRow = (): OpeningRow => ({ item_id: '', godown_id: '', quantity: '', rate: '' });
 
 export default function OpeningStock() {
-  usePageTitle('Opening Stock');
+  usePageTitle(tr('Opening Stock'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canCreate = hasPermission('inventory.create');
@@ -52,7 +53,7 @@ export default function OpeningStock() {
   const handleSaveAll = async () => {
     const validRows = rows.filter((r) => r.item_id && r.godown_id && Number(r.quantity) > 0 && Number(r.rate) >= 0);
     if (validRows.length === 0) {
-      toast.error('Add at least one valid row');
+      toast.error(tr('Add at least one valid row'));
       return;
     }
 
@@ -69,12 +70,12 @@ export default function OpeningStock() {
         });
         successCount++;
       } catch {
-        toast.error(`Failed for row: ${itemsData?.data?.find((i) => i.id === row.item_id)?.name ?? row.item_id}`);
+        toast.error(tr('Failed for row: {value}', { value: itemsData?.data?.find((i) => i.id === row.item_id)?.name ?? row.item_id }));
       }
     }
 
     if (successCount > 0) {
-      toast.success(`${successCount} opening stock entries saved`);
+      toast.success(tr('{successCount} opening stock entries saved', { successCount }));
       queryClient.invalidateQueries({ queryKey: ['stock-ledger'] });
       queryClient.invalidateQueries({ queryKey: ['stock-summary'] });
       setRows([emptyRow()]);
@@ -87,15 +88,15 @@ export default function OpeningStock() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Opening Stock</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Opening Stock')}</h1>
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Enter Opening Stock</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{tr('Enter Opening Stock')}</h2>
             {canCreate && (
               <Button variant="secondary" size="sm" onClick={addRow}>
-                <Plus className="mr-1 h-3 w-3" /> Add Row
+                <Plus className="mr-1 h-3 w-3" /> {tr('Add Row')}
               </Button>
             )}
           </div>
@@ -103,23 +104,23 @@ export default function OpeningStock() {
         <CardContent>
           <div className="space-y-3">
             <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 px-1">
-              <div className="col-span-4">Item</div>
-              <div className="col-span-3">Godown</div>
-              <div className="col-span-2">Quantity</div>
-              <div className="col-span-2">Rate (₹)</div>
+              <div className="col-span-4">{tr('Item')}</div>
+              <div className="col-span-3">{tr('Godown')}</div>
+              <div className="col-span-2">{tr('Quantity')}</div>
+              <div className="col-span-2">{tr('Rate (₹)')}</div>
               <div className="col-span-1"></div>
             </div>
             {rows.map((row, index) => (
               <div key={index} className="grid grid-cols-12 gap-2 items-start">
                 <div className="col-span-4">
                   <select className={selectClass} value={row.item_id} onChange={(e) => updateRow(index, 'item_id', e.target.value)}>
-                    <option value="">Select item</option>
+                    <option value="">{tr('Select item')}</option>
                     {(itemsData?.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku ?? ''})</option>)}
                   </select>
                 </div>
                 <div className="col-span-3">
                   <select className={selectClass} value={row.godown_id} onChange={(e) => updateRow(index, 'godown_id', e.target.value)}>
-                    <option value="">Select godown</option>
+                    <option value="">{tr('Select godown')}</option>
                     {(godownsData?.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                   </select>
                 </div>
@@ -141,7 +142,7 @@ export default function OpeningStock() {
           </div>
           {canCreate && (
             <div className="flex justify-end pt-4 mt-4 border-t dark:border-gray-700">
-              <Button onClick={handleSaveAll} loading={saving}>Save All</Button>
+              <Button onClick={handleSaveAll} loading={saving}>{tr('Save All')}</Button>
             </div>
           )}
         </CardContent>

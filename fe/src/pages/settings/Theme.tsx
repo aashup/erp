@@ -8,36 +8,37 @@ import type {
   ThemeSurfaceColorOptions,
   FontFamilyOption,
 } from "@/store/themeStore";
+import { tr } from "@/i18n";
 
 const accentOptions: ThemeAccentColorOptions[] = [
-  { value: "blue", label: "Blue", color: "bg-blue-500", ring: "ring-blue-500" },
+  { value: "blue", label: tr('Blue'), color: "bg-blue-500", ring: "ring-blue-500" },
   {
     value: "indigo",
-    label: "Indigo",
+    label: tr('Indigo'),
     color: "bg-indigo-500",
     ring: "ring-indigo-500",
   },
   {
     value: "violet",
-    label: "Violet",
+    label: tr('Violet'),
     color: "bg-violet-500",
     ring: "ring-violet-500",
   },
-  { value: "pink", label: "Pink", color: "bg-pink-500", ring: "ring-pink-500" },
-  { value: "rose", label: "Rose", color: "bg-rose-500", ring: "ring-rose-500" },
+  { value: "pink", label: tr('Pink'), color: "bg-pink-500", ring: "ring-pink-500" },
+  { value: "rose", label: tr('Rose'), color: "bg-rose-500", ring: "ring-rose-500" },
   {
     value: "amber",
-    label: "Amber",
+    label: tr('Amber'),
     color: "bg-amber-500",
     ring: "ring-amber-500",
   },
   {
     value: "emerald",
-    label: "Emerald",
+    label: tr('Emerald'),
     color: "bg-emerald-500",
     ring: "ring-emerald-500",
   },
-  { value: "teal", label: "Teal", color: "bg-teal-500", ring: "ring-teal-500" },
+  { value: "teal", label: tr('Teal'), color: "bg-teal-500", ring: "ring-teal-500" },
 ];
 
 const surfaceOptions: {
@@ -47,26 +48,26 @@ const surfaceOptions: {
   light: [
     {
       value: "gray",
-      label: "Default",
+      label: tr('Default'),
       swatch: "bg-gray-300",
       ring: "ring-gray-400",
     },
     {
       value: "cream",
-      label: "Cream",
+      label: tr('Cream'),
       swatch: "bg-amber-200",
       ring: "ring-amber-300",
     },
-    { value: "sky", label: "Sky", swatch: "bg-sky-300", ring: "ring-sky-400" },
+    { value: "sky", label: tr('Sky'), swatch: "bg-sky-300", ring: "ring-sky-400" },
     {
       value: "sage",
-      label: "Sage",
+      label: tr('Sage'),
       swatch: "bg-green-300",
       ring: "ring-green-400",
     },
     {
       value: "lavender",
-      label: "Lavender",
+      label: tr('Lavender'),
       swatch: "bg-purple-300",
       ring: "ring-purple-400",
     },
@@ -74,31 +75,31 @@ const surfaceOptions: {
   dark: [
     {
       value: "gray",
-      label: "Default",
+      label: tr('Default'),
       swatch: "bg-gray-500",
       ring: "ring-gray-500",
     },
     {
       value: "slate",
-      label: "Slate",
+      label: tr('Slate'),
       swatch: "bg-slate-500",
       ring: "ring-slate-500",
     },
     {
       value: "zinc",
-      label: "Zinc",
+      label: tr('Zinc'),
       swatch: "bg-zinc-500",
       ring: "ring-zinc-500",
     },
     {
       value: "neutral",
-      label: "Neutral",
+      label: tr('Neutral'),
       swatch: "bg-neutral-500",
       ring: "ring-neutral-500",
     },
     {
       value: "stone",
-      label: "Stone",
+      label: tr('Stone'),
       swatch: "bg-stone-500",
       ring: "ring-stone-500",
     },
@@ -106,24 +107,24 @@ const surfaceOptions: {
 };
 
 const fontOptions: FontFamilyOption[] = [
-  { value: "sans", label: "Sans", category: "system" },
-  { value: "serif", label: "Serif", category: "system" },
-  { value: "monospace", label: "Monospace", category: "system" },
-  { value: "inter", label: "Inter", category: "web" },
-  { value: "roboto", label: "Roboto", category: "web" },
-  { value: "poppins", label: "Poppins", category: "web" },
-  { value: "openSans", label: "Open Sans", category: "web" },
-  { value: "merriweather", label: "Merriweather", category: "web" },
+  { value: "sans", label: tr('Sans'), category: "system" },
+  { value: "serif", label: tr('Serif'), category: "system" },
+  { value: "monospace", label: tr('Monospace'), category: "system" },
+  { value: "inter", label: tr('Inter'), category: "web" },
+  { value: "roboto", label: tr('Roboto'), category: "web" },
+  { value: "poppins", label: tr('Poppins'), category: "web" },
+  { value: "openSans", label: tr('Open Sans'), category: "web" },
+  { value: "merriweather", label: tr('Merriweather'), category: "web" },
 ];
 
 export default function Theme() {
-  usePageTitle("Theme");
+  usePageTitle(tr('Theme'));
   const { theme, accent, surfaceLight, surfaceDark, fontFamily, fontSizeScale, setTheme, setAccent, setSurfaceLight, setSurfaceDark, setFontFamily, setFontSizeScale } =
     useTheme();
   const { showSidebar, setSidebarVisibility } = useThemeStore();
 
   const handleResetToDefaults = () => {
-    if (confirm("Reset all theme settings to defaults? This cannot be undone.")) {
+    if (confirm(tr('Reset all theme settings to defaults? This cannot be undone.'))) {
       setTheme("system");
       setAccent("blue");
       setSurfaceLight("gray");
@@ -137,17 +138,17 @@ export default function Theme() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        Theme
+        {tr('Theme')}
       </h1>
 
       {/* Theme Settings */}
       <Card>
         <CardHeader>
-          <h3 className="text-lg font-semibold">Appearance</h3>
+          <h3 className="text-lg font-semibold">{tr('Appearance')}</h3>
         </CardHeader>
         <CardContent>
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-            Choose how the app looks for you
+            {tr('Choose how the app looks for you')}
           </p>
           <div className="grid grid-cols-3 gap-3">
             <button
@@ -160,7 +161,7 @@ export default function Theme() {
             >
               <Sun className="h-6 w-6 text-yellow-500" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Light
+                {tr('Light')}
               </span>
             </button>
             <button
@@ -173,7 +174,7 @@ export default function Theme() {
             >
               <Moon className="h-6 w-6 text-primary-500" />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Dark
+                {tr('Dark')}
               </span>
             </button>
             <button
@@ -205,7 +206,7 @@ export default function Theme() {
                 />
               </svg>
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                System
+                {tr('System')}
               </span>
             </button>
           </div>
@@ -213,7 +214,7 @@ export default function Theme() {
             <div className="mb-4 flex items-center gap-2">
               <Palette className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Secondary Color
+                {tr('Secondary Color')}
               </p>
             </div>
             <div className="flex flex-wrap gap-4">
@@ -245,7 +246,7 @@ export default function Theme() {
             <div className="mb-4 flex items-center gap-2">
               <Monitor className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Dark Theme Background
+                {tr('Dark Theme Background')}
               </p>
             </div>
             <div className="flex flex-wrap gap-4">
@@ -277,7 +278,7 @@ export default function Theme() {
             <div className="mb-4 flex items-center gap-2">
               <Monitor className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Light Theme Background
+                {tr('Light Theme Background')}
               </p>
             </div>
             <div className="flex flex-wrap gap-4">
@@ -316,7 +317,7 @@ export default function Theme() {
                   className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Show sidebar by default
+                  {tr('Show sidebar by default')}
                 </span>
               </label>
             </div>
@@ -325,12 +326,12 @@ export default function Theme() {
             <div className="mb-4 flex items-center gap-2">
               <Type className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Typography
+                {tr('Typography')}
               </p>
             </div>
             <div className="space-y-3">
               <div>
-                <p className="mb-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">System Fonts</p>
+                <p className="mb-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{tr('System Fonts')}</p>
                 <div className="flex flex-wrap gap-3">
                   {fontOptions.filter(f => f.category === 'system').map((opt) => (
                     <button
@@ -359,7 +360,7 @@ export default function Theme() {
                 </div>
               </div>
               <div>
-                <p className="mb-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Web Fonts</p>
+                <p className="mb-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{tr('Web Fonts')}</p>
                 <div className="flex flex-wrap gap-3">
                   {fontOptions.filter(f => f.category === 'web').map((opt) => (
                     <button
@@ -393,7 +394,7 @@ export default function Theme() {
             <div className="mb-4 flex items-center gap-2">
               <ZoomIn className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Font Size
+                {tr('Font Size')}
               </p>
             </div>
             <div className="space-y-3">
@@ -412,12 +413,12 @@ export default function Theme() {
                 className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-primary-600"
               />
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                Adjust the base font size for better readability
+                {tr('Adjust the base font size for better readability')}
               </p>
             </div>
           </div>
           <p className="mt-4 text-xs text-gray-400 dark:text-gray-500">
-            Theme saved automatically
+            {tr('Theme saved automatically')}
           </p>
         </CardContent>
       </Card>
@@ -428,10 +429,10 @@ export default function Theme() {
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                Reset to Defaults
+                {tr('Reset to Defaults')}
               </h3>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Restore all theme settings to their original defaults
+                {tr('Restore all theme settings to their original defaults')}
               </p>
             </div>
             <button
@@ -439,7 +440,7 @@ export default function Theme() {
               className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-100 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30 transition-colors"
             >
               <RotateCcw className="h-4 w-4" />
-              Reset All
+              {tr('Reset All')}
             </button>
           </div>
         </CardContent>

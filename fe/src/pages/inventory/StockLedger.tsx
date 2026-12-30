@@ -11,6 +11,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { Pagination } from "@/components/ui/Pagination";
 import { FilterPanel } from "@/components/ui/FilterPanel";
 import { Filter, ArrowUp, ArrowDown } from "lucide-react";
+import { locale, tr } from "@/i18n";
 
 const typeVariant: Record<
   string,
@@ -27,18 +28,18 @@ const typeVariant: Record<
 };
 
 const typeLabel: Record<string, string> = {
-  purchase: "Purchase",
-  purchase_return: "Purchase Return",
-  sale: "Sale",
-  sale_return: "Sale Return",
-  transfer_in: "Transfer In",
-  transfer_out: "Transfer Out",
-  adjustment: "Adjustment",
-  opening: "Opening",
+  purchase: tr('Purchase'),
+  purchase_return: tr('Purchase Return'),
+  sale: tr('Sale'),
+  sale_return: tr('Sale Return'),
+  transfer_in: tr('Transfer In'),
+  transfer_out: tr('Transfer Out'),
+  adjustment: tr('Adjustment'),
+  opening: tr('Opening'),
 };
 
 export default function StockLedger() {
-  usePageTitle("Stock Ledger");
+  usePageTitle(tr('Stock Ledger'));
   const [page, setPage] = useState(1);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [itemFilter, setItemFilter] = useState("");
@@ -114,14 +115,14 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("created_at")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by date"
+          title={tr('Click to sort by date')}
         >
-          Date
+          {tr('Date')}
           {renderSortIcon("created_at")}
         </button>
       ),
       cell: ({ row }) =>
-        new Date(row.original.created_at).toLocaleDateString("en-IN"),
+        new Date(row.original.created_at).toLocaleDateString(locale()),
     },
     {
       id: "item_name",
@@ -129,9 +130,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("item_name")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by item"
+          title={tr('Click to sort by item')}
         >
-          Item
+          {tr('Item')}
           {renderSortIcon("item_name")}
         </button>
       ),
@@ -143,9 +144,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("godown_name")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by godown"
+          title={tr('Click to sort by godown')}
         >
-          Godown
+          {tr('Godown')}
           {renderSortIcon("godown_name")}
         </button>
       ),
@@ -157,9 +158,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("type")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by type"
+          title={tr('Click to sort by type')}
         >
-          Type
+          {tr('Type')}
           {renderSortIcon("type")}
         </button>
       ),
@@ -178,9 +179,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("quantity")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by quantity"
+          title={tr('Click to sort by quantity')}
         >
-          Qty
+          {tr('Qty')}
           {renderSortIcon("quantity")}
         </button>
       ),
@@ -206,9 +207,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("rate")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by rate"
+          title={tr('Click to sort by rate')}
         >
-          Rate
+          {tr('Rate')}
           {renderSortIcon("rate")}
         </button>
       ),
@@ -220,9 +221,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("value")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by value"
+          title={tr('Click to sort by value')}
         >
-          Value
+          {tr('Value')}
           {renderSortIcon("value")}
         </button>
       ),
@@ -234,9 +235,9 @@ export default function StockLedger() {
         <button
           onClick={() => handleSort("narration")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by narration"
+          title={tr('Click to sort by narration')}
         >
-          Narration
+          {tr('Narration')}
           {renderSortIcon("narration")}
         </button>
       ),
@@ -252,14 +253,14 @@ export default function StockLedger() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Stock Ledger
+          {tr('Stock Ledger')}
         </h1>
         <button
           onClick={() => setShowFilterPanel(!showFilterPanel)}
           className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
         >
           <Filter className="h-4 w-4" />
-          Filters
+          {tr('Filters')}
         </button>
       </div>
       <Card>
@@ -286,7 +287,7 @@ export default function StockLedger() {
         {/* Item Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Item
+            {tr('Filter by Item')}
           </label>
           <select
             value={itemFilter}
@@ -296,7 +297,7 @@ export default function StockLedger() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Items</option>
+            <option value="">{tr('All Items')}</option>
             {(itemsData?.data ?? []).map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
@@ -308,7 +309,7 @@ export default function StockLedger() {
         {/* Godown Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Godown
+            {tr('Filter by Godown')}
           </label>
           <select
             value={godownFilter}
@@ -318,7 +319,7 @@ export default function StockLedger() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Godowns</option>
+            <option value="">{tr('All Godowns')}</option>
             {(godownsData?.data ?? []).map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -330,7 +331,7 @@ export default function StockLedger() {
         {/* Type Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Type
+            {tr('Filter by Type')}
           </label>
           <select
             value={typeFilter}
@@ -340,7 +341,7 @@ export default function StockLedger() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Types</option>
+            <option value="">{tr('All Types')}</option>
             {Object.entries(typeLabel).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -352,12 +353,12 @@ export default function StockLedger() {
         {/* Date Range */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Date Range
+            {tr('Date Range')}
           </label>
           <div className="space-y-3">
             <div>
               <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">
-                From Date
+                {tr('From Date')}
               </label>
               <input
                 type="date"
@@ -371,7 +372,7 @@ export default function StockLedger() {
             </div>
             <div>
               <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">
-                To Date
+                {tr('To Date')}
               </label>
               <input
                 type="date"
@@ -398,7 +399,7 @@ export default function StockLedger() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

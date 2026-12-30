@@ -13,6 +13,7 @@ import { render } from '@/lib/thermalTemplateRenderer';
 import { Trash2, Save, Plus, ArrowLeft, Eye, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useDateStore } from '@/store/dateStore';
+import { tr } from '@/i18n';
 
 const DEFAULT_THERMAL_TEMPLATE = `<!DOCTYPE html>
 <html>
@@ -93,7 +94,7 @@ interface EditorState {
 }
 
 export default function ThermalTemplateEditor() {
-  usePageTitle('Thermal Invoice Templates');
+  usePageTitle(tr('Thermal Invoice Templates'));
   const queryClient = useQueryClient();
   const { selectedDate } = useDateStore();
   const [editorState, setEditorState] = useState<EditorState>({
@@ -129,11 +130,11 @@ export default function ThermalTemplateEditor() {
     }) => thermalTemplatesApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['thermal-templates'] });
-      toast.success('Thermal template created');
+      toast.success(tr('Thermal template created'));
       setEditorState({ mode: 'list', editingTemplate: null, formData: { ...editorState.formData, name: '', htmlContent: DEFAULT_THERMAL_TEMPLATE.replace('{{paper_width}}', '58mm'), isDefault: false } });
     },
     onError: () => {
-      toast.error('Failed to create template');
+      toast.error(tr('Failed to create template'));
     },
   });
 
@@ -153,11 +154,11 @@ export default function ThermalTemplateEditor() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['thermal-templates'] });
-      toast.success('Thermal template updated');
+      toast.success(tr('Thermal template updated'));
       setEditorState({ mode: 'list', editingTemplate: null, formData: { ...editorState.formData, name: '', htmlContent: DEFAULT_THERMAL_TEMPLATE.replace('{{paper_width}}', '58mm'), isDefault: false } });
     },
     onError: () => {
-      toast.error('Failed to update template');
+      toast.error(tr('Failed to update template'));
     },
   });
 
@@ -165,10 +166,10 @@ export default function ThermalTemplateEditor() {
     mutationFn: (id: string) => thermalTemplatesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['thermal-templates'] });
-      toast.success('Thermal template deleted');
+      toast.success(tr('Thermal template deleted'));
     },
     onError: () => {
-      toast.error('Failed to delete template');
+      toast.error(tr('Failed to delete template'));
     },
   });
 
@@ -178,11 +179,11 @@ export default function ThermalTemplateEditor() {
       queryClient.invalidateQueries({ queryKey: ['thermal-templates'] });
       const created = res.data.data?.created ?? [];
       toast.success(created.length
-        ? `Default templates loaded: ${created.join(', ')}`
-        : 'Default templates already exist for all paper sizes'
+        ? tr('Default templates loaded: {value}', { value: created.join(', ') })
+        : tr('Default templates already exist for all paper sizes')
       );
     },
-    onError: () => toast.error('Failed to load default templates'),
+    onError: () => toast.error(tr('Failed to load default templates')),
   });
 
   const handleCreate = () => {
@@ -213,12 +214,12 @@ export default function ThermalTemplateEditor() {
 
   const handleSave = () => {
     if (!editorState.formData.name.trim()) {
-      toast.error('Please enter a template name');
+      toast.error(tr('Please enter a template name'));
       return;
     }
 
     if (!editorState.formData.htmlContent.trim()) {
-      toast.error('Please enter HTML content');
+      toast.error(tr('Please enter HTML content'));
       return;
     }
 
@@ -431,37 +432,37 @@ export default function ThermalTemplateEditor() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Thermal Invoice Templates</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Thermal Invoice Templates')}</h1>
           <div className="flex items-center gap-2">
             <Button
               variant="secondary"
               onClick={() => loadDefaultsMutation.mutate()}
               disabled={loadDefaultsMutation.isPending}
-              title="Create built-in default templates for 2-inch and 3-inch paper if not already present"
+              title={tr('Create built-in default templates for 2-inch and 3-inch paper if not already present')}
             >
               <Download className="mr-2 h-4 w-4" />
-              {loadDefaultsMutation.isPending ? 'Loading…' : 'Load Defaults'}
+              {loadDefaultsMutation.isPending ? tr('Loading…') : tr('Load Defaults')}
             </Button>
             <Button onClick={handleCreate}>
-              <Plus className="mr-2 h-4 w-4" /> New Template
+              <Plus className="mr-2 h-4 w-4" /> {tr('New Template')}
             </Button>
           </div>
         </div>
 
         {isLoading ? (
-          <div className="text-center text-gray-500">Loading templates...</div>
+          <div className="text-center text-gray-500">{tr('Loading templates...')}</div>
         ) : !templates || templates.length === 0 ? (
           <Card>
             <CardContent className="pt-6">
               <div className="flex flex-col items-center gap-3 py-4">
-                <p className="text-center text-gray-500">No thermal templates yet. Load the built-in defaults or create a custom template.</p>
+                <p className="text-center text-gray-500">{tr('No thermal templates yet. Load the built-in defaults or create a custom template.')}</p>
                 <Button
                   variant="secondary"
                   onClick={() => loadDefaultsMutation.mutate()}
                   disabled={loadDefaultsMutation.isPending}
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  {loadDefaultsMutation.isPending ? 'Loading…' : 'Load Default Templates (2" + 3")'}
+                  {loadDefaultsMutation.isPending ? tr('Loading…') : tr('Load Default Templates (2" + 3")')}
                 </Button>
               </div>
             </CardContent>
@@ -479,32 +480,32 @@ export default function ThermalTemplateEditor() {
                       <div className="flex items-center gap-2">
                         <h3 className="font-medium text-gray-900 dark:text-gray-100">{template.name}</h3>
                         <Badge variant={template.paper_size === '3inch' ? 'success' : 'default'}>
-                          {template.paper_size === '3inch' ? '3" (80mm)' : '2" (58mm)'}
+                          {template.paper_size === '3inch' ? tr('3" (80mm)') : tr('2" (58mm)')}
                         </Badge>
                         {template.is_default && (
-                          <Badge variant="success">Default</Badge>
+                          <Badge variant="success">{tr('Default')}</Badge>
                         )}
                       </div>
                       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        Created {formatDate(template.created_at)}
+                        {tr('Created')} {formatDate(template.created_at)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleEdit(template)}
                         className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                        title="Edit"
+                        title={tr('Edit')}
                       >
                         <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                       </button>
                       <button
                         onClick={() => {
-                          if (confirm('Delete this template?')) {
+                          if (confirm(tr('Delete this template?'))) {
                             deleteMutation.mutate(template.id);
                           }
                         }}
                         className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                        title="Delete"
+                        title={tr('Delete')}
                         disabled={deleteMutation.isPending}
                       >
                         <Trash2 className="h-4 w-4 text-red-500" />
@@ -530,7 +531,7 @@ export default function ThermalTemplateEditor() {
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          {editorState.mode === 'create' ? 'New Thermal Template' : 'Edit Thermal Template'}
+          {editorState.mode === 'create' ? tr('New Thermal Template') : tr('Edit Thermal Template')}
         </h1>
       </div>
 
@@ -538,12 +539,12 @@ export default function ThermalTemplateEditor() {
         {/* Editor */}
         <Card>
           <CardHeader>
-            <h3 className="text-lg font-semibold">Template HTML</h3>
+            <h3 className="text-lg font-semibold">{tr('Template HTML')}</h3>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Template Name
+                {tr('Template Name')}
               </label>
               <input
                 type="text"
@@ -554,14 +555,14 @@ export default function ThermalTemplateEditor() {
                     formData: { ...editorState.formData, name: e.target.value },
                   })
                 }
-                placeholder="e.g., Custom Thermal Template"
+                placeholder={tr('e.g., Custom Thermal Template')}
                 className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Paper Size
+                {tr('Paper Size')}
               </label>
               <div className="flex gap-2">
                 {(['2inch', '3inch'] as const).map((size) => (
@@ -579,7 +580,7 @@ export default function ThermalTemplateEditor() {
                         : 'border-gray-300 text-gray-700 hover:border-gray-400 dark:border-gray-600 dark:text-gray-300 dark:hover:border-gray-500'
                     }`}
                   >
-                    {size === '2inch' ? '2" (58mm)' : '3" (80mm)'}
+                    {size === '2inch' ? tr('2" (58mm)') : tr('3" (80mm)')}
                   </button>
                 ))}
               </div>
@@ -599,14 +600,14 @@ export default function ThermalTemplateEditor() {
                   className="rounded border-gray-300"
                 />
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Set as default for {editorState.formData.paperSize === '2inch' ? '2 inch' : '3 inch'}
+                  {tr('Set as default for')} {editorState.formData.paperSize === '2inch' ? tr('2 inch') : tr('3 inch')}
                 </span>
               </label>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                HTML Content (Available variables: {`{{company_name}}, {{invoice_number}}, {{customer_name}}, {{items_table}}, {{grand_total}}, {{cgst_total}}, {{sgst_total}}, {{igst_total}}`})
+                {tr('HTML Content (Available variables:')} {tr('{{company_name}}, {{invoice_number}}, {{customer_name}}, {{items_table}}, {{grand_total}}, {{cgst_total}}, {{sgst_total}}, {{igst_total}}')})
               </label>
               <textarea
                 value={editorState.formData.htmlContent}
@@ -619,7 +620,7 @@ export default function ThermalTemplateEditor() {
                 className="w-full h-96 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
               <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Character count: {editorState.formData.htmlContent.length} / 102400
+                {tr('Character count:')} {editorState.formData.htmlContent.length} / 102400
               </p>
             </div>
 
@@ -630,10 +631,10 @@ export default function ThermalTemplateEditor() {
                 className="flex-1"
               >
                 <Save className="mr-2 h-4 w-4" />
-                {createMutation.isPending || updateMutation.isPending ? 'Saving...' : 'Save Template'}
+                {createMutation.isPending || updateMutation.isPending ? tr('Saving...') : tr('Save Template')}
               </Button>
               <Button onClick={handleCancel} variant="secondary" className="flex-1">
-                Cancel
+                {tr('Cancel')}
               </Button>
             </div>
           </CardContent>
@@ -642,12 +643,12 @@ export default function ThermalTemplateEditor() {
         {/* Preview */}
         <Card>
           <CardHeader>
-            <h3 className="text-lg font-semibold">Live Preview</h3>
+            <h3 className="text-lg font-semibold">{tr('Live Preview')}</h3>
           </CardHeader>
           <CardContent>
             <div className="border border-gray-300 dark:border-gray-700 overflow-auto max-h-96 bg-white dark:bg-gray-950">
               <iframe
-                title="Thermal Preview"
+                title={tr('Thermal Preview')}
                 srcDoc={getPreviewHtml()}
                 style={{
                   width: getPaperWidth(),
@@ -659,7 +660,7 @@ export default function ThermalTemplateEditor() {
               />
             </div>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Paper width: {getPaperWidth()} | Using sample invoice data for preview
+              {tr('Paper width:')} {getPaperWidth()} {tr('| Using sample invoice data for preview')}
             </p>
           </CardContent>
         </Card>

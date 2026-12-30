@@ -6,6 +6,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { tr } from '@/i18n';
 
 interface PaymentVoucherDetailModalProps {
   record: PaymentReceipt | null;
@@ -13,11 +14,11 @@ interface PaymentVoucherDetailModalProps {
 }
 
 const PAYMENT_MODE_LABEL: Record<string, string> = {
-  cash: 'Cash',
-  bank: 'Bank Transfer',
-  cheque: 'Cheque',
-  upi: 'UPI',
-  other: 'Other',
+  cash: tr('Cash'),
+  bank: tr('Bank Transfer'),
+  cheque: tr('Cheque'),
+  upi: tr('UPI'),
+  other: tr('Other'),
 };
 
 export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDetailModalProps) {
@@ -40,31 +41,31 @@ export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDet
     <Modal
       open={!!record}
       onClose={onClose}
-      title={`${record.type === 'payment' ? 'Payment' : 'Receipt'} — ${record.receipt_number}`}
+      title={`${record.type === 'payment' ? tr('Payment') : tr('Receipt')} — ${record.receipt_number}`}
       size="lg"
     >
       <div className="space-y-5">
         {/* ── Payment Info ─────────────────────────────────────────────── */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-          <InfoRow label="Number" value={record.receipt_number} />
-          <InfoRow label="Date" value={formatDate(record.receipt_date)} />
-          <InfoRow label="Party" value={record.party?.name ?? '—'} />
+          <InfoRow label={tr('Number')} value={record.receipt_number} />
+          <InfoRow label={tr('Date')} value={formatDate(record.receipt_date)} />
+          <InfoRow label={tr('Party')} value={record.party?.name ?? '—'} />
           <InfoRow
-            label="Amount"
+            label={tr('Amount')}
             value={
               <span className="font-semibold text-gray-900 dark:text-gray-100">
                 {formatCurrency(record.amount)}
               </span>
             }
           />
-          <InfoRow label="Mode" value={<Badge>{PAYMENT_MODE_LABEL[record.payment_mode] ?? record.payment_mode}</Badge>} />
+          <InfoRow label={tr('Mode')} value={<Badge>{PAYMENT_MODE_LABEL[record.payment_mode] ?? record.payment_mode}</Badge>} />
           {record.reference_number && (
-            <InfoRow label="Reference" value={record.reference_number} />
+            <InfoRow label={tr('Reference')} value={record.reference_number} />
           )}
-          {record.bank_name && <InfoRow label="Bank" value={record.bank_name} />}
+          {record.bank_name && <InfoRow label={tr('Bank')} value={record.bank_name} />}
           {record.notes && (
             <div className="col-span-2">
-              <InfoRow label="Notes" value={record.notes} />
+              <InfoRow label={tr('Notes')} value={record.notes} />
             </div>
           )}
         </div>
@@ -73,7 +74,7 @@ export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDet
         <div className="border-t dark:border-gray-700 pt-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              Auto-posted Journal Entry
+              {tr('Auto-posted Journal Entry')}
             </h3>
             {voucher && (
               <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
@@ -83,17 +84,17 @@ export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDet
           </div>
 
           {isLoading ? (
-            <p className="text-sm text-gray-400 py-4 text-center">Loading journal…</p>
+            <p className="text-sm text-gray-400 py-4 text-center">{tr('Loading journal…')}</p>
           ) : !voucher ? (
-            <p className="text-sm text-gray-400 py-4 text-center">No journal entry found.</p>
+            <p className="text-sm text-gray-400 py-4 text-center">{tr('No journal entry found.')}</p>
           ) : (
             <>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b dark:border-gray-700 text-xs font-medium text-gray-500 dark:text-gray-400">
-                    <th className="py-2 text-left">Ledger</th>
-                    <th className="py-2 text-right w-28">Debit (₹)</th>
-                    <th className="py-2 text-right w-28">Credit (₹)</th>
+                    <th className="py-2 text-left">{tr('Ledger')}</th>
+                    <th className="py-2 text-right w-28">{tr('Debit (₹)')}</th>
+                    <th className="py-2 text-right w-28">{tr('Credit (₹)')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -121,7 +122,7 @@ export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDet
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 dark:border-gray-600 font-semibold text-sm">
-                    <td className="pt-3 pb-1 text-gray-600 dark:text-gray-400">Total</td>
+                    <td className="pt-3 pb-1 text-gray-600 dark:text-gray-400">{tr('Total')}</td>
                     <td className="pt-3 pb-1 text-right font-mono text-blue-700 dark:text-blue-300">
                       {formatCurrency(totalDebit)}
                     </td>
@@ -138,14 +139,14 @@ export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDet
                   <>
                     <CheckCircle2 className="h-4 w-4 text-green-500" />
                     <span className="text-xs font-medium text-green-600 dark:text-green-400">
-                      Balanced — Dr = Cr
+                      {tr('Balanced — Dr = Cr')}
                     </span>
                   </>
                 ) : (
                   <>
                     <XCircle className="h-4 w-4 text-red-500" />
                     <span className="text-xs font-medium text-red-600 dark:text-red-400">
-                      Unbalanced — Diff: {formatCurrency(Math.abs(totalDebit - totalCredit))}
+                      {tr('Unbalanced — Diff:')} {formatCurrency(Math.abs(totalDebit - totalCredit))}
                     </span>
                   </>
                 )}
@@ -155,7 +156,7 @@ export function PaymentVoucherDetailModal({ record, onClose }: PaymentVoucherDet
         </div>
 
         <div className="flex justify-end pt-2 border-t dark:border-gray-700">
-          <Button variant="secondary" onClick={onClose}>Close</Button>
+          <Button variant="secondary" onClick={onClose}>{tr('Close')}</Button>
         </div>
       </div>
     </Modal>

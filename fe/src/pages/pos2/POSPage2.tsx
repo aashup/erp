@@ -25,9 +25,10 @@ import type { CompanySettings, Item } from "@/types";
 import { calcGST, calcRoundOff, formatCurrency } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { db } from "@/lib/db";
-import { buildSyncRecord } from "@/lib/sync";
+import { buildSyncRecord, saveCheckout } from "@/lib/sync";
+import { useSync } from "@/hooks/useSync";
+import { publicOrigin } from "@/lib/desktop";
 import POSItemSearch2 from "./POSItemSearch2";
 import POSCart2 from "./POSCart2";
 import POSPaymentModal2, { type PaymentEntry } from "./POSPaymentModal2";
@@ -36,6 +37,7 @@ import POSHeldBills2 from "./POSHeldBills2";
 import POSReprintPanel2 from "./POSReprintPanel2";
 import type { Party, Godown, SalesInvoice } from "@/types";
 import type { POSItem } from "@/api/pos";
+import { tr } from "@/i18n";
 
 export interface CartLine {
   id: string; // unique cart line id
@@ -61,7 +63,8 @@ interface NegativeStockAlert {
 
 export default function POSPage2() {
   const navigate = useNavigate();
-  const isOnline = useOnlineStatus();
+  // Also keeps syncing here, as this page has no header
+  const { isOnline } = useSync();
   const user = useAuthStore((s) => s.user);
   const { hasPermission } = usePermissions();
 
@@ -220,6 +223,7 @@ export default function POSPage2() {
       newQty: number,
       stockAvailable: number,
       itemName: string,
+      qtyIfCancelled = stockAvailable > 0 ? stockAvailable : 1,
     ): Promise<number> => {
       return new Promise((resolve) => {
         if (newQty > stockAvailable && stockAvailable >= 0) {
@@ -230,9 +234,7 @@ export default function POSPage2() {
             requested: newQty,
             resolve: (proceed) => {
               setNegativeAlert(null);
-              resolve(
-                proceed ? newQty : stockAvailable > 0 ? stockAvailable : 1,
-              );
+              resolve(proceed ? newQty : qtyIfCancelled);
             },
           });
         } else {
@@ -291,8 +293,9 @@ export default function POSPage2() {
           1,
           baseStockAvailable,
           item.name,
+          0,
         );
-        setCart((prev) => [...prev, { ...newLine, quantity: finalQty }]);
+        if (finalQty > 0) setCart((prev) => [...prev, { ...newLine, quantity: finalQty }]);
       } else {
         setCart((prev) => [...prev, newLine]);
       }
@@ -331,7 +334,7 @@ export default function POSPage2() {
   }
 
   async function handleHold() {
-    if (!godown) { toast.error("No godown configured"); return; }
+    if (!godown) { toast.error(tr('No godown configured')); return; }
     if (cart.length === 0) return;
 
     if (!isOnline) {
@@ -368,7 +371,7 @@ export default function POSPage2() {
       await db.salesInvoices.put(localHeld);
       setHeldRefresh((n) => n + 1);
       handleClear();
-      toast.success("Bill held (offline)");
+      toast.success(tr('Bill held (offline)'));
       return;
     }
 
@@ -392,9 +395,9 @@ export default function POSPage2() {
       });
       setHeldRefresh((n) => n + 1);
       handleClear();
-      toast.success("Bill held");
+      toast.success(tr('Bill held'));
     } catch {
-      toast.error("Failed to hold bill");
+      toast.error(tr('Failed to hold bill'));
     }
   }
 
@@ -420,7 +423,7 @@ export default function POSPage2() {
     } else {
       posApi.deleteHeld(invoice.id).then(() => setHeldRefresh((n) => n + 1)).catch(() => {});
     }
-    toast.success("Bill resumed");
+    toast.success(tr('Bill resumed'));
   }
 
   async function handleCheckout(
@@ -429,7 +432,7 @@ export default function POSPage2() {
     changeAmount: number,
     postPayment?: boolean,
   ) {
-    if (!godown) { toast.error("No godown configured"); return; }
+    if (!godown) { toast.error(tr('No godown configured')); return; }
     setCheckoutLoading(true);
 
     const invoiceDateUtc = new Date().toISOString();
@@ -497,8 +500,8 @@ export default function POSPage2() {
     );
 
     try {
-      if (isOnline) {
-        const res = await posApi.checkout({
+      const { invoice, queued } = await saveCheckout(
+        {
           id: invoiceId,
           party_id: customer?.id ?? null,
           godown_id: godown.id,
@@ -516,50 +519,20 @@ export default function POSPage2() {
             discount_percent: l.discountPct,
             gst_rate: l.gstRate,
           })),
-          ...(postPayment
-            ? { post_payment: true }
-            : { payments, amount_tendered: amountTendered, change_amount: changeAmount }),
-        });
-        const inv = res.data.data;
-        await db.salesInvoices.put({ ...inv, sync_status: "synced" });
-        setLastInvoice(inv);
-      } else {
-        await db.salesInvoices.put(localInvoice);
-        await db.posPendingCheckouts.put({
-          id: invoiceId,
-          company_id: user!.company_id,
-          payload: {
-            party_id: customer?.id ?? null,
-            godown_id: godown.id,
-            is_inter_state: isInterState,
-            invoice_date: invoiceDateUtc,
-            notes,
-            round_off: roundOff,
-            lines: cart.map((l) => ({
-              item_id: l.itemId,
-              batch_id: l.batchId,
-              quantity: l.quantity,
-              unit: l.unit,
-              conversion_factor: l.conversionFactor,
-              rate: l.rate,
-              discount_percent: l.discountPct,
-              gst_rate: l.gstRate,
-            })),
-            ...(postPayment
-              ? { post_payment: true }
-              : { payments, amount_tendered: amountTendered, change_amount: changeAmount }),
-          },
-          created_at: new Date().toISOString(),
-        });
-        toast("Offline — sale saved, will sync when reconnected");
-        setLastInvoice(localInvoice as SalesInvoice);
+          ...(postPayment ? { post_payment: true } : { payments, amount_tendered: amountTendered, change_amount: changeAmount }),
+        },
+        localInvoice,
+      );
+      if (queued) {
+        toast(tr('Offline — sale saved, will sync when reconnected'));
       }
+      setLastInvoice(invoice);
 
       setPaymentModal(false);
       setSuccessModal(true);
       handleClear();
     } catch {
-      toast.error("Checkout failed. Please try again.");
+      toast.error(tr('Checkout failed. Please try again.'));
     } finally {
       setCheckoutLoading(false);
     }
@@ -569,16 +542,17 @@ export default function POSPage2() {
     try {
       const paperSize = (companySettings?.thermal_printer_paper_size ?? "2inch") as "2inch" | "3inch";
 
-      if (!isOnline) {
+      // Offline or not sent yet: print the copy in memory
+      if (!isOnline || (lastInvoice?.id === invoiceId && lastInvoice.sync_status === "pending")) {
         const invoiceForPrint = lastInvoice?.id === invoiceId ? lastInvoice : null;
-        if (!invoiceForPrint) { toast.error("Cannot print offline — invoice not in memory"); return; }
+        if (!invoiceForPrint) { toast.error(tr('Cannot print offline — invoice not in memory')); return; }
         const cached = JSON.parse(localStorage.getItem("pos_thermal_templates") ?? "[]");
         const tpl = cached.find((t: { paper_size: string; is_default: boolean }) => t.paper_size === paperSize && t.is_default);
         const html = (tpl && user?.company)
           ? render(tpl.html_content, invoiceForPrint, user.company, { paperSize })
           : buildFallbackReceipt(invoiceForPrint, user?.company, { paperSize });
         const win = openThermalPrintWindow(html, paperSize);
-        if (!win) toast.error("Pop-up blocked. Please allow pop-ups for printing.");
+        if (!win) toast.error(tr('Pop-up blocked. Please allow pop-ups for printing.'));
         return;
       }
 
@@ -607,16 +581,16 @@ export default function POSPage2() {
       }
 
       const win = openThermalPrintWindow(html, paperSize);
-      if (!win) toast.error("Pop-up blocked. Please allow pop-ups for printing.");
+      if (!win) toast.error(tr('Pop-up blocked. Please allow pop-ups for printing.'));
     } catch {
-      toast.error("Could not load receipt for printing");
+      toast.error(tr('Could not load receipt for printing'));
     }
   }
 
   function handleWhatsApp(invoice: SalesInvoice) {
     // Build public share URL using the invoice's share_token
     const shareUrl = invoice.share_token
-      ? `${window.location.origin}/api/v1/public/invoices/${invoice.share_token}`
+      ? `${publicOrigin()}/api/v1/public/invoices/${invoice.share_token}`
       : null;
 
     // Round off for display
@@ -660,7 +634,7 @@ export default function POSPage2() {
       {!isOnline && (
         <div className="bg-amber-500 text-white text-xs text-center py-1 flex items-center justify-center gap-2">
           <WifiOff className="h-3 w-3" />
-          Offline — billing continues, will sync when connected
+          {tr('Offline — billing continues, will sync when connected')}
         </div>
       )}
 
@@ -669,7 +643,7 @@ export default function POSPage2() {
         <div className="flex items-center gap-2 shrink-0">
           <ShoppingCart className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
           <span className="text-sm font-bold text-gray-800 dark:text-gray-200">
-            POS-2
+            {tr('POS-2')}
           </span>
           {user?.company?.name && (
             <span className="hidden sm:block text-xs text-gray-400">
@@ -694,7 +668,7 @@ export default function POSPage2() {
                 : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
             }`}
           >
-            {isInterState ? "Inter-state" : "Intra-state"}
+            {isInterState ? tr('Inter-state') : tr('Intra-state')}
           </button>
 
           {/* Held bills button */}
@@ -703,7 +677,7 @@ export default function POSPage2() {
             className="relative flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-amber-50 dark:hover:bg-amber-900/20 px-2.5 py-1.5 rounded-lg transition-colors"
           >
             <Clock className="h-3.5 w-3.5 text-amber-500" />
-            <span className="hidden sm:block">Held</span>
+            <span className="hidden sm:block">{tr('Held')}</span>
             {heldCount > 0 && (
               <span className="absolute -top-1 -right-1 bg-amber-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">
                 {heldCount}
@@ -723,7 +697,7 @@ export default function POSPage2() {
           <button
             onClick={toggleFullscreen}
             className="flex items-center gap-1 text-xs text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 bg-gray-100 dark:bg-gray-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 px-2.5 py-1.5 rounded-lg transition-colors"
-            title={isFullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+            title={isFullscreen ? tr('Exit fullscreen (Esc)') : tr('Enter fullscreen')}
           >
             {isFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -736,7 +710,7 @@ export default function POSPage2() {
           <button
             onClick={() => navigate("/")}
             className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-500 dark:hover:text-red-400 bg-gray-100 dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-900/20 px-2.5 py-1.5 rounded-lg transition-colors font-medium"
-            title="Exit POS-2 (Ctrl+X)"
+            title={tr('Exit POS-2 (Ctrl+X)')}
           >
             <X className="h-3.5 w-3.5" />
             <span className="hidden sm:block">Ctrl+X</span>
@@ -760,7 +734,7 @@ export default function POSPage2() {
           {/* Cart header */}
           <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
             <span className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
-              Cart
+              {tr('Cart')}
             </span>
             {cart.length > 0 && (
               <button
@@ -768,7 +742,7 @@ export default function POSPage2() {
                 className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
               >
                 <Trash2 className="h-3 w-3" />
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
@@ -790,10 +764,10 @@ export default function POSPage2() {
               <button
                 onClick={handleHold}
                 className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20 rounded-lg px-2 py-1.5 transition-colors"
-                title="Hold Bill (Ctrl+H)"
+                title={tr('Hold Bill (Ctrl+H)')}
               >
                 <PauseCircle className="h-3.5 w-3.5" />
-                Hold
+                {tr('Hold')}
               </button>
               <button
                 onClick={() => setShowNotes((v) => !v)}
@@ -804,15 +778,15 @@ export default function POSPage2() {
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
-                Notes
+                {tr('Notes')}
               </button>
               <button
                 onClick={() => setReprintPanel(true)}
                 className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg px-2 py-1.5 transition-colors"
-                title="Reprint invoice (Ctrl+P)"
+                title={tr('Reprint invoice (Ctrl+P)')}
               >
                 <Printer className="h-3.5 w-3.5" />
-                Reprint
+                {tr('Reprint')}
               </button>
             </div>
           )}
@@ -823,7 +797,7 @@ export default function POSPage2() {
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Order notes…"
+                placeholder={tr('Order notes…')}
                 rows={2}
                 className="w-full text-xs border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 outline-none resize-none"
               />
@@ -840,28 +814,28 @@ export default function POSPage2() {
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
-            <span>💵</span> Cash
+            <span>💵</span> {tr('Cash')}
           </button>
           <button
             onClick={() => setPaymentModal(true)}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
-            <span>📱</span> UPI
+            <span>📱</span> {tr('UPI')}
           </button>
           <button
             onClick={() => setPaymentModal(true)}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
-            <span>💳</span> Card
+            <span>💳</span> {tr('Card')}
           </button>
           <button
             onClick={() => setPaymentModal(true)}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
-            <span>✂️</span> Split
+            <span>✂️</span> {tr('Split')}
           </button>
         </div>
 
@@ -870,10 +844,10 @@ export default function POSPage2() {
         <button
           onClick={() => setReprintPanel(true)}
           className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-xl px-3 py-2 transition-colors"
-          title="Reprint invoice (Ctrl+P)"
+          title={tr('Reprint invoice (Ctrl+P)')}
         >
           <Printer className="h-4 w-4" />
-          Reprint
+          {tr('Reprint')}
         </button>
 
         <button
@@ -882,11 +856,11 @@ export default function POSPage2() {
           }}
           disabled={cart.length === 0}
           className="flex items-center gap-3 bg-green-600 hover:bg-green-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl px-6 py-3 text-base transition-colors"
-          title="Checkout (Ctrl+Enter)"
+          title={tr('Checkout (Ctrl+Enter)')}
         >
           <span>{formatCurrency(netPayable)}</span>
           <span className="text-green-200">→</span>
-          <span>Checkout</span>
+          <span>{tr('Checkout')}</span>
         </button>
       </div>
 
@@ -925,10 +899,10 @@ export default function POSPage2() {
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 text-center">
             <div className="text-5xl mb-3">✅</div>
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-              Sale Complete!
+              {tr('Sale Complete!')}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Invoice #{lastInvoice.invoice_number}
+              {tr('Invoice #')}{lastInvoice.invoice_number}
             </p>
             <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
               {formatCurrency(Number(lastInvoice.grand_total))}
@@ -942,7 +916,7 @@ export default function POSPage2() {
                 className="flex items-center justify-center gap-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors"
               >
                 <Printer className="h-4 w-4" />
-                Print Receipt
+                {tr('Print Receipt')}
               </button>
               <button
                 onClick={() => {
@@ -952,13 +926,13 @@ export default function POSPage2() {
                 className="flex items-center justify-center gap-2 w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors"
               >
                 <MessageSquare className="h-4 w-4" />
-                Share on WhatsApp
+                {tr('Share on WhatsApp')}
               </button>
               <button
                 onClick={() => setSuccessModal(false)}
                 className="w-full text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 py-2 transition-colors"
               >
-                New Sale
+                {tr('New Sale')}
               </button>
             </div>
           </div>
@@ -973,20 +947,18 @@ export default function POSPage2() {
               <div className="text-2xl">⚠️</div>
               <div>
                 <h3 className="font-bold text-gray-900 dark:text-gray-100">
-                  Low Stock
+                  {tr('Low Stock')}
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                  <span className="font-medium">{negativeAlert.itemName}</span>:
-                  only{" "}
+                  <span className="font-medium">{negativeAlert.itemName}</span>{tr(': only')}{" "}
                   <span className="font-bold text-amber-600 dark:text-amber-400">
                     {negativeAlert.available}
                   </span>{" "}
-                  unit{negativeAlert.available !== 1 ? "s" : ""} available.
-                  You're adding{" "}
+                  {negativeAlert.available !== 1 ? tr('units') : tr('unit')} {tr('available. You\'re adding')}{" "}
                   <span className="font-bold">{negativeAlert.requested}</span>.
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
-                  Sell anyway to allow negative stock?
+                  {tr('Sell anyway to allow negative stock?')}
                 </p>
               </div>
             </div>
@@ -995,13 +967,13 @@ export default function POSPage2() {
                 onClick={() => negativeAlert.resolve(false)}
                 className="flex-1 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
-                Cancel
+                {tr('Cancel')}
               </button>
               <button
                 onClick={() => negativeAlert.resolve(true)}
                 className="flex-1 py-2 text-sm font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-colors"
               >
-                Sell Anyway
+                {tr('Sell Anyway')}
               </button>
             </div>
           </div>

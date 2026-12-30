@@ -6,10 +6,8 @@ import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useFYBounds } from '@/hooks/useFinancialYear';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useAuthStore } from '@/store/authStore';
-import { db } from '@/lib/db';
-import { queueInvoice } from '@/lib/sync';
+import { saveDocument } from '@/lib/sync';
 import { useDateStore } from '@/store/dateStore';
 import { partiesApi } from '@/api/parties';
 import { itemsApi, godownsApi, stockLedgerApi } from '@/api/inventory';
@@ -22,11 +20,12 @@ import { SlideSelect } from '@/components/ui/SlideSelect';
 import { PartyFormModal } from '@/components/ui/PartyFormModal';
 import { Plus, ArrowLeft, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 const lineSchema = z.object({
-  item_id: z.string().min(1, 'Item required'),
-  godown_id: z.string().min(1, 'Godown required'),
-  quantity: z.coerce.number().min(0.001, 'Min 0.001'),
+  item_id: z.string().min(1, tr('Item required')),
+  godown_id: z.string().min(1, tr('Godown required')),
+  quantity: z.coerce.number().min(0.001, tr('Min 0.001')),
   unit: z.string().optional(),
   conversion_factor: z.coerce.number().optional().default(1),
   rate: z.coerce.number().min(0),
@@ -36,12 +35,12 @@ const lineSchema = z.object({
 
 const invoiceSchema = z.object({
   invoice_number: z.string().optional(),
-  party_id: z.string().min(1, 'Customer is required'),
-  invoice_date: z.string().min(1, 'Date is required'),
+  party_id: z.string().min(1, tr('Customer is required')),
+  invoice_date: z.string().min(1, tr('Date is required')),
   due_date: z.string().optional(),
   is_inter_state: z.boolean().optional().default(false),
   notes: z.string().optional(),
-  lines: z.array(lineSchema).min(1, 'Add at least one item'),
+  lines: z.array(lineSchema).min(1, tr('Add at least one item')),
 });
 
 type InvoiceForm = z.infer<typeof invoiceSchema>;
@@ -58,7 +57,7 @@ const makeEmptyLine = (defaultGodownId = ''): InvoiceForm['lines'][number] => ({
 });
 
 export default function SalesInvoiceFormPage() {
-  usePageTitle('Sales Invoice');
+  usePageTitle(tr('Sales Invoice'));
   const navigate = useNavigate();
   const { invoiceId } = useParams<{ invoiceId: string }>();
   const isEditMode = Boolean(invoiceId);
@@ -70,7 +69,7 @@ export default function SalesInvoiceFormPage() {
     if (!fyBounds) return invoiceSchema;
     return invoiceSchema.superRefine((data, ctx) => {
       if (data.invoice_date && (data.invoice_date < fyBounds.start || data.invoice_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ['invoice_date'] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ['invoice_date'] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
@@ -124,8 +123,6 @@ export default function SalesInvoiceFormPage() {
   const watchedLines = watch('lines');
   const isInterState = watch('is_inter_state');
   const company = useAuthStore((state) => state.user?.company);
-  const user = useAuthStore((state) => state.user);
-  const isOnline = useOnlineStatus();
 
   useEffect(() => {
     if (isEditMode || !defaultGodownId) {
@@ -146,7 +143,7 @@ export default function SalesInvoiceFormPage() {
     }
 
     if (invoiceData.status !== 'draft') {
-      toast.error('Only draft invoices can be edited');
+      toast.error(tr('Only draft invoices can be edited'));
       navigate('/sales/invoices');
       return;
     }
@@ -191,40 +188,22 @@ export default function SalesInvoiceFormPage() {
   const [newInvoiceId] = useState(() => crypto.randomUUID());
 
   const createMutation = useMutation({
-    networkMode: 'always', // the default pauses while offline, before the offline save below can run
-    mutationFn: async (data: Record<string, unknown>) => {
-      if (isOnline) {
-        const res = await salesInvoicesApi.create({ ...data, id: newInvoiceId });
-        await db.salesInvoices.put({ ...res.data.data, sync_status: 'synced' });
-        return;
-      }
-      await queueInvoice('sales', 'create', newInvoiceId, user!.company_id, data);
-      toast('Saved offline — will sync when back online');
-    },
-    onSuccess: () => {
+    mutationFn: (data: Record<string, unknown>) => saveDocument('sales', 'create', newInvoiceId, data),
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
-      toast.success('Sales invoice created');
+      toast.success(result === 'saved' ? tr('Sales invoice created') : tr('Saved offline — will sync when back online'));
       navigate('/sales/invoices');
     },
   });
 
   const updateMutation = useMutation({
-    networkMode: 'always', // the default pauses while offline, before the offline save below can run
-    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
-      if (isOnline) {
-        const res = await salesInvoicesApi.update(id, data);
-        await db.salesInvoices.put({ ...res.data.data, sync_status: 'synced' });
-        return;
-      }
-      await queueInvoice('sales', 'update', id, user!.company_id, data);
-      toast('Saved offline — will sync when back online');
-    },
-    onSuccess: () => {
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => saveDocument('sales', 'update', id, data),
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
       if (invoiceId) {
         queryClient.invalidateQueries({ queryKey: ['sales-invoice', invoiceId] });
       }
-      toast.success('Sales invoice updated');
+      toast.success(result === 'saved' ? tr('Sales invoice updated') : tr('Saved offline — will sync when back online'));
       navigate('/sales/invoices');
     },
   });
@@ -249,9 +228,9 @@ export default function SalesInvoiceFormPage() {
     return map;
   }, [stockSummaryData?.data]);
 
-  const customerOptions = (customersData?.data ?? []).map((p) => ({ value: p.id, label: p.name, subtitle: p.type ?? 'customer' }));
+  const customerOptions = (customersData?.data ?? []).map((p) => ({ value: p.id, label: p.name, subtitle: p.type ?? tr('customer') }));
   const itemOptions = (itemsData?.data ?? []).map((i) => ({ value: i.id, label: i.name, subtitle: i.sku ?? i.hsn_code ?? '' }));
-  const godownOptions = (godownsData?.data ?? []).map((g) => ({ value: g.id, label: g.name, subtitle: g.is_default ? 'Default' : '' }));
+  const godownOptions = (godownsData?.data ?? []).map((g) => ({ value: g.id, label: g.name, subtitle: g.is_default ? tr('Default') : '' }));
 
   const getLineGSTInfo = (lineIndex: number) => {
     const line = watchedLines?.[lineIndex];
@@ -273,11 +252,11 @@ export default function SalesInvoiceFormPage() {
 
     if (lineIsInterState) {
       const igst = selectedItem.igst ?? 0;
-      return `Applicable GST IGST = ${igst}% (₹${gst.igst.toFixed(2)})`;
+      return tr('Applicable GST IGST = {igst}% (₹{value})', { igst, value: gst.igst.toFixed(2) });
     }
     const cgst = selectedItem.cgst ?? 0;
     const sgst = selectedItem.sgst ?? 0;
-    return `Applicable GST CGST = ${cgst}% (₹${gst.cgst.toFixed(2)}) and SGST = ${sgst}% (₹${gst.sgst.toFixed(2)})`;
+    return tr('Applicable GST CGST = {cgst}% (₹{value}) and SGST = {sgst}% (₹{value2})', { cgst, value: gst.cgst.toFixed(2), sgst, value2: gst.sgst.toFixed(2) });
   };
 
   const getLineAvailableQty = (lineIndex: number) => {
@@ -381,63 +360,63 @@ export default function SalesInvoiceFormPage() {
             className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to invoices
+            {tr('Back to invoices')}
           </button>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {isEditMode ? 'Edit Sales Invoice' : 'New Sales Invoice'}
+            {isEditMode ? tr('Edit Sales Invoice') : tr('New Sales Invoice')}
           </h1>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Invoice Details</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{tr('Invoice Details')}</h2>
         </CardHeader>
         <CardContent>
           {isInvoiceLoading ? (
-            <div className="py-8 text-sm text-gray-500 dark:text-gray-400">Loading invoice...</div>
+            <div className="py-8 text-sm text-gray-500 dark:text-gray-400">{tr('Loading invoice...')}</div>
           ) : (
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <SlideSelect
                   name="party_id"
-                  label="Customer"
-                  placeholder="Select customer"
-                  panelTitle="Select Customer"
+                  label={tr('Customer')}
+                  placeholder={tr('Select customer')}
+                  panelTitle={tr('Select Customer')}
                   options={customerOptions}
                   value={watch('party_id')}
                   onChange={(val) => setValue('party_id', val, { shouldValidate: true })}
                   error={errors.party_id?.message}
                   onAddNew={() => setShowAddCustomer(true)}
-                  addNewLabel="Add New Customer"
+                  addNewLabel={tr('Add New Customer')}
                 />
                 <Input
                   id="invoice_date"
-                  label="Invoice Date"
+                  label={tr('Invoice Date')}
                   type="date"
                   error={errors.invoice_date?.message}
                   {...register('invoice_date')}
                 />
-                <Input id="due_date" label="Due Date" type="date" {...register('due_date')} />
+                <Input id="due_date" label={tr('Due Date')} type="date" {...register('due_date')} />
               </div>
 
               <div className="flex items-center gap-2">
                 <input type="checkbox" id="is_inter_state" {...register('is_inter_state')} className="rounded" />
                 <label htmlFor="is_inter_state" className="text-sm text-gray-700 dark:text-gray-300">
-                  Inter-state sale (IGST instead of CGST+SGST)
+                  {tr('Inter-state sale (IGST instead of CGST+SGST)')}
                 </label>
               </div>
 
               <div className="border-t dark:border-gray-700 pt-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Line Items</h3>
+                  <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Line Items')}</h3>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     onClick={() => append(makeEmptyLine(defaultGodownId))}
                   >
-                    <Plus className="mr-1 h-3 w-3" /> Add Line
+                    <Plus className="mr-1 h-3 w-3" /> {tr('Add Line')}
                   </Button>
                 </div>
 
@@ -445,13 +424,13 @@ export default function SalesInvoiceFormPage() {
 
                 <div className="space-y-3">
                   <div className="grid grid-cols-12 gap-2 px-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-                    <div className="col-span-3">Item</div>
-                    <div className="col-span-2">Godown</div>
-                    <div className="col-span-1">Qty</div>
-                    <div className="col-span-2">Unit</div>
-                    <div className="col-span-2">Rate/Base (₹)</div>
-                    <div className="col-span-1">Disc %</div>
-                    <div className="col-span-1 text-right">Taxable</div>
+                    <div className="col-span-3">{tr('Item')}</div>
+                    <div className="col-span-2">{tr('Godown')}</div>
+                    <div className="col-span-1">{tr('Qty')}</div>
+                    <div className="col-span-2">{tr('Unit')}</div>
+                    <div className="col-span-2">{tr('Rate/Base (₹)')}</div>
+                    <div className="col-span-1">{tr('Disc %')}</div>
+                    <div className="col-span-1 text-right">{tr('Taxable')}</div>
                   </div>
 
                   {fields.map((field, index) => {
@@ -464,7 +443,7 @@ export default function SalesInvoiceFormPage() {
                     const baseUnitOption = lineItem
                       ? {
                           value: lineItem.unit,
-                          label: `${lineItem.unit} (base)`,
+                          label: tr('{unit} (base)', { unit: lineItem.unit }),
                           subtitle: lineItem.selling_price != null ? `₹${Number(lineItem.selling_price).toFixed(2)}` : undefined,
                           factor: 1,
                           sellingPrice: lineItem.selling_price ?? null,
@@ -485,11 +464,11 @@ export default function SalesInvoiceFormPage() {
                       <div className="grid grid-cols-12 items-start gap-2">
                         {/* Item */}
                         <div className="col-span-3">
-                          <SlideSelect name={`lines.${index}.item_id`} placeholder="Select item" panelTitle="Select Item" options={filteredItemOptions} value={watch(`lines.${index}.item_id`)} onChange={(val) => handleItemSelect(index, val)} />
+                          <SlideSelect name={`lines.${index}.item_id`} placeholder={tr('Select item')} panelTitle={tr('Select Item')} options={filteredItemOptions} value={watch(`lines.${index}.item_id`)} onChange={(val) => handleItemSelect(index, val)} />
                         </div>
                         {/* Godown */}
                         <div className="col-span-2">
-                          <SlideSelect name={`lines.${index}.godown_id`} placeholder="Select godown" panelTitle="Select Godown" options={godownOptions} value={watch(`lines.${index}.godown_id`)} onChange={(val) => setValue(`lines.${index}.godown_id`, val, { shouldValidate: true })} />
+                          <SlideSelect name={`lines.${index}.godown_id`} placeholder={tr('Select godown')} panelTitle={tr('Select Godown')} options={godownOptions} value={watch(`lines.${index}.godown_id`)} onChange={(val) => setValue(`lines.${index}.godown_id`, val, { shouldValidate: true })} />
                         </div>
                         {/* Qty */}
                         <div className="col-span-1">
@@ -506,8 +485,8 @@ export default function SalesInvoiceFormPage() {
                           {allUnitOptions.length > 0 ? (
                             <SlideSelect
                               name={`lines.${index}.unit`}
-                              placeholder="Unit"
-                              panelTitle="Select Unit"
+                              placeholder={tr('Unit')}
+                              panelTitle={tr('Select Unit')}
                               options={allUnitOptions}
                               value={currentLineUnit ?? lineItem?.unit ?? ''}
                               onChange={(val) => {
@@ -560,7 +539,7 @@ export default function SalesInvoiceFormPage() {
                       {getLineGSTInfo(index) && (
                         <div className="text-xs text-gray-600 dark:text-gray-400 pl-1 flex justify-between items-center">
                           <span>{getLineGSTInfo(index)}</span>
-                          {getLineAvailableQty(index) && <span className="text-right bg-blue-100 dark:bg-blue-900/40 px-2 py-1 rounded text-blue-900 dark:text-blue-200 font-semibold">Available: {getLineAvailableQty(index)}</span>}
+                          {getLineAvailableQty(index) && <span className="text-right bg-blue-100 dark:bg-blue-900/40 px-2 py-1 rounded text-blue-900 dark:text-blue-200 font-semibold">{tr('Available:')} {getLineAvailableQty(index)}</span>}
                         </div>
                       )}
                     </div>
@@ -569,22 +548,22 @@ export default function SalesInvoiceFormPage() {
                 </div>
 
                 <div className="mt-4 border-t dark:border-gray-700 pt-3 space-y-1 text-sm text-right">
-                  <div><span className="text-gray-500">Taxable: </span><span className="font-medium">{formatCurrency(totals.taxable)}</span></div>
-                  <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>CGST: </span><span className={`font-medium ${isInterState ? 'text-gray-400' : ''}`}>{formatCurrency(totals.cgst)}</span></div>
-                  <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>SGST: </span><span className={`font-medium ${isInterState ? 'text-gray-400' : ''}`}>{formatCurrency(totals.sgst)}</span></div>
-                  <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>IGST: </span><span className={`font-medium ${isInterState ? '' : 'text-gray-400'}`}>{formatCurrency(totals.igst)}</span></div>
-                  <div className="text-base"><span className="text-gray-500 dark:text-gray-400">Grand Total: </span><span className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatCurrency(totals.grand)}</span></div>
+                  <div><span className="text-gray-500">{tr('Taxable:')} </span><span className="font-medium">{formatCurrency(totals.taxable)}</span></div>
+                  <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>{tr('CGST:')} </span><span className={`font-medium ${isInterState ? 'text-gray-400' : ''}`}>{formatCurrency(totals.cgst)}</span></div>
+                  <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>{tr('SGST:')} </span><span className={`font-medium ${isInterState ? 'text-gray-400' : ''}`}>{formatCurrency(totals.sgst)}</span></div>
+                  <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>{tr('IGST:')} </span><span className={`font-medium ${isInterState ? '' : 'text-gray-400'}`}>{formatCurrency(totals.igst)}</span></div>
+                  <div className="text-base"><span className="text-gray-500 dark:text-gray-400">{tr('Grand Total:')} </span><span className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatCurrency(totals.grand)}</span></div>
                 </div>
               </div>
 
-              <Input id="notes" label="Notes" {...register('notes')} />
+              <Input id="notes" label={tr('Notes')} {...register('notes')} />
 
               <div className="flex justify-end gap-3 border-t dark:border-gray-700 pt-4">
                 <Button type="button" variant="secondary" onClick={() => navigate('/sales/invoices')}>
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
                 <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-                  {isEditMode ? 'Update' : 'Create'}
+                  {isEditMode ? tr('Update') : tr('Create')}
                 </Button>
               </div>
             </form>

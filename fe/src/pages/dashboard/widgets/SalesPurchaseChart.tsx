@@ -15,6 +15,7 @@ import { Bar, Line } from "react-chartjs-2";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { dashboardApi } from "@/api/dashboard";
 import { useFYStore } from "@/store/fyStore";
+import { tr } from "@/i18n";
 
 ChartJS.register(
   CategoryScale,
@@ -30,15 +31,15 @@ ChartJS.register(
 type ChartType = "bar" | "stacked" | "line" | "area";
 
 const CHART_TYPE_OPTIONS: { value: ChartType; label: string }[] = [
-  { value: "bar", label: "Bar" },
-  { value: "stacked", label: "Stacked" },
-  { value: "line", label: "Line" },
-  { value: "area", label: "Area" },
+  { value: "bar", label: tr('Bar') },
+  { value: "stacked", label: tr('Stacked') },
+  { value: "line", label: tr('Line') },
+  { value: "area", label: tr('Area') },
 ];
 
 const MONTH_OPTIONS = [
-  { value: 6, label: "6 Months" },
-  { value: 12, label: "12 Months" },
+  { value: 6, label: tr('6 Months') },
+  { value: 12, label: tr('12 Months') },
 ];
 
 const COLORS = {
@@ -94,9 +95,9 @@ export function SalesPurchaseChart() {
   const data = {
     labels: chartData?.labels ?? [],
     datasets: [
-      makeDataset("Sales", chartData?.sales ?? [], COLORS.sales),
-      makeDataset("Purchase", chartData?.purchase ?? [], COLORS.purchase),
-      makeDataset("Revenue", chartData?.revenue ?? [], COLORS.revenue),
+      makeDataset(tr('Sales'), chartData?.sales ?? [], COLORS.sales),
+      makeDataset(tr('Purchase'), chartData?.purchase ?? [], COLORS.purchase),
+      makeDataset(tr('Revenue'), chartData?.revenue ?? [], COLORS.revenue),
     ],
   };
 
@@ -149,7 +150,7 @@ export function SalesPurchaseChart() {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Sales vs Purchase vs Revenue
+            {tr('Sales vs Purchase vs Revenue')}
           </h3>
           <div className="flex items-center gap-3">
             <select

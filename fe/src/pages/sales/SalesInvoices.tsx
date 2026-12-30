@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useOfflineListQuery } from '@/hooks/useOfflineQuery';
 import { db } from '@/lib/db';
+import { saveDocument } from '@/lib/sync';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,7 +17,7 @@ import { companySettingsApi } from '@/api/settings';
 import { thermalTemplatesApi } from '@/api/thermalTemplates';
 import { useAuthStore } from '@/store/authStore';
 import { render, openThermalPrintWindow } from '@/lib/thermalTemplateRenderer';
-import { paymentReceiptsApi, reportsApi, ledgersApi } from '@/api/accounting';
+import { reportsApi, ledgersApi } from '@/api/accounting';
 import type { SalesInvoice, Party, ThermalTemplate } from '@/types';
 import { formatCurrency, formatDate, dateToUtcIso, localDateToUtcRange } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
@@ -31,12 +32,13 @@ import { FilterPanel } from '@/components/ui/FilterPanel';
 import { Plus, Filter, Pencil, Trash2, Printer, Download, ArrowUp, ArrowDown, Eye, Banknote, TrendingUp, WifiOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useDateStore } from '@/store/dateStore';
+import { tr } from '@/i18n';
 
 const receiptSchema = z.object({
-  account_ledger_id: z.string().min(1, 'Account is required'),
-  amount: z.coerce.number().positive('Amount must be positive'),
+  account_ledger_id: z.string().min(1, tr('Account is required')),
+  amount: z.coerce.number().positive(tr('Amount must be positive')),
   payment_mode: z.enum(['cash', 'bank', 'cheque', 'upi', 'other']),
-  payment_date: z.string().min(1, 'Date is required'),
+  payment_date: z.string().min(1, tr('Date is required')),
   reference_number: z.string().optional(),
   bank_name: z.string().optional(),
   notes: z.string().optional(),
@@ -71,6 +73,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
     select: (res) => res.data,
   });
 
+  const [receiptId] = useState(() => crypto.randomUUID()); // once per dialog, so a second press cannot make a second receipt
   const createReceipt = useMutation({
     mutationFn: (data: {
       party_id: string;
@@ -83,14 +86,14 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
       reference_number?: string;
       bank_name?: string;
       notes?: string;
-    }) => paymentReceiptsApi.create(data),
-    onSuccess: () => {
-      toast.success('Receipt recorded successfully');
+    }) => saveDocument('receipt', 'create', receiptId, data),
+    onSuccess: (result) => {
+      toast.success(result === 'saved' ? tr('Receipt recorded successfully') : tr('Saved offline — will sync when back online'));
       onSuccess();
       onClose();
     },
     onError: (err: unknown) => {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Receipt failed';
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? tr('Receipt failed');
       toast.error(msg);
     },
   });
@@ -118,7 +121,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
 
   const onSubmit = (formData: ReceiptForm) => {
     if (formData.amount > invoice.balance_due) {
-      toast.error(`Amount cannot exceed balance due of ${formatCurrency(invoice.balance_due)}`);
+      toast.error(tr('Amount cannot exceed balance due of {balance_due}', { balance_due: formatCurrency(invoice.balance_due) }));
       return;
     }
     createReceipt.mutate({
@@ -135,7 +138,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
     });
   };
 
-  const partyName = invoice.party?.name ?? 'Customer';
+  const partyName = invoice.party?.name ?? tr('Customer');
   const closingBalance = partyLedgerData?.closing_balance ?? 0;
   const recentTxns = (partyLedgerData?.data ?? []).slice(-5).reverse();
 
@@ -144,23 +147,23 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
       {/* Invoice summary */}
       <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="bg-gray-50 dark:bg-gray-750 px-4 py-2 border-b border-gray-200 dark:border-gray-700">
-          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Invoice</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tr('Invoice')}</span>
         </div>
         <div className="px-4 py-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-          <div className="text-gray-500 dark:text-gray-400">Invoice #</div>
+          <div className="text-gray-500 dark:text-gray-400">{tr('Invoice #')}</div>
           <div className="font-medium text-gray-900 dark:text-gray-100">{invoice.invoice_number}</div>
-          <div className="text-gray-500 dark:text-gray-400">Customer</div>
+          <div className="text-gray-500 dark:text-gray-400">{tr('Customer')}</div>
           <div className="font-medium text-gray-900 dark:text-gray-100">{partyName}</div>
-          <div className="text-gray-500 dark:text-gray-400">Date</div>
+          <div className="text-gray-500 dark:text-gray-400">{tr('Date')}</div>
           <div className="text-gray-900 dark:text-gray-100">{formatDate(invoice.invoice_date)}</div>
-          <div className="text-gray-500 dark:text-gray-400">Invoice Total</div>
+          <div className="text-gray-500 dark:text-gray-400">{tr('Invoice Total')}</div>
           <div className="text-gray-900 dark:text-gray-100">{formatCurrency(invoice.grand_total)}</div>
-          <div className="text-gray-500 dark:text-gray-400">Amount Received</div>
+          <div className="text-gray-500 dark:text-gray-400">{tr('Amount Received')}</div>
           <div className="text-green-600 dark:text-green-400 font-medium">{formatCurrency(invoice.amount_paid)}</div>
         </div>
         <div className="bg-blue-50 dark:bg-blue-900/20 border-t border-blue-200 dark:border-blue-800 px-4 py-3 flex items-center justify-between">
           <span className="text-sm font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" /> Invoice Balance Due
+            <TrendingUp className="h-4 w-4" /> {tr('Invoice Balance Due')}
           </span>
           <span className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency(invoice.balance_due)}</span>
         </div>
@@ -170,12 +173,12 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
       <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="bg-gray-50 dark:bg-gray-750 px-4 py-2 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            {partyName} — Outstanding Balance
+            {partyName} {tr('— Outstanding Balance')}
           </span>
-          {ledgerLoading && <span className="text-xs text-gray-400">Loading…</span>}
+          {ledgerLoading && <span className="text-xs text-gray-400">{tr('Loading…')}</span>}
           {!ledgerLoading && (
             <span className={`text-sm font-bold ${closingBalance > 0 ? 'text-blue-600 dark:text-blue-400' : closingBalance < 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-500'}`}>
-              {formatCurrency(Math.abs(closingBalance))} {closingBalance > 0 ? 'Dr (Receivable)' : closingBalance < 0 ? 'Cr (Advance)' : 'Nil'}
+              {formatCurrency(Math.abs(closingBalance))} {closingBalance > 0 ? tr('Dr (Receivable)') : closingBalance < 0 ? tr('Cr (Advance)') : tr('Nil')}
             </span>
           )}
         </div>
@@ -184,11 +187,11 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-700">
-                  <th className="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Date</th>
-                  <th className="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">Voucher</th>
-                  <th className="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">Dr</th>
-                  <th className="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">Cr</th>
-                  <th className="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">Balance</th>
+                  <th className="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">{tr('Date')}</th>
+                  <th className="px-3 py-2 text-left font-medium text-gray-500 dark:text-gray-400">{tr('Voucher')}</th>
+                  <th className="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">{tr('Dr')}</th>
+                  <th className="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">{tr('Cr')}</th>
+                  <th className="px-3 py-2 text-right font-medium text-gray-500 dark:text-gray-400">{tr('Balance')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +201,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
                     <td className="px-3 py-1.5 text-gray-700 dark:text-gray-300 max-w-[140px] truncate" title={row.narration}>{row.voucher_number}</td>
                     <td className="px-3 py-1.5 text-right text-gray-700 dark:text-gray-300">{row.debit > 0 ? formatCurrency(row.debit) : '—'}</td>
                     <td className="px-3 py-1.5 text-right text-gray-700 dark:text-gray-300">{row.credit > 0 ? formatCurrency(row.credit) : '—'}</td>
-                    <td className="px-3 py-1.5 text-right font-medium text-gray-900 dark:text-gray-100">{formatCurrency(Math.abs(row.balance))} {row.balance > 0 ? 'Dr' : row.balance < 0 ? 'Cr' : ''}</td>
+                    <td className="px-3 py-1.5 text-right font-medium text-gray-900 dark:text-gray-100">{formatCurrency(Math.abs(row.balance))} {row.balance > 0 ? tr('Dr') : row.balance < 0 ? tr('Cr') : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -206,23 +209,23 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
           </div>
         )}
         {!ledgerLoading && recentTxns.length === 0 && (
-          <div className="px-4 py-3 text-xs text-gray-400 text-center">No transactions found</div>
+          <div className="px-4 py-3 text-xs text-gray-400 text-center">{tr('No transactions found')}</div>
         )}
       </div>
 
       {/* Receipt form */}
       <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="bg-gray-50 dark:bg-gray-750 px-4 py-2 border-b border-gray-200 dark:border-gray-700">
-          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Receipt Details</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tr('Receipt Details')}</span>
         </div>
         <div className="px-4 py-4 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <SlideSelect
                 name="account_ledger_id"
-                label="Deposit Account"
-                placeholder={accountsLoading ? 'Loading accounts…' : 'Select cash / bank account'}
-                panelTitle="Select Deposit Account"
+                label={tr('Deposit Account')}
+                placeholder={accountsLoading ? tr('Loading accounts…') : tr('Select cash / bank account')}
+                panelTitle={tr('Select Deposit Account')}
                 options={accountOptions}
                 value={watch('account_ledger_id')}
                 onChange={(val) => {
@@ -239,22 +242,22 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Payment Mode</label>
+              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Payment Mode')}</label>
               <select
                 {...register('payment_mode')}
                 className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               >
-                <option value="cash">Cash</option>
-                <option value="bank">Bank Transfer</option>
-                <option value="cheque">Cheque</option>
-                <option value="upi">UPI</option>
-                <option value="other">Other</option>
+                <option value="cash">{tr('Cash')}</option>
+                <option value="bank">{tr('Bank Transfer')}</option>
+                <option value="cheque">{tr('Cheque')}</option>
+                <option value="upi">{tr('UPI')}</option>
+                <option value="other">{tr('Other')}</option>
               </select>
             </div>
 
             <Input
               id="payment_date"
-              label="Receipt Date"
+              label={tr('Receipt Date')}
               type="date"
               error={errors.payment_date?.message}
               {...register('payment_date')}
@@ -263,7 +266,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
             <div className="col-span-2">
               <Input
                 id="amount"
-                label={`Amount (₹) — max ${formatCurrency(invoice.balance_due)}`}
+                label={tr('Amount (₹) — max {balance_due}', { balance_due: formatCurrency(invoice.balance_due) })}
                 type="number"
                 step="0.01"
                 min={0.01}
@@ -273,7 +276,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
               />
               {amount > 0 && amount < invoice.balance_due && (
                 <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                  Partial receipt — remaining balance will be {formatCurrency(invoice.balance_due - Number(amount))}
+                  {tr('Partial receipt — remaining balance will be')} {formatCurrency(invoice.balance_due - Number(amount))}
                 </p>
               )}
             </div>
@@ -282,13 +285,13 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
               <>
                 <Input
                   id="bank_name"
-                  label="Bank Name"
+                  label={tr('Bank Name')}
                   error={errors.bank_name?.message}
                   {...register('bank_name')}
                 />
                 <Input
                   id="reference_number"
-                  label={paymentMode === 'cheque' ? 'Cheque Number' : 'Transaction Ref #'}
+                  label={paymentMode === 'cheque' ? tr('Cheque Number') : tr('Transaction Ref #')}
                   error={errors.reference_number?.message}
                   {...register('reference_number')}
                 />
@@ -299,7 +302,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
               <div className="col-span-2">
                 <Input
                   id="reference_number"
-                  label="UPI Reference / Transaction ID"
+                  label={tr('UPI Reference / Transaction ID')}
                   error={errors.reference_number?.message}
                   {...register('reference_number')}
                 />
@@ -309,7 +312,7 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
             <div className="col-span-2">
               <Input
                 id="notes"
-                label="Narration / Notes"
+                label={tr('Narration / Notes')}
                 error={errors.notes?.message}
                 {...register('notes')}
               />
@@ -319,9 +322,9 @@ function ReceiptDialog({ invoice, onClose, onSuccess }: ReceiptDialogProps) {
       </div>
 
       <div className="flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
-        <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="submit" loading={createReceipt.isPending}>
-          <Banknote className="mr-2 h-4 w-4" /> Receive Payment
+          <Banknote className="mr-2 h-4 w-4" /> {tr('Receive Payment')}
         </Button>
       </div>
     </form>
@@ -335,15 +338,15 @@ const statusVariant: Record<string, 'default' | 'success' | 'danger'> = {
 };
 
 const statusLabels: Record<string, string> = {
-  draft: 'Draft',
-  confirmed: 'Confirmed',
-  cancelled: 'Cancelled',
+  draft: tr('Draft'),
+  confirmed: tr('Confirmed'),
+  cancelled: tr('Cancelled'),
 };
 
 
 
 export default function SalesInvoices() {
-  usePageTitle('Sales Invoices');
+  usePageTitle(tr('Sales Invoices'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
@@ -378,6 +381,7 @@ export default function SalesInvoices() {
 
   const { data, isLoading } = useOfflineListQuery({
     table: db.salesInvoices,
+    page,
     queryKey: ['sales-invoices', page, search, dateFrom, dateTo, customerFilter, statusFilter, sortBy, sortOrder],
     apiFn: () => salesInvoicesApi.list({
       page: String(page),
@@ -406,13 +410,13 @@ export default function SalesInvoices() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { toast.error('Cannot delete while offline'); throw new Error('offline'); }
+      if (!isOnline) { toast.error(tr('Cannot delete while offline')); throw new Error('offline'); }
       await salesInvoicesApi.delete(id);
       await db.salesInvoices.delete(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
-      toast.success('Sales invoice deleted');
+      toast.success(tr('Sales invoice deleted'));
     },
   });
 
@@ -427,10 +431,10 @@ export default function SalesInvoices() {
       link.click();
       window.URL.revokeObjectURL(url);
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
-      toast.success('PDF downloaded');
+      toast.success(tr('PDF downloaded'));
     },
     onError: () => {
-      toast.error('Failed to download PDF');
+      toast.error(tr('Failed to download PDF'));
     },
   });
 
@@ -439,7 +443,7 @@ export default function SalesInvoices() {
     onSuccess: (response) => {
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
-        toast.error('Pop-up blocked. Please allow pop-ups for printing.');
+        toast.error(tr('Pop-up blocked. Please allow pop-ups for printing.'));
         return;
       }
       printWindow.document.write(response.data);
@@ -451,7 +455,7 @@ export default function SalesInvoices() {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
     },
     onError: () => {
-      toast.error('Failed to open print preview');
+      toast.error(tr('Failed to open print preview'));
     },
   });
 
@@ -482,13 +486,13 @@ export default function SalesInvoices() {
     onSuccess: (html) => {
       const win = openThermalPrintWindow(html, thermalPaperSize, false);
       if (!win) {
-        toast.error('Pop-up blocked. Please allow pop-ups for printing.');
+        toast.error(tr('Pop-up blocked. Please allow pop-ups for printing.'));
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
     },
     onError: () => {
-      toast.error('Failed to open thermal preview');
+      toast.error(tr('Failed to open thermal preview'));
     },
   });
 
@@ -497,13 +501,13 @@ export default function SalesInvoices() {
     onSuccess: (html) => {
       const win = openThermalPrintWindow(html, thermalPaperSize, true);
       if (!win) {
-        toast.error('Pop-up blocked. Please allow pop-ups for printing.');
+        toast.error(tr('Pop-up blocked. Please allow pop-ups for printing.'));
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
     },
     onError: () => {
-      toast.error('Failed to print thermal invoice');
+      toast.error(tr('Failed to print thermal invoice'));
     },
   });
 
@@ -512,9 +516,9 @@ export default function SalesInvoices() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['sales-invoices'] });
       setSelectedIds(new Set());
-      toast.success(res.data.data?.message ?? 'Invoices cancelled');
+      toast.success(res.data.data?.message ?? tr('Invoices cancelled'));
     },
-    onError: () => toast.error('Failed to cancel invoices'),
+    onError: () => toast.error(tr('Failed to cancel invoices')),
   });
 
   const handleSort = (column: string) => {
@@ -552,7 +556,7 @@ export default function SalesInvoices() {
   const handleBulkCancel = () => {
     const ids = [...selectedIds];
     if (!ids.length) return;
-    if (confirm(`Cancel ${ids.length} selected invoice(s)? This will reverse stock and delete journal entries.`)) {
+    if (confirm(tr('Cancel {count} selected invoice(s)? This will reverse stock and delete journal entries.', { count: ids.length }))) {
       bulkCancelMutation.mutate(ids);
     }
   };
@@ -588,9 +592,9 @@ export default function SalesInvoices() {
         <button
           onClick={() => handleSort('invoice_number')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by invoice number"
+          title={tr('Click to sort by invoice number')}
         >
-          Invoice #
+          {tr('Invoice #')}
           {renderSortIcon('invoice_number')}
         </button>
       ),
@@ -602,9 +606,9 @@ export default function SalesInvoices() {
         <button
           onClick={() => handleSort('customer')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by customer"
+          title={tr('Click to sort by customer')}
         >
-          Customer
+          {tr('Customer')}
           {renderSortIcon('customer')}
         </button>
       ),
@@ -629,9 +633,9 @@ export default function SalesInvoices() {
         <button
           onClick={() => handleSort('invoice_date')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by date"
+          title={tr('Click to sort by date')}
         >
-          Date
+          {tr('Date')}
           {renderSortIcon('invoice_date')}
         </button>
       ),
@@ -643,9 +647,9 @@ export default function SalesInvoices() {
         <button
           onClick={() => handleSort('grand_total')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by total"
+          title={tr('Click to sort by total')}
         >
-          Total
+          {tr('Total')}
           {renderSortIcon('grand_total')}
         </button>
       ),
@@ -657,9 +661,9 @@ export default function SalesInvoices() {
         <button
           onClick={() => handleSort('balance_due')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by balance"
+          title={tr('Click to sort by balance')}
         >
-          Balance
+          {tr('Balance')}
           {renderSortIcon('balance_due')}
         </button>
       ),
@@ -678,9 +682,9 @@ export default function SalesInvoices() {
         <button
           onClick={() => handleSort('status')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by status"
+          title={tr('Click to sort by status')}
         >
-          Status
+          {tr('Status')}
           {renderSortIcon('status')}
         </button>
       ),
@@ -721,59 +725,59 @@ export default function SalesInvoices() {
               <button
                 onClick={() => downloadPdfMutation.mutate(row.original.id)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Download Invoice"
+                title={tr('Download Invoice')}
                 disabled={downloadPdfMutation.isPending}
               >
                 <Download className="h-4 w-4 text-primary-600 dark:text-primary-400" />
               </button>
               <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
-                Download PDF
+                {tr('Download PDF')}
               </span>
             </div>
             <div className="group relative">
               <button
                 onClick={() => printMutation.mutate(row.original.id)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Print Invoice"
+                title={tr('Print Invoice')}
                 disabled={printMutation.isPending}
               >
                 <Printer className="h-4 w-4 text-gray-600 dark:text-gray-300" />
               </button>
               <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
-                Print Invoice
+                {tr('Print Invoice')}
               </span>
             </div>
             <div className="group relative">
               <button
                 onClick={() => thermalPreviewMutation.mutate(row.original.id)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Thermal Preview"
+                title={tr('Thermal Preview')}
                 disabled={thermalPreviewMutation.isPending}
               >
                 <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </button>
               <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
-                Thermal Preview
+                {tr('Thermal Preview')}
               </span>
             </div>
             <div className="group relative">
               <button
                 onClick={() => thermalPrintMutation.mutate(row.original.id)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Print to Thermal"
+                title={tr('Print to Thermal')}
                 disabled={thermalPrintMutation.isPending}
               >
                 <Printer className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               </button>
               <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
-                Print to Thermal
+                {tr('Print to Thermal')}
               </span>
             </div>
             {isDraft && canEdit && (
               <button
                 onClick={() => navigate(`/sales/invoices/${row.original.id}/edit`)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Edit"
+                title={tr('Edit')}
               >
                 <Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               </button>
@@ -781,13 +785,13 @@ export default function SalesInvoices() {
             {isDraft && canDelete && (
               <button
                 onClick={() => {
-                  if (confirm('Delete this invoice?')) {
+                  if (confirm(tr('Delete this invoice?'))) {
                     deleteMutation.mutate(row.original.id);
                   }
                 }}
                 disabled={!isOnline}
                 className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
-                title="Delete"
+                title={tr('Delete')}
               >
                 <Trash2 className="h-4 w-4 text-red-500" />
               </button>
@@ -795,7 +799,7 @@ export default function SalesInvoices() {
             <button
               onClick={() => setReceiptInvoice(row.original)}
               className="rounded p-1 hover:bg-blue-50 dark:hover:bg-blue-900/20 disabled:opacity-40 disabled:cursor-not-allowed"
-              title={row.original.balance_due > 0 ? 'Receive Payment' : 'Fully received'}
+              title={row.original.balance_due > 0 ? tr('Receive Payment') : tr('Fully received')}
               disabled={row.original.balance_due <= 0}
             >
               <Banknote className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -809,23 +813,23 @@ export default function SalesInvoices() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Sales Invoices</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Sales Invoices')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
           {canCreate && (
-            <Button variant="secondary" onClick={() => navigate('/sales/invoices/new-2')} disabled={!isOnline}>
-              <Plus className="mr-2 h-4 w-4" /> SI-2
+            <Button variant="secondary" onClick={() => navigate('/sales/invoices/new-2')}>
+              <Plus className="mr-2 h-4 w-4" /> {tr('SI-2')}
             </Button>
           )}
           {canCreate && (
-            <Button onClick={() => navigate('/sales/invoices/new')} disabled={!isOnline}>
-              <Plus className="mr-2 h-4 w-4" /> New Invoice
+            <Button onClick={() => navigate('/sales/invoices/new')}>
+              <Plus className="mr-2 h-4 w-4" /> {tr('New Invoice')}
             </Button>
           )}
         </div>
@@ -834,21 +838,21 @@ export default function SalesInvoices() {
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached data. Create and delete actions are disabled.
+          {tr('You are offline — showing cached data. New invoices are saved here and sent when back online.')}
         </div>
       )}
 
       {selectedIds.size > 0 && (
         <div className="flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 dark:bg-orange-900/20 dark:border-orange-800 px-4 py-2">
           <span className="text-sm font-medium text-orange-800 dark:text-orange-300">
-            {selectedIds.size} invoice(s) selected
+            {selectedIds.size} {tr('invoice(s) selected')}
           </span>
           <button
             onClick={handleBulkCancel}
             disabled={bulkCancelMutation.isPending}
             className="ml-auto rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            {bulkCancelMutation.isPending ? 'Cancelling…' : 'Cancel Selected'}
+            {bulkCancelMutation.isPending ? tr('Cancelling…') : tr('Cancel Selected')}
           </button>
         </div>
       )}
@@ -874,17 +878,17 @@ export default function SalesInvoices() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Search
+              {tr('Search')}
             </label>
             {search && (
               <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search invoice..."
+            placeholder={tr('Search invoice...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -895,17 +899,17 @@ export default function SalesInvoices() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Date Range
+              {tr('Date Range')}
             </label>
             {(dateFrom || dateTo) && (
               <button onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">From Date</label>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('From Date')}</label>
               <input
                 type="date"
                 value={dateFrom}
@@ -914,7 +918,7 @@ export default function SalesInvoices() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">To Date</label>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('To Date')}</label>
               <input
                 type="date"
                 value={dateTo}
@@ -929,18 +933,18 @@ export default function SalesInvoices() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Filter by Customer
+              {tr('Filter by Customer')}
             </label>
             {customerFilter && (
               <button onClick={() => { setCustomerFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <SlideSelect
             name="customerFilter"
-            placeholder="All Customers"
-            panelTitle="Filter by Customer"
+            placeholder={tr('All Customers')}
+            panelTitle={tr('Filter by Customer')}
             value={customerFilter}
             onChange={(val) => { setCustomerFilter(val); setPage(1); }}
             queryKey={['parties-all']}
@@ -953,11 +957,11 @@ export default function SalesInvoices() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Filter by Status
+              {tr('Filter by Status')}
             </label>
             {statusFilter && (
               <button onClick={() => { setStatusFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
@@ -966,10 +970,10 @@ export default function SalesInvoices() {
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Status</option>
-            <option value="draft">Draft</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="">{tr('All Status')}</option>
+            <option value="draft">{tr('Draft')}</option>
+            <option value="confirmed">{tr('Confirmed')}</option>
+            <option value="cancelled">{tr('Cancelled')}</option>
           </select>
         </div>
 
@@ -985,7 +989,7 @@ export default function SalesInvoices() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
 
@@ -994,7 +998,7 @@ export default function SalesInvoices() {
         <Modal
           open={!!receiptInvoice}
           onClose={() => setReceiptInvoice(null)}
-          title={`Receive Payment — ${receiptInvoice.invoice_number}`}
+          title={tr('Receive Payment — {invoice_number}', { invoice_number: receiptInvoice.invoice_number })}
           size="lg"
         >
           <ReceiptDialog

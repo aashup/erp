@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { tr } from '@/i18n';
 
 interface FilterPanelProps {
   open: boolean;
@@ -26,7 +27,7 @@ export function FilterPanel({ open, onClose, children }: FilterPanelProps) {
         <div className="flex h-full flex-col">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tr('Filters')}</h3>
             <button
               onClick={onClose}
               className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"

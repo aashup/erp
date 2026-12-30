@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import JsBarcode from 'jsbarcode';
 import { ArrowLeft, Printer, AlertCircle } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { tr } from '@/i18n';
 
 type BarcodeFormat = 'CODE128' | 'CODE39' | 'EAN13' | 'EAN8' | 'UPC';
 
@@ -13,11 +14,11 @@ interface FormatOption {
 }
 
 const FORMAT_OPTIONS: FormatOption[] = [
-  { value: 'CODE128', label: 'CODE 128', hint: 'Any characters' },
-  { value: 'CODE39', label: 'CODE 39', hint: 'Uppercase + digits' },
-  { value: 'EAN13', label: 'EAN-13', hint: 'Exactly 12 digits' },
-  { value: 'EAN8', label: 'EAN-8', hint: 'Exactly 7 digits' },
-  { value: 'UPC', label: 'UPC-A', hint: 'Exactly 11 digits' },
+  { value: 'CODE128', label: tr('CODE 128'), hint: tr('Any characters') },
+  { value: 'CODE39', label: tr('CODE 39'), hint: tr('Uppercase + digits') },
+  { value: 'EAN13', label: tr('EAN-13'), hint: tr('Exactly 12 digits') },
+  { value: 'EAN8', label: tr('EAN-8'), hint: tr('Exactly 7 digits') },
+  { value: 'UPC', label: tr('UPC-A'), hint: tr('Exactly 11 digits') },
 ];
 
 const COLS_OPTIONS = [2, 3, 4, 6];
@@ -62,7 +63,7 @@ function BarcodeTag({
       });
       setError('');
     } catch (e) {
-      setError((e as Error).message ?? 'Invalid value for format');
+      setError((e as Error).message ?? tr('Invalid value for format'));
     }
   }, [code, format, width, height, showText]);
 
@@ -80,7 +81,7 @@ function BarcodeTag({
 }
 
 export default function PrintBarcode() {
-  usePageTitle('Print Barcodes');
+  usePageTitle(tr('Print Barcodes'));
   const navigate = useNavigate();
 
   const [prefix, setPrefix] = useState('');
@@ -157,12 +158,12 @@ export default function PrintBarcode() {
           className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {tr('Back')}
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Print Barcodes</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Print Barcodes')}</h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            Generate barcode tags for item labelling
+            {tr('Generate barcode tags for item labelling')}
           </p>
         </div>
       </div>
@@ -171,17 +172,17 @@ export default function PrintBarcode() {
       <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Prefix</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Prefix')}</label>
             <input
               type="text"
               value={prefix}
               onChange={(e) => setPrefix(e.target.value)}
-              placeholder="e.g. ITEM-"
+              placeholder={tr('e.g. ITEM-')}
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Start Number</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Start Number')}</label>
             <input
               type="number"
               value={start}
@@ -191,7 +192,7 @@ export default function PrintBarcode() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Postfix</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Postfix')}</label>
             <input
               type="text"
               value={postfix}
@@ -202,7 +203,7 @@ export default function PrintBarcode() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Quantity <span className="text-gray-400">(1–500)</span>
+              {tr('Quantity')} <span className="text-gray-400">(1–500)</span>
             </label>
             <input
               type="number"
@@ -214,7 +215,7 @@ export default function PrintBarcode() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Barcode Format</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Barcode Format')}</label>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as BarcodeFormat)}
@@ -239,7 +240,7 @@ export default function PrintBarcode() {
                 className="peer sr-only"
               />
               <div className="peer h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-primary-600 peer-checked:after:translate-x-full dark:bg-gray-600" />
-              <span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">Show text</span>
+              <span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Show text')}</span>
             </label>
           </div>
         </div>
@@ -248,7 +249,7 @@ export default function PrintBarcode() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Barcode Width: <span className="font-semibold text-primary-600">{barcodeWidth}px</span>
+              {tr('Barcode Width:')} <span className="font-semibold text-primary-600">{barcodeWidth}px</span>
             </label>
             <input
               type="range"
@@ -264,7 +265,7 @@ export default function PrintBarcode() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Barcode Height: <span className="font-semibold text-primary-600">{barcodeHeight}px</span>
+              {tr('Barcode Height:')} <span className="font-semibold text-primary-600">{barcodeHeight}px</span>
             </label>
             <input
               type="range"
@@ -282,7 +283,7 @@ export default function PrintBarcode() {
 
         {/* Cols picker */}
         <div className="mt-4">
-          <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Labels per Row</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Labels per Row')}</label>
           <div className="flex gap-2 sm:w-56">
             {COLS_OPTIONS.map((c) => (
               <button
@@ -305,7 +306,7 @@ export default function PrintBarcode() {
       <div>
         <div className="mb-3">
           <h2 className="text-base font-semibold text-gray-800 dark:text-white">
-            Preview ({codes.length} label{codes.length !== 1 ? 's' : ''})
+            {tr('Preview (')}{codes.length} {codes.length !== 1 ? tr('labels') : tr('label')})
           </h2>
         </div>
 
@@ -334,7 +335,7 @@ export default function PrintBarcode() {
           className="flex items-center gap-2 rounded-md bg-primary-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-primary-700 active:bg-primary-800"
         >
           <Printer className="h-4 w-4" />
-          Print {codes.length} Label{codes.length !== 1 ? 's' : ''}
+          {tr('Print')} {codes.length} {codes.length !== 1 ? tr('Labels') : tr('Label')}
         </button>
       </div>
     </div>

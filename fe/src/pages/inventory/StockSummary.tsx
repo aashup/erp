@@ -11,9 +11,10 @@ import { DataTable } from "@/components/ui/DataTable";
 import { Pagination } from "@/components/ui/Pagination";
 import { FilterPanel } from "@/components/ui/FilterPanel";
 import { Filter, ArrowUp, ArrowDown } from "lucide-react";
+import { tr } from "@/i18n";
 
 export default function StockSummary() {
-  usePageTitle("Stock Summary");
+  usePageTitle(tr('Stock Summary'));
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
@@ -68,9 +69,9 @@ export default function StockSummary() {
         <button
           onClick={() => handleSort("item_name")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by item name"
+          title={tr('Click to sort by item name')}
         >
-          Item
+          {tr('Item')}
           {renderSortIcon("item_name")}
         </button>
       ),
@@ -82,9 +83,9 @@ export default function StockSummary() {
         <button
           onClick={() => handleSort("sku")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by SKU"
+          title={tr('Click to sort by SKU')}
         >
-          SKU
+          {tr('SKU')}
           {renderSortIcon("sku")}
         </button>
       ),
@@ -96,9 +97,9 @@ export default function StockSummary() {
         <button
           onClick={() => handleSort("godown_name")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by godown"
+          title={tr('Click to sort by godown')}
         >
-          Godown
+          {tr('Godown')}
           {renderSortIcon("godown_name")}
         </button>
       ),
@@ -110,9 +111,9 @@ export default function StockSummary() {
         <button
           onClick={() => handleSort("current_stock")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by current stock"
+          title={tr('Click to sort by current stock')}
         >
-          Current Stock
+          {tr('Current Stock')}
           {renderSortIcon("current_stock")}
         </button>
       ),
@@ -145,9 +146,9 @@ export default function StockSummary() {
         <button
           onClick={() => handleSort("reorder_level")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by reorder level"
+          title={tr('Click to sort by reorder level')}
         >
-          Reorder Level
+          {tr('Reorder Level')}
           {renderSortIcon("reorder_level")}
         </button>
       ),
@@ -159,9 +160,9 @@ export default function StockSummary() {
         <button
           onClick={() => handleSort("status")}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by status"
+          title={tr('Click to sort by status')}
         >
-          Status
+          {tr('Status')}
           {renderSortIcon("status")}
         </button>
       ),
@@ -169,9 +170,9 @@ export default function StockSummary() {
         const reorder = row.original.item?.reorder_level;
         const stock = Number(row.original.current_stock);
         if (!reorder) return <Badge>N/A</Badge>;
-        if (stock <= 0) return <Badge variant="danger">Out of Stock</Badge>;
-        if (stock < reorder) return <Badge variant="warning">Low Stock</Badge>;
-        return <Badge variant="success">OK</Badge>;
+        if (stock <= 0) return <Badge variant="danger">{tr('Out of Stock')}</Badge>;
+        if (stock < reorder) return <Badge variant="warning">{tr('Low Stock')}</Badge>;
+        return <Badge variant="success">{tr('OK')}</Badge>;
       },
     },
   ];
@@ -180,14 +181,14 @@ export default function StockSummary() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Stock Summary
+          {tr('Stock Summary')}
         </h1>
         <button
           onClick={() => setShowFilterPanel(!showFilterPanel)}
           className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
         >
           <Filter className="h-4 w-4" />
-          Filters
+          {tr('Filters')}
         </button>
       </div>
       <Card>
@@ -217,11 +218,11 @@ export default function StockSummary() {
         {/* Search */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Search
+            {tr('Search')}
           </label>
           <input
             type="text"
-            placeholder="Search items..."
+            placeholder={tr('Search items...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -234,7 +235,7 @@ export default function StockSummary() {
         {/* Godown Filter */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Filter by Godown
+            {tr('Filter by Godown')}
           </label>
           <select
             value={godownFilter}
@@ -244,7 +245,7 @@ export default function StockSummary() {
             }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Godowns</option>
+            <option value="">{tr('All Godowns')}</option>
             {(godownsData?.data ?? []).map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -262,7 +263,7 @@ export default function StockSummary() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

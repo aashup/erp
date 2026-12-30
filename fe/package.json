@@ -1,7 +1,7 @@
 {
   "name": "fe",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "main": "dist-electron/main/index.js",
   "scripts": {
@@ -11,9 +11,13 @@
     "preview": "vite preview",
     "profile:react": "react-devtools",
     "electron:compile": "tsc -p tsconfig.electron.json",
-    "dev:electron": "electron dist-electron/main/index.js",
-    "build:electron": "tsc -p tsconfig.electron.json && tsc -b && vite build",
-    "dist:electron": "npm run build:electron && electron-builder --config electron-builder.config.cjs"
+    "dev:electron": "npm run electron:compile && electron .",
+    "build:electron": "npm run electron:compile && npm run build",
+    "dist:electron": "npm run build:electron && electron-builder --mac --win --config electron-builder.config.cjs",
+    "i18n:check": "node scripts/check-hindi.mjs",
+    "dist:mac": "npm run build:electron && electron-builder --mac --config electron-builder.config.cjs",
+    "dist:win": "npm run build:electron && electron-builder --win --config electron-builder.config.cjs",
+    "test": "node --test --test-force-exit \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -39,25 +43,33 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
-    "electron": "^33.4.0",
-    "electron-builder": "^25.1.8",
-    "concurrently": "^9.1.2",
-    "wait-on": "^8.0.3",
     "@eslint/js": "^9.39.4",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/merriweather": "^6.0.1",
+    "@fontsource/open-sans": "^6.0.1",
+    "@fontsource/poppins": "^6.0.0",
+    "@fontsource/roboto": "^6.0.1",
     "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^24.12.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^9.1.2",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.4.0",
     "react-devtools": "^7.0.1",
     "tailwindcss": "^4.2.2",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.1",
-    "vite-plugin-pwa": "^1.2.0"
-  }
+    "vite-plugin-pwa": "^1.2.0",
+    "wait-on": "^8.0.3"
+  },
+  "description": "GST billing, stock and accounts that keep working offline",
+  "author": "XTROX"
 }

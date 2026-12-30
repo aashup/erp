@@ -17,6 +17,7 @@ import {
   TrendingDown,
   AlertTriangle,
 } from "lucide-react";
+import { locale, tr } from "@/i18n";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -307,12 +308,12 @@ function BsSection({
       {/* Section header */}
       <div className={`px-4 py-3 ${headerBg}`}>
         <h2 className="text-sm font-bold uppercase tracking-wider text-white">
-          {isAssets ? "Assets" : "Liabilities & Equity"}
+          {isAssets ? tr('Assets') : tr('Liabilities & Equity')}
         </h2>
         <p className="mt-0.5 text-xs text-white/70">
           {isAssets
-            ? "Fixed Assets · Current Assets · Investments"
-            : "Capital · Loans · Creditors · Duties & Taxes"}
+            ? tr('Fixed Assets · Current Assets · Investments')
+            : tr('Capital · Loans · Creditors · Duties & Taxes')}
         </p>
       </div>
 
@@ -321,10 +322,10 @@ function BsSection({
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
               <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                Particulars
+                {tr('Particulars')}
               </th>
               <th className="w-36 px-4 py-2.5 text-right text-xs font-semibold text-gray-600 dark:text-gray-400">
-                Amount
+                {tr('Amount')}
               </th>
             </tr>
           </thead>
@@ -336,7 +337,7 @@ function BsSection({
                   colSpan={2}
                   className="px-4 py-8 text-center text-xs text-gray-400 dark:text-gray-500"
                 >
-                  No accounts found
+                  {tr('No accounts found')}
                 </td>
               </tr>
             ) : (
@@ -360,10 +361,10 @@ function BsSection({
                 <td className="py-2 pl-4 pr-4">
                   <div className="flex items-center gap-2">
                     <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-800/50 dark:text-amber-300">
-                      Stock
+                      {tr('Stock')}
                     </span>
                     <span className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                      Closing Stock
+                      {tr('Closing Stock')}
                     </span>
                   </div>
                 </td>
@@ -400,7 +401,7 @@ function BsSection({
                           : "text-red-900 dark:text-red-200"
                       }`}
                     >
-                      {isProfit ? "Net Profit b/f" : "Net Loss b/f"}
+                      {isProfit ? tr('Net Profit b/f') : tr('Net Loss b/f')}
                     </span>
                     {isProfit ? (
                       <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
@@ -426,7 +427,7 @@ function BsSection({
           <tfoot>
             <tr className={`border-t-2 ${borderColor} ${totalBg}`}>
               <td className={`px-4 py-3 text-sm font-bold ${totalText}`}>
-                Total {isAssets ? "Assets" : "Liabilities & Equity"}
+                {tr('Total')} {isAssets ? tr('Assets') : tr('Liabilities & Equity')}
               </td>
               <td
                 className={`px-4 py-3 text-right font-mono text-sm font-bold ${totalText}`}
@@ -508,7 +509,7 @@ function LedgerDrillDownPanel({
             </h3>
             {ledger?.group_name && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Under: {ledger.group_name}
+                {tr('Under:')} {ledger.group_name}
               </p>
             )}
           </div>
@@ -518,13 +519,13 @@ function LedgerDrillDownPanel({
         {ledger && (
           <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-5 py-2.5 dark:border-gray-700/50 dark:bg-gray-800/60">
             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-              Opening Balance
+              {tr('Opening Balance')}
             </span>
             <span className="font-mono text-sm font-semibold text-gray-800 dark:text-gray-200">
               {ledger.opening_debit > 0
-                ? `${fmt(ledger.opening_debit)} Dr`
+                ? tr('{opening_debit} Dr', { opening_debit: fmt(ledger.opening_debit) })
                 : ledger.opening_credit > 0
-                  ? `${fmt(ledger.opening_credit)} Cr`
+                  ? tr('{opening_credit} Cr', { opening_credit: fmt(ledger.opening_credit) })
                   : "-"}
             </span>
           </div>
@@ -538,32 +539,32 @@ function LedgerDrillDownPanel({
             </div>
           ) : transactions.length === 0 ? (
             <div className="py-16 text-center text-sm text-gray-400 dark:text-gray-500">
-              No transactions found for this ledger
+              {tr('No transactions found for this ledger')}
             </div>
           ) : (
             <table className="w-full text-xs">
               <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
                 <tr className="border-b border-gray-200 dark:border-gray-700">
                   <th className="px-4 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Date
+                    {tr('Date')}
                   </th>
                   <th className="px-3 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Voucher #
+                    {tr('Voucher #')}
                   </th>
                   <th className="px-3 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Type
+                    {tr('Type')}
                   </th>
                   <th className="px-3 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Narration
+                    {tr('Narration')}
                   </th>
                   <th className="px-3 py-2.5 text-right font-semibold text-blue-600 dark:text-blue-400">
-                    Debit
+                    {tr('Debit')}
                   </th>
                   <th className="px-3 py-2.5 text-right font-semibold text-red-600 dark:text-red-400">
-                    Credit
+                    {tr('Credit')}
                   </th>
                   <th className="px-3 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">
-                    Balance
+                    {tr('Balance')}
                   </th>
                 </tr>
               </thead>
@@ -574,7 +575,7 @@ function LedgerDrillDownPanel({
                     className="border-b border-gray-100 hover:bg-gray-50 dark:border-gray-700/40 dark:hover:bg-gray-800/50"
                   >
                     <td className="whitespace-nowrap px-4 py-2 text-gray-600 dark:text-gray-400">
-                      {new Date(txn.voucher_date).toLocaleDateString("en-IN", {
+                      {new Date(txn.voucher_date).toLocaleDateString(locale(), {
                         day: "2-digit",
                         month: "short",
                         year: "2-digit",
@@ -610,7 +611,7 @@ function LedgerDrillDownPanel({
                       }`}
                     >
                       {txn.balance !== 0
-                        ? `${fmt(Math.abs(txn.balance))} ${txn.balance >= 0 ? "Dr" : "Cr"}`
+                        ? `${fmt(Math.abs(txn.balance))} ${txn.balance >= 0 ? tr('Dr') : tr('Cr')}`
                         : "-"}
                     </td>
                   </tr>
@@ -623,7 +624,7 @@ function LedgerDrillDownPanel({
         {/* Closing balance bar */}
         <div className="flex items-center justify-between border-t-2 border-gray-200 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-800/60">
           <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            Closing Balance
+            {tr('Closing Balance')}
           </span>
           <span
             className={`font-mono text-sm font-bold ${
@@ -633,8 +634,8 @@ function LedgerDrillDownPanel({
             }`}
           >
             {closingBalance !== 0
-              ? `${fmt(Math.abs(closingBalance))} ${closingBalance >= 0 ? "Dr" : "Cr"}`
-              : "Nil"}
+              ? `${fmt(Math.abs(closingBalance))} ${closingBalance >= 0 ? tr('Dr') : tr('Cr')}`
+              : tr('Nil')}
           </span>
         </div>
       </div>
@@ -682,7 +683,7 @@ function FilterPanel({
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              Filters
+              {tr('Filters')}
             </h3>
             <button
               onClick={onClose}
@@ -695,15 +696,15 @@ function FilterPanel({
           <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Date Range
+                {tr('Date Range')}
               </label>
               <p className="mb-3 text-xs text-gray-400 dark:text-gray-500">
-                Leave empty to use the selected Financial Year.
+                {tr('Leave empty to use the selected Financial Year.')}
               </p>
               <div className="space-y-3">
                 <div>
                   <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">
-                    From
+                    {tr('From')}
                   </label>
                   <input
                     type="date"
@@ -714,7 +715,7 @@ function FilterPanel({
                 </div>
                 <div>
                   <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">
-                    To
+                    {tr('To')}
                   </label>
                   <input
                     type="date"
@@ -728,7 +729,7 @@ function FilterPanel({
 
             <div>
               <label className="mb-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Visibility
+                {tr('Visibility')}
               </label>
               <label className="flex cursor-pointer items-start gap-3">
                 <input
@@ -739,10 +740,10 @@ function FilterPanel({
                 />
                 <div>
                   <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                    Hide zero-balance accounts
+                    {tr('Hide zero-balance accounts')}
                   </p>
                   <p className="text-xs text-gray-400 dark:text-gray-500">
-                    Hide groups and ledgers with no activity
+                    {tr('Hide groups and ledgers with no activity')}
                   </p>
                 </div>
               </label>
@@ -754,13 +755,13 @@ function FilterPanel({
               onClick={onReset}
               className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
             >
-              Reset
+              {tr('Reset')}
             </button>
             <button
               onClick={onApply}
               className="flex-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
             >
-              Apply
+              {tr('Apply')}
             </button>
           </div>
         </div>
@@ -772,7 +773,7 @@ function FilterPanel({
 // ─── Main Component ────────────────────────────────────────────────────────────
 
 export default function BalanceSheet() {
-  usePageTitle("Balance Sheet");
+  usePageTitle(tr('Balance Sheet'));
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
@@ -869,12 +870,12 @@ export default function BalanceSheet() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Balance Sheet
+            {tr('Balance Sheet')}
           </h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
             {appliedDateFrom && appliedDateTo
-              ? `As at ${appliedDateTo}`
-              : "As at end of selected Financial Year · Click groups to expand · Click ledgers to drill down"}
+              ? tr('As at {appliedDateTo}', { appliedDateTo })
+              : tr('As at end of selected Financial Year · Click groups to expand · Click ledgers to drill down')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -882,13 +883,13 @@ export default function BalanceSheet() {
             onClick={expandAll}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Expand All
+            {tr('Expand All')}
           </button>
           <button
             onClick={collapseAll}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Collapse All
+            {tr('Collapse All')}
           </button>
           <button
             onClick={() => setFilterOpen(true)}
@@ -899,7 +900,7 @@ export default function BalanceSheet() {
             }`}
           >
             <Filter className="h-3.5 w-3.5" />
-            Filters
+            {tr('Filters')}
             {hasFilter && (
               <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary-600 text-[9px] font-bold text-white">
                 !
@@ -913,7 +914,7 @@ export default function BalanceSheet() {
       {(appliedDateFrom || appliedDateTo) && (
         <div className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs dark:border-indigo-800 dark:bg-indigo-900/20">
           <span className="font-medium text-indigo-700 dark:text-indigo-300">
-            Custom range:
+            {tr('Custom range:')}
           </span>
           <span className="text-indigo-600 dark:text-indigo-400">
             {appliedDateFrom || "..."} → {appliedDateTo || "..."}
@@ -935,8 +936,7 @@ export default function BalanceSheet() {
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
           <Scale className="mx-auto mb-3 h-10 w-10 text-gray-300 dark:text-gray-600" />
           <p className="text-gray-500 dark:text-gray-400">
-            No accounts found. Set up your chart of accounts and post some
-            transactions.
+            {tr('No accounts found. Set up your chart of accounts and post some transactions.')}
           </p>
         </div>
       ) : (
@@ -949,7 +949,7 @@ export default function BalanceSheet() {
                 <div className="flex flex-1 flex-wrap items-center gap-6">
                   <div>
                     <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Total Assets
+                      {tr('Total Assets')}
                     </p>
                     <p className="font-mono text-lg font-bold text-blue-700 dark:text-blue-300">
                       {fmt(totalAssetsGrand)}
@@ -958,7 +958,7 @@ export default function BalanceSheet() {
                   <div className="text-gray-300 dark:text-gray-600">=</div>
                   <div>
                     <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Liabilities + Equity
+                      {tr('Liabilities + Equity')}
                     </p>
                     <p className="font-mono text-lg font-bold text-purple-700 dark:text-purple-300">
                       {fmt(totalLiabGrand)}
@@ -967,7 +967,7 @@ export default function BalanceSheet() {
                   <div className="text-gray-300 dark:text-gray-600">+</div>
                   <div>
                     <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      {summary.is_profit ? "Net Profit" : "Net Loss"}
+                      {summary.is_profit ? tr('Net Profit') : tr('Net Loss')}
                     </p>
                     <p
                       className={`font-mono text-lg font-bold ${
@@ -987,7 +987,7 @@ export default function BalanceSheet() {
                       <div className="text-gray-300 dark:text-gray-600">·</div>
                       <div>
                         <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                          Closing Stock
+                          {tr('Closing Stock')}
                         </p>
                         <p className="font-mono text-lg font-bold text-amber-700 dark:text-amber-300">
                           {fmt(summary.closing_stock)}
@@ -1002,13 +1002,13 @@ export default function BalanceSheet() {
                   <div className="flex items-center gap-1.5 rounded-lg bg-amber-100 px-3 py-2 dark:bg-amber-900/30">
                     <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                     <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                      Out of balance: {fmt(Math.abs(summary.difference))}
+                      {tr('Out of balance:')} {fmt(Math.abs(summary.difference))}
                     </span>
                   </div>
                 ) : (
                   <div className="rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-900/20">
                     <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                      ✓ Balanced
+                      {tr('✓ Balanced')}
                     </span>
                   </div>
                 )}

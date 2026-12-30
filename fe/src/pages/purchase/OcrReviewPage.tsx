@@ -19,6 +19,7 @@ import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Plus } from 'lucide-r
 import toast from 'react-hot-toast';
 import type { OcrScanResponse, OcrExtractedItem } from '@/api/ocr';
 import type { Item, Party, Godown } from '@/types';
+import { tr } from '@/i18n';
 
 // ─── Fuzzy match helper ──────────────────────────────────────────────────────
 function fuzzyScore(a: string, b: string): number {
@@ -34,11 +35,11 @@ function fuzzyScore(a: string, b: string): number {
 
 // ─── Create Item Dialog ──────────────────────────────────────────────────────
 const createItemSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().min(1, tr('Name is required')),
   hsn_code: z.string().optional(),
-  unit: z.string().min(1, 'Unit is required'),
-  purchase_price: z.coerce.number().min(0, 'Must be ≥ 0'),
-  selling_price: z.coerce.number().min(0, 'Must be ≥ 0'),
+  unit: z.string().min(1, tr('Unit is required')),
+  purchase_price: z.coerce.number().min(0, tr('Must be ≥ 0')),
+  selling_price: z.coerce.number().min(0, tr('Must be ≥ 0')),
   igst: z.coerce.number().min(0).max(100),
 });
 type CreateItemForm = z.infer<typeof createItemSchema>;
@@ -97,12 +98,12 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
       }),
     onSuccess: (res) => {
       const newItem = res.data.data!;
-      toast.success(`Item "${newItem.name}" created`);
+      toast.success(tr('Item "{name}" created', { name: newItem.name }));
       onCreated(newItem);
       onClose();
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Failed to create item');
+      toast.error(err?.response?.data?.message || tr('Failed to create item'));
     },
   });
 
@@ -115,7 +116,7 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
     <Modal
       open={open}
       onClose={onClose}
-      title={`Create New Item — ${ocrItem.item_name}`}
+      title={tr('Create New Item — {item_name}', { item_name: ocrItem.item_name })}
       size="lg"
     >
       <form
@@ -123,25 +124,25 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
         className="space-y-4"
       >
         <div className="rounded-lg bg-blue-50 p-3 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-400">
-          This will create a permanent item master record. Pre-filled from OCR — review before saving.
+          {tr('This will create a permanent item master record. Pre-filled from OCR — review before saving.')}
         </div>
         <div className="grid grid-cols-2 gap-4">
           <Input
             id="item_name"
-            label="Item Name"
+            label={tr('Item Name')}
             error={form.formState.errors.name?.message}
             {...form.register('name')}
           />
           <Input
             id="hsn_code"
-            label="HSN Code"
+            label={tr('HSN Code')}
             {...form.register('hsn_code')}
           />
           <SlideSelect
             name="unit"
-            label="Unit"
-            placeholder="Select unit"
-            panelTitle="Select Unit"
+            label={tr('Unit')}
+            placeholder={tr('Select unit')}
+            panelTitle={tr('Select Unit')}
             options={unitOptions}
             value={form.watch('unit')}
             onChange={(val) => form.setValue('unit', val, { shouldValidate: true })}
@@ -149,7 +150,7 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
           />
           <Input
             id="purchase_price"
-            label="Purchase Price (₹)"
+            label={tr('Purchase Price (₹)')}
             type="number"
             step="0.01"
             error={form.formState.errors.purchase_price?.message}
@@ -157,7 +158,7 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
           />
           <Input
             id="selling_price"
-            label="Selling Price (₹)"
+            label={tr('Selling Price (₹)')}
             type="number"
             step="0.01"
             error={form.formState.errors.selling_price?.message}
@@ -165,7 +166,7 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
           />
           <Input
             id="igst"
-            label="GST Rate (%)"
+            label={tr('GST Rate (%)')}
             type="number"
             step="0.01"
             error={form.formState.errors.igst?.message}
@@ -174,10 +175,10 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
         </div>
         <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" loading={createMutation.isPending}>
-            Create Item
+            {tr('Create Item')}
           </Button>
         </div>
       </form>
@@ -187,7 +188,7 @@ function CreateItemDialog({ open, onClose, ocrItem, onCreated }: CreateItemDialo
 
 // ─── Main Review Page ────────────────────────────────────────────────────────
 export default function OcrReviewPage() {
-  usePageTitle('Review Scanned Invoice');
+  usePageTitle(tr('Review Scanned Invoice'));
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -198,7 +199,7 @@ export default function OcrReviewPage() {
   // Guard: redirect if no OCR result in state
   useEffect(() => {
     if (!ocrResult) {
-      toast.error('No OCR result found. Please scan an invoice first.');
+      toast.error(tr('No OCR result found. Please scan an invoice first.'));
       navigate('/purchase/invoices');
     }
   }, []);
@@ -306,13 +307,13 @@ export default function OcrReviewPage() {
   // ── Validation ───────────────────────────────────────────────────────────────
   function validate(): string[] {
     const errs: string[] = [];
-    if (!partyId) errs.push('Vendor is not matched — select a vendor from the list');
-    if (!invoiceDate) errs.push('Invoice date is missing');
-    if (!selectedFYId) errs.push('No financial year selected — select a financial year from the top bar');
-    if (godowns.length === 0) errs.push('No godown found — create a godown first');
+    if (!partyId) errs.push(tr('Vendor is not matched — select a vendor from the list'));
+    if (!invoiceDate) errs.push(tr('Invoice date is missing'));
+    if (!selectedFYId) errs.push(tr('No financial year selected — select a financial year from the top bar'));
+    if (godowns.length === 0) errs.push(tr('No godown found — create a godown first'));
     ocrItems.forEach((item, i) => {
       if (!mappedItemIds[i]) {
-        errs.push(`Line ${i + 1} (${item.item_name}): item not matched — select or create an item`);
+        errs.push(tr('Line {value} ({item_name}): item not matched — select or create an item', { value: i + 1, item_name: item.item_name }));
       }
     });
     return errs;
@@ -341,12 +342,12 @@ export default function OcrReviewPage() {
       return purchaseInvoicesApi.create(payload);
     },
     onSuccess: () => {
-      toast.success('Purchase invoice created successfully');
+      toast.success(tr('Purchase invoice created successfully'));
       queryClient.invalidateQueries({ queryKey: ['purchase-invoices'] });
       navigate('/purchase/invoices');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Failed to create invoice');
+      toast.error(err?.response?.data?.message || tr('Failed to create invoice'));
     },
   });
 
@@ -386,10 +387,10 @@ export default function OcrReviewPage() {
             className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to invoices
+            {tr('Back to invoices')}
           </button>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Review Scanned Invoice
+            {tr('Review Scanned Invoice')}
           </h1>
         </div>
         <Button
@@ -397,7 +398,7 @@ export default function OcrReviewPage() {
           loading={createMutation.isPending}
           disabled={ocrItems.length === 0}
         >
-          Create Invoice
+          {tr('Create Invoice')}
         </Button>
       </div>
 
@@ -409,8 +410,8 @@ export default function OcrReviewPage() {
             <div>
               <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
                 {ocrResult.status === 'partial'
-                  ? 'Some fields could not be extracted — review carefully before importing'
-                  : 'AI flagged some uncertain fields'}
+                  ? tr('Some fields could not be extracted — review carefully before importing')
+                  : tr('AI flagged some uncertain fields')}
               </p>
               {extracted.warnings?.length > 0 && (
                 <ul className="mt-2 space-y-1">
@@ -430,7 +431,7 @@ export default function OcrReviewPage() {
       {validationErrors.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-700 dark:bg-red-900/20">
           <p className="mb-2 text-sm font-medium text-red-800 dark:text-red-300">
-            Please fix the following before creating the invoice:
+            {tr('Please fix the following before creating the invoice:')}
           </p>
           <ul className="space-y-1">
             {validationErrors.map((e, i) => (
@@ -445,12 +446,12 @@ export default function OcrReviewPage() {
       {/* Vendor */}
       <Card>
         <CardHeader>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">Vendor</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">{tr('Vendor')}</h3>
         </CardHeader>
         <CardContent className="space-y-3">
           {extracted.vendor_name && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 dark:text-gray-400">OCR detected:</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{tr('OCR detected:')}</span>
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 {extracted.vendor_name}
               </span>
@@ -462,18 +463,18 @@ export default function OcrReviewPage() {
           <div className={partyId ? '' : 'ring-2 ring-amber-400 rounded-lg'}>
             <SlideSelect
               name="party_id"
-              label="Match to Vendor"
-              placeholder="Select vendor"
-              panelTitle="Select Vendor"
+              label={tr('Match to Vendor')}
+              placeholder={tr('Select vendor')}
+              panelTitle={tr('Select Vendor')}
               options={partyOptions}
               value={partyId}
               onChange={setPartyId}
-              error={!partyId && validationErrors.length > 0 ? 'Vendor is required' : undefined}
+              error={!partyId && validationErrors.length > 0 ? tr('Vendor is required') : undefined}
             />
           </div>
           {autoMatchedParty && partyId && (
             <p className="text-xs text-green-600 dark:text-green-400">
-              ✓ Auto-matched from OCR
+              {tr('✓ Auto-matched from OCR')}
             </p>
           )}
         </CardContent>
@@ -482,27 +483,27 @@ export default function OcrReviewPage() {
       {/* Invoice Details */}
       <Card>
         <CardHeader>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">Invoice Details</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">{tr('Invoice Details')}</h3>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <Input
               id="vendor_invoice_number"
-              label="Vendor Invoice Number"
+              label={tr('Vendor Invoice Number')}
               value={vendorInvoiceNumber}
               onChange={(e) => setVendorInvoiceNumber(e.target.value)}
             />
             <Input
               id="invoice_date"
-              label="Invoice Date"
+              label={tr('Invoice Date')}
               type="date"
               value={invoiceDate}
               onChange={(e) => setInvoiceDate(e.target.value)}
-              error={!invoiceDate && validationErrors.length > 0 ? 'Date is required' : undefined}
+              error={!invoiceDate && validationErrors.length > 0 ? tr('Date is required') : undefined}
             />
             <Input
               id="due_date"
-              label="Due Date (optional)"
+              label={tr('Due Date (optional)')}
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
@@ -516,7 +517,7 @@ export default function OcrReviewPage() {
                 className="h-4 w-4 rounded border-gray-300 text-blue-600"
               />
               <label htmlFor="is_inter_state" className="text-sm text-gray-700 dark:text-gray-300">
-                Inter-state supply (IGST)
+                {tr('Inter-state supply (IGST)')}
               </label>
             </div>
           </div>
@@ -526,12 +527,12 @@ export default function OcrReviewPage() {
       {/* Line Items */}
       <Card>
         <CardHeader>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">Line Items</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">{tr('Line Items')}</h3>
         </CardHeader>
         <CardContent>
           {ocrItems.length === 0 ? (
             <p className="text-sm text-amber-600 dark:text-amber-400">
-              No line items were extracted from the invoice. Go back and re-scan with a clearer image.
+              {tr('No line items were extracted from the invoice. Go back and re-scan with a clearer image.')}
             </p>
           ) : (
             <div className="space-y-4">
@@ -548,12 +549,12 @@ export default function OcrReviewPage() {
                   >
                     {/* OCR item name */}
                     <div className="mb-3 flex items-center gap-2">
-                      <span className="text-xs text-gray-500 dark:text-gray-400">OCR:</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{tr('OCR:')}</span>
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                         {ocrItem.item_name}
                       </span>
                       {ocrItem.hsn_code && (
-                        <span className="text-xs text-gray-400">HSN: {ocrItem.hsn_code}</span>
+                        <span className="text-xs text-gray-400">{tr('HSN:')} {ocrItem.hsn_code}</span>
                       )}
                     </div>
 
@@ -561,9 +562,9 @@ export default function OcrReviewPage() {
                     <div className="mb-3">
                       <SlideSelect
                         name={`item_${i}`}
-                        label="Match to Item"
-                        placeholder="Select item from system"
-                        panelTitle="Select Item"
+                        label={tr('Match to Item')}
+                        placeholder={tr('Select item from system')}
+                        panelTitle={tr('Select Item')}
                         options={itemOptions}
                         value={mappedItemIds[i] ?? ''}
                         onChange={(val) =>
@@ -577,7 +578,7 @@ export default function OcrReviewPage() {
                           className="mt-1 flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
                         >
                           <Plus className="h-3 w-3" />
-                          Create new item "{ocrItem.item_name}"
+                          {tr('Create new item "')}{ocrItem.item_name}"
                         </button>
                       )}
                     </div>
@@ -586,7 +587,7 @@ export default function OcrReviewPage() {
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <Input
                         id={`qty_${i}`}
-                        label="Qty"
+                        label={tr('Qty')}
                         type="number"
                         step="0.001"
                         value={lineQuantities[i] ?? ''}
@@ -596,7 +597,7 @@ export default function OcrReviewPage() {
                       />
                       <Input
                         id={`rate_${i}`}
-                        label="Rate (₹)"
+                        label={tr('Rate (₹)')}
                         type="number"
                         step="0.01"
                         value={lineRates[i] ?? ''}
@@ -606,7 +607,7 @@ export default function OcrReviewPage() {
                       />
                       <Input
                         id={`discount_${i}`}
-                        label="Discount %"
+                        label={tr('Discount %')}
                         type="number"
                         step="0.01"
                         value={lineDiscounts[i] ?? ''}
@@ -616,7 +617,7 @@ export default function OcrReviewPage() {
                       />
                       <Input
                         id={`gst_${i}`}
-                        label="GST %"
+                        label={tr('GST %')}
                         type="number"
                         step="0.01"
                         value={lineGstRates[i] ?? ''}
@@ -636,14 +637,14 @@ export default function OcrReviewPage() {
       {/* Notes */}
       <Card>
         <CardHeader>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">Notes</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">{tr('Notes')}</h3>
         </CardHeader>
         <CardContent>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
-            placeholder="Additional notes…"
+            placeholder={tr('Additional notes…')}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500"
           />
         </CardContent>
@@ -656,7 +657,7 @@ export default function OcrReviewPage() {
         className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
       >
         {showRaw ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        View Raw OCR Response
+        {tr('View Raw OCR Response')}
       </button>
       {showRaw && (
         <pre className="overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-4 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
@@ -671,7 +672,7 @@ export default function OcrReviewPage() {
           loading={createMutation.isPending}
           disabled={ocrItems.length === 0}
         >
-          Create Invoice
+          {tr('Create Invoice')}
         </Button>
       </div>
 

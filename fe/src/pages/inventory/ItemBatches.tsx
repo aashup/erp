@@ -18,9 +18,10 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Modal } from '@/components/ui/Modal';
 import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 const batchSchema = z.object({
-  batch_number: z.string().min(1, 'Batch number is required'),
+  batch_number: z.string().min(1, tr('Batch number is required')),
   manufacturing_date: z.string().optional(),
   expiry_date: z.string().optional(),
   purchase_price: z.union([z.coerce.number().min(0), z.nan()])
@@ -36,7 +37,7 @@ const batchSchema = z.object({
     }
     return true;
   },
-  { message: 'Expiry date must be on or after manufacturing date', path: ['expiry_date'] }
+  { message: tr('Expiry date must be on or after manufacturing date'), path: ['expiry_date'] }
 );
 
 type BatchForm = z.infer<typeof batchSchema>;
@@ -45,18 +46,18 @@ function getExpiryStatus(expiryDate: string | null): {
   label: string;
   variant: 'danger' | 'warning' | 'success' | 'default';
 } {
-  if (!expiryDate) return { label: 'No Expiry', variant: 'default' };
+  if (!expiryDate) return { label: tr('No Expiry'), variant: 'default' };
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const expiry = new Date(expiryDate);
   const diffDays = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return { label: 'Expired', variant: 'danger' };
-  if (diffDays <= 30) return { label: 'Expiring Soon', variant: 'warning' };
-  return { label: 'OK', variant: 'success' };
+  if (diffDays < 0) return { label: tr('Expired'), variant: 'danger' };
+  if (diffDays <= 30) return { label: tr('Expiring Soon'), variant: 'warning' };
+  return { label: tr('OK'), variant: 'success' };
 }
 
 export default function ItemBatches() {
-  usePageTitle('Batches');
+  usePageTitle(tr('Batches'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { itemId } = useParams<{ itemId: string }>();
@@ -96,9 +97,9 @@ export default function ItemBatches() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['batches', itemId] });
       closeModal();
-      toast.success('Batch added');
+      toast.success(tr('Batch added'));
     },
-    onError: () => toast.error('Failed to add batch'),
+    onError: () => toast.error(tr('Failed to add batch')),
   });
 
   const updateMutation = useMutation({
@@ -107,19 +108,19 @@ export default function ItemBatches() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['batches', itemId] });
       closeModal();
-      toast.success('Batch updated');
+      toast.success(tr('Batch updated'));
     },
-    onError: () => toast.error('Failed to update batch'),
+    onError: () => toast.error(tr('Failed to update batch')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => batchesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['batches', itemId] });
-      toast.success('Batch deleted');
+      toast.success(tr('Batch deleted'));
     },
     onError: (err: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-      const msg = err?.response?.data?.message ?? 'Failed to delete batch';
+      const msg = err?.response?.data?.message ?? tr('Failed to delete batch');
       toast.error(msg);
     },
   });
@@ -171,18 +172,18 @@ export default function ItemBatches() {
   const columns: ColumnDef<Batch, unknown>[] = [
     {
       id: 'batch_number',
-      header: 'Batch No',
+      header: tr('Batch No'),
       accessorKey: 'batch_number',
     },
     {
       id: 'manufacturing_date',
-      header: 'Mfg Date',
+      header: tr('Mfg Date'),
       cell: ({ row }) =>
         row.original.manufacturing_date ? formatDate(row.original.manufacturing_date) : '—',
     },
     {
       id: 'expiry_date',
-      header: 'Expiry Date',
+      header: tr('Expiry Date'),
       cell: ({ row }) => {
         const { label, variant } = getExpiryStatus(row.original.expiry_date);
         return (
@@ -195,19 +196,19 @@ export default function ItemBatches() {
     },
     {
       id: 'purchase_price',
-      header: 'Purchase Price',
+      header: tr('Purchase Price'),
       cell: ({ row }) =>
         row.original.purchase_price != null ? formatCurrency(row.original.purchase_price) : '—',
     },
     {
       id: 'selling_price',
-      header: 'Selling Price',
+      header: tr('Selling Price'),
       cell: ({ row }) =>
         row.original.selling_price != null ? formatCurrency(row.original.selling_price) : '—',
     },
     {
       id: 'current_stock',
-      header: 'Stock',
+      header: tr('Stock'),
       cell: ({ row }) => {
         const stock = row.original.current_stock ?? 0;
         return (
@@ -226,7 +227,7 @@ export default function ItemBatches() {
             <button
               onClick={() => openEdit(row.original)}
               className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-              title="Edit batch"
+              title={tr('Edit batch')}
             >
               <Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" />
             </button>
@@ -234,12 +235,12 @@ export default function ItemBatches() {
           {canDelete && (
             <button
               onClick={() => {
-                if (confirm('Delete this batch? This will only work if the batch has zero stock.')) {
+                if (confirm(tr('Delete this batch? This will only work if the batch has zero stock.'))) {
                   deleteMutation.mutate(row.original.id);
                 }
               }}
               className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-              title="Delete batch"
+              title={tr('Delete batch')}
             >
               <Trash2 className="h-4 w-4 text-red-500" />
             </button>
@@ -257,24 +258,24 @@ export default function ItemBatches() {
           <button
             onClick={() => navigate('/inventory/items')}
             className="rounded-lg p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800"
-            title="Back to Items"
+            title={tr('Back to Items')}
           >
             <ArrowLeft className="h-5 w-5 text-gray-500 dark:text-gray-400" />
           </button>
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              Batches{itemData ? ` — ${itemData.name}` : ''}
+              {tr('Batches')}{itemData ? ` — ${itemData.name}` : ''}
             </h1>
             {itemData && (
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                {itemData.unit} · HSN: {itemData.hsn_code || '—'}
+                {itemData.unit} {tr('· HSN:')} {itemData.hsn_code || '—'}
               </p>
             )}
           </div>
         </div>
         {canCreate && (
           <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" /> Add Batch
+            <Plus className="mr-2 h-4 w-4" /> {tr('Add Batch')}
           </Button>
         )}
       </div>
@@ -285,13 +286,13 @@ export default function ItemBatches() {
           {expiredCount > 0 && (
             <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
               <AlertTriangle className="h-4 w-4" />
-              <span><strong>{expiredCount}</strong> batch{expiredCount > 1 ? 'es' : ''} expired</span>
+              <span><strong>{expiredCount}</strong> {expiredCount > 1 ? tr('batches') : tr('batch')} {tr('expired')}</span>
             </div>
           )}
           {expiringSoonCount > 0 && (
             <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
               <AlertTriangle className="h-4 w-4" />
-              <span><strong>{expiringSoonCount}</strong> batch{expiringSoonCount > 1 ? 'es' : ''} expiring within 30 days</span>
+              <span><strong>{expiringSoonCount}</strong> {expiringSoonCount > 1 ? tr('batches') : tr('batch')} {tr('expiring within 30 days')}</span>
             </div>
           )}
         </div>
@@ -302,7 +303,7 @@ export default function ItemBatches() {
         <DataTable columns={columns} data={batches ?? []} loading={isLoading} />
         {!isLoading && (batches ?? []).length === 0 && (
           <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            No batches yet. Click <strong>Add Batch</strong> to create the first batch.
+            {tr('No batches yet. Click')} <strong>{tr('Add Batch')}</strong> {tr('to create the first batch.')}
           </p>
         )}
       </Card>
@@ -311,59 +312,59 @@ export default function ItemBatches() {
       <Modal
         open={showModal}
         onClose={closeModal}
-        title={editBatch ? 'Edit Batch' : 'Add Batch'}
+        title={editBatch ? tr('Edit Batch') : tr('Add Batch')}
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             id="batch_number"
-            label="Batch Number"
-            placeholder="e.g. BT-2024-001"
+            label={tr('Batch Number')}
+            placeholder={tr('e.g. BT-2024-001')}
             error={errors.batch_number?.message}
             {...register('batch_number')}
           />
           <div className="grid grid-cols-2 gap-4">
             <Input
               id="manufacturing_date"
-              label="Manufacturing Date"
+              label={tr('Manufacturing Date')}
               type="date"
               error={errors.manufacturing_date?.message}
               {...register('manufacturing_date')}
             />
             <Input
               id="expiry_date"
-              label="Expiry Date"
+              label={tr('Expiry Date')}
               type="date"
               error={errors.expiry_date?.message}
               {...register('expiry_date')}
             />
             <Input
               id="purchase_price"
-              label="Purchase Price"
+              label={tr('Purchase Price')}
               type="number"
               step="0.01"
-              placeholder="Optional"
+              placeholder={tr('Optional')}
               error={errors.purchase_price?.message}
               {...register('purchase_price', { valueAsNumber: true })}
             />
             <Input
               id="selling_price"
-              label="Selling Price"
+              label={tr('Selling Price')}
               type="number"
               step="0.01"
-              placeholder="Optional"
+              placeholder={tr('Optional')}
               error={errors.selling_price?.message}
               {...register('selling_price', { valueAsNumber: true })}
             />
           </div>
           <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
             <Button type="button" variant="secondary" onClick={closeModal}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               type="submit"
               loading={createMutation.isPending || updateMutation.isPending}
             >
-              {editBatch ? 'Update' : 'Add Batch'}
+              {editBatch ? tr('Update') : tr('Add Batch')}
             </Button>
           </div>
         </form>

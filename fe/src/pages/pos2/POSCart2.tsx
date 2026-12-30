@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Trash2, ChevronUp, ChevronDown, AlertTriangle } from "lucide-react";
 import { formatCurrency, calcGST, calcRoundOff } from "@/lib/utils";
 import type { CartLine } from "./POSPage2";
+import { tr } from "@/i18n";
 
 interface Props {
   lines: CartLine[];
@@ -58,8 +59,8 @@ export default function POSCart2({
         {lines.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-gray-400 select-none">
             <p className="text-4xl mb-2">🛒</p>
-            <p className="text-sm">Cart is empty</p>
-            <p className="text-xs mt-1">Search or tap a product to add</p>
+            <p className="text-sm">{tr('Cart is empty')}</p>
+            <p className="text-xs mt-1">{tr('Search or tap a product to add')}</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -84,11 +85,9 @@ export default function POSCart2({
                           <div className="flex items-center gap-1 mt-0.5">
                             <AlertTriangle className="h-3 w-3 text-amber-500" />
                             <span className="text-xs text-amber-500">
-                              Only{" "}
-                              {Math.floor(
+                              {tr('Only {count} in stock', { count: `${Math.floor(
                                 line.currentStock / line.conversionFactor,
-                              )}{" "}
-                              {line.unit} in stock
+                              )} ${line.unit}` })}
                             </span>
                           </div>
                         )}
@@ -164,8 +163,8 @@ export default function POSCart2({
                           className="text-xs text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-700 rounded-lg px-2 py-1 hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
                         >
                           {line.discountPct > 0
-                            ? `${line.discountPct}% off`
-                            : "+ Disc"}
+                            ? tr('{discountPct}% off', { discountPct: line.discountPct })
+                            : tr('+ Disc')}
                         </button>
                       )}
                     </div>
@@ -173,7 +172,7 @@ export default function POSCart2({
                     {/* GST info */}
                     {line.gstRate > 0 && (
                       <span className="ml-auto text-xs text-gray-400">
-                        GST {line.gstRate}%
+                        {tr('GST')} {line.gstRate}%
                       </span>
                     )}
                   </div>
@@ -188,38 +187,38 @@ export default function POSCart2({
       {lines.length > 0 && (
         <div className="border-t border-gray-200 dark:border-gray-700 px-3 py-2 space-y-1 bg-gray-50 dark:bg-gray-800/50">
           <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-            <span>Subtotal</span>
+            <span>{tr('Subtotal')}</span>
             <span>{formatCurrency(totals.subtotal)}</span>
           </div>
           {totals.discountAmt > 0 && (
             <div className="flex justify-between text-xs text-green-600 dark:text-green-400">
-              <span>Discount</span>
+              <span>{tr('Discount')}</span>
               <span>-{formatCurrency(totals.discountAmt)}</span>
             </div>
           )}
           {!isInterState ? (
             <>
               <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                <span>CGST</span>
+                <span>{tr('CGST')}</span>
                 <span>{formatCurrency(totals.cgst)}</span>
               </div>
               <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                <span>SGST</span>
+                <span>{tr('SGST')}</span>
                 <span>{formatCurrency(totals.sgst)}</span>
               </div>
             </>
           ) : (
             <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-              <span>IGST</span>
+              <span>{tr('IGST')}</span>
               <span>{formatCurrency(totals.igst)}</span>
             </div>
           )}
           <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-            <span>Total</span>
+            <span>{tr('Total')}</span>
             <span>{formatCurrency(totals.total)}</span>
           </div>
           <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-            <span>Round Off</span>
+            <span>{tr('Round Off')}</span>
             <span
               className={
                 roundOff >= 0
@@ -232,7 +231,7 @@ export default function POSCart2({
             </span>
           </div>
           <div className="flex justify-between text-base font-bold text-gray-900 dark:text-gray-100 pt-1 border-t border-gray-200 dark:border-gray-700">
-            <span>Net Payable</span>
+            <span>{tr('Net Payable')}</span>
             <span>{formatCurrency(netPayable)}</span>
           </div>
         </div>

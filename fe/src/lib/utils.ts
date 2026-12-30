@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { locale } from '@/i18n';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -33,7 +34,7 @@ export function apiDateToLocalDate(iso: string): string {
 }
 
 export function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('en-IN', {
+  return new Date(date).toLocaleDateString(locale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -42,7 +43,7 @@ export function formatDate(date: string): string {
 
 export function formatTime(isoString: string | null | undefined): string {
   if (!isoString) return '';
-  return new Date(isoString).toLocaleTimeString('en-IN', {
+  return new Date(isoString).toLocaleTimeString(locale(), {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

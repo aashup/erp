@@ -1,5 +1,19 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import toast from 'react-hot-toast';
+import { currentLanguage, tr } from '@/i18n';
+import { isOnline, isUnreachable, reportReached } from './connection';
+import { desktop } from './desktop';
+import { keepAnswer, savedAnswer } from './offlineAnswers';
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** Don't show an error message; the caller handles the failure. */
+    silent?: boolean;
+  }
+}
+
+const answered = (config: InternalAxiosRequestConfig, data: unknown): AxiosResponse =>
+  ({ data, status: 200, statusText: 'Saved copy', headers: {}, config });
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL
@@ -11,11 +25,14 @@ const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
+api.interceptors.request.use(async (config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // The API answers in this language
+  if (currentLanguage() !== 'en') config.headers['X-Language'] = currentLanguage();
 
   // When sending FormData (file upload), remove the hardcoded Content-Type so
   // axios can set it automatically with the correct multipart/form-data boundary.
@@ -41,6 +58,18 @@ api.interceptors.request.use((config) => {
     }
   }
 
+  if (config.method === 'get') {
+    // A server that stops answering must not keep a page waiting that we have a copy of
+    if (desktop && !config.timeout && (!config.responseType || config.responseType === 'json')) config.timeout = 30_000;
+
+    if (!isOnline()) {
+      const saved = await savedAnswer(config);
+      if (saved !== undefined) config.adapter = async () => answered(config, saved);
+      // In a browser the service worker may still have it
+      else if (desktop) config.adapter = async () => { throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config); };
+    }
+  }
+
   return config;
 });
 
@@ -50,8 +79,23 @@ interface ApiValidationError {
 }
 
 api.interceptors.response.use(
-  (response) => response,
-  (error: AxiosError<ApiValidationError>) => {
+  (response) => {
+    if (response.statusText !== 'Saved copy') {
+      reportReached(true);
+      void keepAnswer(response.config, response.data);
+    }
+    return response;
+  },
+  async (error: AxiosError<ApiValidationError>) => {
+    const { config } = error;
+    if (isUnreachable(error)) {
+      reportReached(false);
+      const saved = config && (await savedAnswer(config));
+      if (saved !== undefined) return answered(config!, saved);
+    } else if (error.response) {
+      reportReached(true);
+    }
+
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
@@ -60,6 +104,9 @@ api.interceptors.response.use(
       window.location.href = '/login';
       return Promise.reject(error);
     }
+
+    // Pages show for themselves that they could not load while offline
+    if (config?.silent || axios.isCancel(error) || (config?.method === 'get' && isUnreachable(error))) return Promise.reject(error);
 
     const data = error.response?.data;
 
@@ -70,15 +117,22 @@ api.interceptors.response.use(
     } else if (data?.message) {
       // Other server errors with a message (403, 404, 409, 500, etc.)
       toast.error(data.message, { duration: 4000 });
-    } else if (error.message === 'Network Error') {
+    } else if (isUnreachable(error)) {
       // Offline / unreachable
-      toast.error('Network error — you may be offline.', { duration: 4000 });
+      toast.error(tr('Cannot reach the server. You may be offline.'), { id: 'offline', duration: 4000 });
     } else {
-      toast.error('Something went wrong. Please try again.', { duration: 4000 });
+      toast.error(tr('Something went wrong. Please try again.'), { duration: 4000 });
     }
 
     return Promise.reject(error);
   }
 );
+
+/** The server's reason for refusing a request, for the user. */
+export function errorMessage(error: unknown): string {
+  const data = axios.isAxiosError<ApiValidationError>(error) ? error.response?.data : undefined;
+  if (data?.errors) return Object.values(data.errors).flat().join('\n');
+  return data?.message ?? tr('Something went wrong. Please try again.');
+}
 
 export default api;

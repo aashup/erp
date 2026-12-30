@@ -9,9 +9,8 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useOfflineListQuery } from '@/hooks/useOfflineQuery';
-import { useAuthStore } from '@/store/authStore';
 import { db } from '@/lib/db';
-import { buildSyncRecord } from '@/lib/sync';
+import { saveMaster } from '@/lib/sync';
 import { partiesApi } from '@/api/parties';
 import type { Party } from '@/types';
 import { formatCurrency } from '@/lib/utils';
@@ -27,10 +26,11 @@ import { Pagination } from '@/components/ui/Pagination';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown, WifiOff } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 const schema = z.object({
   type: z.enum(['customer', 'vendor', 'both']),
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().min(1, tr('Name is required')),
   gstin: z.string().optional(),
   pan: z.string().optional(),
   phone: z.string().optional(),
@@ -50,12 +50,11 @@ const schema = z.object({
 type PartyForm = z.infer<typeof schema>;
 
 export default function Parties() {
-  usePageTitle('Parties');
+  usePageTitle(tr('Parties'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const isOnline = useOnlineStatus();
-  const { user } = useAuthStore();
   const canCreate = hasPermission('party.create');
   const canEdit = hasPermission('party.edit');
   const canDelete = hasPermission('party.delete');
@@ -70,6 +69,7 @@ export default function Parties() {
 
   const { data, isLoading } = useOfflineListQuery({
     table: db.parties,
+    page,
     queryKey: ['parties', page, search, typeFilter, sortBy, sortOrder],
     apiFn: () => partiesApi.list({ page: String(page), search, sort_by: sortBy, sort_order: sortOrder, ...(typeFilter ? { type: typeFilter } : {}) }),
     offlineFilter: (items) => {
@@ -86,49 +86,31 @@ export default function Parties() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (formData: PartyForm) => {
-      const record = buildSyncRecord<Party>(formData as Partial<Party>, user!.company_id);
-      await db.parties.put(record);
-      if (isOnline) {
-        const res = await partiesApi.create(formData);
-        await db.parties.put({ ...res.data.data, sync_status: 'synced' });
-        return res.data.data;
-      }
-      return record;
-    },
-    onSuccess: () => {
+    mutationFn: (formData: PartyForm) => saveMaster<Party>('parties', formData as Partial<Party>, () => partiesApi.create(formData)),
+    onSuccess: ({ queued }) => {
       queryClient.invalidateQueries({ queryKey: ['parties'] });
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setShowModal(false);
-      toast.success(isOnline ? 'Party created' : 'Party saved offline — will sync when connected');
+      toast.success(!queued ? tr('Party created') : tr('Party saved offline — will sync when connected'));
     },
-    onError: (err: unknown) => toast.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to create'),
+    onError: (err: unknown) => toast.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || tr('Failed to create')),
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<PartyForm> }) => {
-      const existing = await db.parties.get(id);
-      const record = buildSyncRecord<Party>({ ...existing, ...data } as Partial<Party>, user!.company_id, id, existing?.created_at);
-      await db.parties.put(record);
-      if (isOnline) {
-        const res = await partiesApi.update(id, data);
-        await db.parties.put({ ...res.data.data, sync_status: 'synced' });
-        return res.data.data;
-      }
-      return record;
-    },
-    onSuccess: () => {
+    mutationFn: ({ id, data }: { id: string; data: Partial<PartyForm> }) =>
+      saveMaster<Party>('parties', data as Partial<Party>, () => partiesApi.update(id, data), id),
+    onSuccess: ({ queued }) => {
       queryClient.invalidateQueries({ queryKey: ['parties'] });
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
       setShowModal(false);
-      toast.success(isOnline ? 'Party updated' : 'Changes saved offline — will sync when connected');
+      toast.success(!queued ? tr('Party updated') : tr('Changes saved offline — will sync when connected'));
     },
-    onError: (err: unknown) => toast.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update'),
+    onError: (err: unknown) => toast.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || tr('Failed to update')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { toast.error('Deletion requires internet connection'); throw new Error('Offline'); }
+      if (!isOnline) { toast.error(tr('Deletion requires internet connection')); throw new Error('Offline'); }
       await partiesApi.delete(id);
       await db.parties.delete(id);
     },
@@ -174,9 +156,9 @@ export default function Parties() {
         <button
           onClick={() => handleSort('name')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by name"
+          title={tr('Click to sort by name')}
         >
-          Name
+          {tr('Name')}
           {renderSortIcon('name')}
         </button>
       ),
@@ -201,9 +183,9 @@ export default function Parties() {
         <button
           onClick={() => handleSort('type')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by type"
+          title={tr('Click to sort by type')}
         >
-          Type
+          {tr('Type')}
           {renderSortIcon('type')}
         </button>
       ),
@@ -215,9 +197,9 @@ export default function Parties() {
         <button
           onClick={() => handleSort('gstin')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by GSTIN"
+          title={tr('Click to sort by GSTIN')}
         >
-          GSTIN
+          {tr('GSTIN')}
           {renderSortIcon('gstin')}
         </button>
       ),
@@ -229,9 +211,9 @@ export default function Parties() {
         <button
           onClick={() => handleSort('city')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by city"
+          title={tr('Click to sort by city')}
         >
-          City
+          {tr('City')}
           {renderSortIcon('city')}
         </button>
       ),
@@ -243,9 +225,9 @@ export default function Parties() {
         <button
           onClick={() => handleSort('phone')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by phone"
+          title={tr('Click to sort by phone')}
         >
-          Phone
+          {tr('Phone')}
           {renderSortIcon('phone')}
         </button>
       ),
@@ -257,9 +239,9 @@ export default function Parties() {
         <button
           onClick={() => handleSort('credit_limit')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by credit limit"
+          title={tr('Click to sort by credit limit')}
         >
-          Credit Limit
+          {tr('Credit Limit')}
           {renderSortIcon('credit_limit')}
         </button>
       ),
@@ -272,8 +254,8 @@ export default function Parties() {
       id: 'actions', header: '',
       cell: ({ row }: { row: { original: Party } }) => (
         <div className="flex items-center gap-1">
-          {canEdit && <button onClick={() => openEdit(row.original)} disabled={!isOnline} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" /></button>}
-          {canDelete && <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(row.original.id); }} disabled={!isOnline} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Trash2 className="h-4 w-4 text-red-500" /></button>}
+          {canEdit && <button onClick={() => openEdit(row.original)} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" /></button>}
+          {canDelete && <button onClick={() => { if (confirm(tr('Delete?'))) deleteMutation.mutate(row.original.id); }} disabled={!isOnline} className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"><Trash2 className="h-4 w-4 text-red-500" /></button>}
         </div>
       ),
     } as ColumnDef<Party, unknown>] : []),
@@ -282,23 +264,23 @@ export default function Parties() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Parties</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Parties')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
-          {canCreate && <Button onClick={openCreate} disabled={!isOnline}><Plus className="mr-2 h-4 w-4" /> Add Party</Button>}
+          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> {tr('Add Party')}</Button>}
         </div>
       </div>
 
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached parties. Edits will sync when back online.
+          {tr('You are offline — showing cached parties. Edits will sync when back online.')}
         </div>
       )}
 
@@ -306,47 +288,47 @@ export default function Parties() {
         <DataTable columns={columns} data={data?.data ?? []} loading={isLoading} />
         {data && <Pagination currentPage={data.current_page} lastPage={data.last_page} total={data.total} onPageChange={setPage} />}
       </Card>
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editParty ? 'Edit Party' : 'New Party'} size="lg">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editParty ? tr('Edit Party') : tr('New Party')} size="lg">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <SlideSelect name="type" label="Type" placeholder="Select type" panelTitle="Select Type" options={[{ value: 'customer', label: 'Customer' }, { value: 'vendor', label: 'Vendor' }, { value: 'both', label: 'Both' }]} value={watch('type')} onChange={(val) => setValue('type', val as 'customer' | 'vendor' | 'both', { shouldValidate: true })} error={errors.type?.message} />
-            <Input id="name" label="Name" error={errors.name?.message} {...register('name')} />
-            <Input id="gstin" label="GSTIN" {...register('gstin')} />
-            <Input id="pan" label="PAN" {...register('pan')} />
-            <Input id="phone" label="Phone" {...register('phone')} />
-            <Input id="email" label="Email" {...register('email')} />
-            <Input id="address" label="Address" {...register('address')} />
-            <Input id="city" label="City" {...register('city')} />
+            <SlideSelect name="type" label={tr('Type')} placeholder={tr('Select type')} panelTitle={tr('Select Type')} options={[{ value: 'customer', label: tr('Customer') }, { value: 'vendor', label: tr('Vendor') }, { value: 'both', label: tr('Both') }]} value={watch('type')} onChange={(val) => setValue('type', val as 'customer' | 'vendor' | 'both', { shouldValidate: true })} error={errors.type?.message} />
+            <Input id="name" label={tr('Name')} error={errors.name?.message} {...register('name')} />
+            <Input id="gstin" label={tr('GSTIN')} {...register('gstin')} />
+            <Input id="pan" label={tr('PAN')} {...register('pan')} />
+            <Input id="phone" label={tr('Phone')} {...register('phone')} />
+            <Input id="email" label={tr('Email')} {...register('email')} />
+            <Input id="address" label={tr('Address')} {...register('address')} />
+            <Input id="city" label={tr('City')} {...register('city')} />
             <SlideSelect
               name="state_code"
-              label="State"
-              placeholder="Select state"
-              panelTitle="Select State"
+              label={tr('State')}
+              placeholder={tr('Select state')}
+              panelTitle={tr('Select State')}
               options={INDIAN_STATES}
               value={watch('state_code')}
               onChange={(val) =>
                 setValue('state_code', val, { shouldValidate: true })
               }
             />
-            <Input id="pincode" label="Pincode" {...register('pincode')} />
-            <Input id="contact_person" label="Contact Person" {...register('contact_person')} />
-            <Input id="credit_limit" label="Credit Limit" type="number" step="0.01" {...register('credit_limit')} />
+            <Input id="pincode" label={tr('Pincode')} {...register('pincode')} />
+            <Input id="contact_person" label={tr('Contact Person')} {...register('contact_person')} />
+            <Input id="credit_limit" label={tr('Credit Limit')} type="number" step="0.01" {...register('credit_limit')} />
             {!editParty && (
               <>
-                <Input id="opening_balance" label="Opening Balance" type="number" step="0.01" {...register('opening_balance')} />
-                <SlideSelect name="balance_type" label="Balance Type" placeholder="Select..." panelTitle="Balance Type" options={[{ value: '', label: 'Select...' }, { value: 'dr', label: 'Debit (Dr)' }, { value: 'cr', label: 'Credit (Cr)' }]} value={watch('balance_type') ?? ''} onChange={(val) => setValue('balance_type', (val === '' ? undefined : val) as 'dr' | 'cr' | undefined)} />
+                <Input id="opening_balance" label={tr('Opening Balance')} type="number" step="0.01" {...register('opening_balance')} />
+                <SlideSelect name="balance_type" label={tr('Balance Type')} placeholder={tr('Select...')} panelTitle={tr('Balance Type')} options={[{ value: '', label: tr('Select...') }, { value: 'dr', label: tr('Debit (Dr)') }, { value: 'cr', label: tr('Credit (Cr)') }]} value={watch('balance_type') ?? ''} onChange={(val) => setValue('balance_type', (val === '' ? undefined : val) as 'dr' | 'cr' | undefined)} />
               </>
             )}
             {editParty && (
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" {...register('is_active')} />
-                Active
+                {tr('Active')}
               </label>
             )}
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>{editParty ? 'Update' : 'Create'}</Button>
+            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>{tr('Cancel')}</Button>
+            <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>{editParty ? tr('Update') : tr('Create')}</Button>
           </div>
         </form>
       </Modal>
@@ -360,17 +342,17 @@ export default function Parties() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Search
+              {tr('Search')}
             </label>
             {search && (
               <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search party..."
+            placeholder={tr('Search party...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -381,11 +363,11 @@ export default function Parties() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Filter by Type
+              {tr('Filter by Type')}
             </label>
             {typeFilter && (
               <button onClick={() => { setTypeFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
@@ -394,10 +376,10 @@ export default function Parties() {
             onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All types</option>
-            <option value="customer">Customers</option>
-            <option value="vendor">Vendors</option>
-            <option value="both">Both</option>
+            <option value="">{tr('All types')}</option>
+            <option value="customer">{tr('Customers')}</option>
+            <option value="vendor">{tr('Vendors')}</option>
+            <option value="both">{tr('Both')}</option>
           </select>
         </div>
 
@@ -410,7 +392,7 @@ export default function Parties() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

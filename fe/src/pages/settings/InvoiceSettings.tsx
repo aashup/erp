@@ -4,9 +4,10 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { invoiceTemplatesApi, companySettingsApi } from "@/api/settings";
 import toast from "react-hot-toast";
+import { tr } from "@/i18n";
 
 export default function InvoiceSettings() {
-  usePageTitle("Invoice Settings");
+  usePageTitle(tr('Invoice Settings'));
   const queryClient = useQueryClient();
 
   // Invoice template queries
@@ -27,7 +28,7 @@ export default function InvoiceSettings() {
       companySettingsApi.update({ default_invoice_template: slug }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["company-settings"] });
-      toast.success("Default invoice template updated");
+      toast.success(tr('Default invoice template updated'));
     },
   });
 
@@ -40,23 +41,23 @@ export default function InvoiceSettings() {
       companySettingsApi.update({ thermal_printer_paper_size: size }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["company-settings"] });
-      toast.success("Thermal printer settings updated");
+      toast.success(tr('Thermal printer settings updated'));
     },
   });
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        Invoice Settings
+        {tr('Invoice Settings')}
       </h1>
 
       <Card>
         <CardHeader>
-          <h3 className="text-lg font-semibold">Default Invoice Template</h3>
+          <h3 className="text-lg font-semibold">{tr('Default Invoice Template')}</h3>
         </CardHeader>
         <CardContent>
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-            Choose default invoice template for printing
+            {tr('Choose default invoice template for printing')}
           </p>
           <div className="space-y-3">
             {(templatesData ?? []).map((tpl) => (
@@ -94,16 +95,16 @@ export default function InvoiceSettings() {
 
       <Card>
         <CardHeader>
-          <h3 className="text-lg font-semibold">Thermal Printer Settings</h3>
+          <h3 className="text-lg font-semibold">{tr('Thermal Printer Settings')}</h3>
         </CardHeader>
         <CardContent>
           <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-            Select paper width for thermal printer invoices
+            {tr('Select paper width for thermal printer invoices')}
           </p>
           <div className="space-y-3">
             {[
-              { size: "2inch", label: "2 Inch (58mm)", description: "Standard thermal receipt paper" },
-              { size: "3inch", label: "3 Inch (80mm)", description: "Wider thermal receipt paper" },
+              { size: "2inch", label: tr('2 Inch (58mm)'), description: tr('Standard thermal receipt paper') },
+              { size: "3inch", label: tr('3 Inch (80mm)'), description: tr('Wider thermal receipt paper') },
             ].map((option) => (
               <button
                 key={option.size}

@@ -20,17 +20,18 @@ import {
   Search,
   Plus,
 } from 'lucide-react';
+import { tr } from '@/i18n';
 
 // ---------------------------------------------------------------------------
 // Constants & helpers
 // ---------------------------------------------------------------------------
 
 const TYPE_LABELS: Record<string, string> = {
-  asset: 'Assets',
-  liability: 'Liabilities',
-  equity: 'Equity',
-  income: 'Income',
-  expense: 'Expenses',
+  asset: tr('Assets'),
+  liability: tr('Liabilities'),
+  equity: tr('Equity'),
+  income: tr('Income'),
+  expense: tr('Expenses'),
 };
 
 const TYPE_COLORS: Record<string, string> = {
@@ -139,7 +140,7 @@ function LedgerRow({ ledger, depth }: { ledger: Ledger; depth: number }) {
           <FileText className="h-3.5 w-3.5 flex-shrink-0 text-gray-400 dark:text-gray-500" />
           <span className="truncate text-gray-700 dark:text-gray-300">{ledger.name}</span>
           {ledger.is_system && (
-            <span className="ml-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">(System)</span>
+            <span className="ml-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">{tr('(System)')}</span>
           )}
         </div>
       </td>
@@ -149,7 +150,7 @@ function LedgerRow({ ledger, depth }: { ledger: Ledger; depth: number }) {
             ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
             : 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300'
         }`}>
-          {ledger.opening_type === 'dr' ? 'Debit' : 'Credit'}
+          {ledger.opening_type === 'dr' ? tr('Debit') : tr('Credit')}
         </span>
       </td>
       <td className="px-4 py-2.5" />
@@ -235,10 +236,10 @@ function CollapsibleRow({
             </span>
             {/* <span className="ml-1 font-mono text-[10px] text-gray-400 dark:text-gray-500">{account.code}</span> */}
             {!account.is_active && (
-              <Badge variant="default" className="ml-2 text-[10px]">Inactive</Badge>
+              <Badge variant="default" className="ml-2 text-[10px]">{tr('Inactive')}</Badge>
             )}
             {account.is_system && (
-              <span className="ml-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">(System)</span>
+              <span className="ml-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">{tr('(System)')}</span>
             )}
           </div>
         </td>
@@ -250,7 +251,7 @@ function CollapsibleRow({
               ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
               : 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300'
           }`}>
-            {account.balance_type === 'dr' ? 'Debit' : 'Credit'}
+            {account.balance_type === 'dr' ? tr('Debit') : tr('Credit')}
           </span>
         </td>
 
@@ -261,7 +262,7 @@ function CollapsibleRow({
               <button
                 onClick={(e) => { e.stopPropagation(); onEdit(account); }}
                 className="rounded p-1 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-blue-600 dark:text-blue-400 transition-colors"
-                title="Edit"
+                title={tr('Edit')}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -270,10 +271,10 @@ function CollapsibleRow({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (confirm(`Delete "${account.name}"?`)) onDelete(account.id);
+                  if (confirm(tr('Delete "{name}"?', { name: account.name }))) onDelete(account.id);
                 }}
                 className="rounded p-1 hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 transition-colors"
-                title="Delete"
+                title={tr('Delete')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -351,7 +352,7 @@ function FilterPanel({
         <div className="flex h-full flex-col">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tr('Filters')}</h3>
             <button
               onClick={onClose}
               className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
@@ -365,7 +366,7 @@ function FilterPanel({
             {/* Search */}
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Search
+                {tr('Search')}
               </label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -373,7 +374,7 @@ function FilterPanel({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by name or code..."
+                  placeholder={tr('Search by name or code...')}
                   className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-3 text-sm text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                 />
               </div>
@@ -382,19 +383,19 @@ function FilterPanel({
             {/* Account Type */}
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Account Type
+                {tr('Account Type')}
               </label>
               <SlideSelect
                 name="filterType"
-                placeholder="All Types"
-                panelTitle="Select Account Type"
+                placeholder={tr('All Types')}
+                panelTitle={tr('Select Account Type')}
                 options={[
-                  { value: '', label: 'All Types' },
-                  { value: 'asset', label: 'Assets' },
-                  { value: 'liability', label: 'Liabilities' },
-                  { value: 'equity', label: 'Equity' },
-                  { value: 'income', label: 'Income' },
-                  { value: 'expense', label: 'Expenses' },
+                  { value: '', label: tr('All Types') },
+                  { value: 'asset', label: tr('Assets') },
+                  { value: 'liability', label: tr('Liabilities') },
+                  { value: 'equity', label: tr('Equity') },
+                  { value: 'income', label: tr('Income') },
+                  { value: 'expense', label: tr('Expenses') },
                 ]}
                 value={filterType}
                 onChange={(val) => setFilterType(val)}
@@ -404,7 +405,7 @@ function FilterPanel({
             {/* Visibility */}
             <div>
               <label className="mb-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Visibility
+                {tr('Visibility')}
               </label>
               <div className="space-y-3">
                 <label className="flex cursor-pointer items-start gap-3">
@@ -416,10 +417,10 @@ function FilterPanel({
                   />
                   <div>
                     <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                      Hide inactive accounts
+                      {tr('Hide inactive accounts')}
                     </p>
                     <p className="text-xs text-gray-400 dark:text-gray-500">
-                      Hide accounts marked as inactive
+                      {tr('Hide accounts marked as inactive')}
                     </p>
                   </div>
                 </label>
@@ -433,13 +434,13 @@ function FilterPanel({
               onClick={onReset}
               className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
             >
-              Reset All
+              {tr('Reset All')}
             </button>
             <button
               onClick={onClose}
               className="flex-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
             >
-              Done
+              {tr('Done')}
             </button>
           </div>
         </div>
@@ -489,22 +490,22 @@ function EditModal({ open, account, allAccounts, onClose, onSave, saving }: Edit
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit Account">
+    <Modal open={open} onClose={onClose} title={tr('Edit Account')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Read-only info */}
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/50">
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <dt className="text-gray-500 dark:text-gray-400">Code</dt>
+              <dt className="text-gray-500 dark:text-gray-400">{tr('Code')}</dt>
               <dd className="font-mono font-medium text-gray-900 dark:text-gray-100">{account.code}</dd>
             </div>
             <div>
-              <dt className="text-gray-500 dark:text-gray-400">Type</dt>
+              <dt className="text-gray-500 dark:text-gray-400">{tr('Type')}</dt>
               <dd><Badge variant={typeColor[account.type]}>{account.type}</Badge></dd>
             </div>
             {parent && (
               <div className="col-span-2">
-                <dt className="text-gray-500 dark:text-gray-400">Parent Group</dt>
+                <dt className="text-gray-500 dark:text-gray-400">{tr('Parent Group')}</dt>
                 <dd className="font-medium text-gray-900 dark:text-gray-100">{parent.name}</dd>
               </div>
             )}
@@ -515,7 +516,7 @@ function EditModal({ open, account, allAccounts, onClose, onSave, saving }: Edit
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Account Name
+              {tr('Account Name')}
             </label>
             <input
               type="text"
@@ -527,7 +528,7 @@ function EditModal({ open, account, allAccounts, onClose, onSave, saving }: Edit
               }`}
             />
             {account.is_system && (
-              <p className="mt-1 text-xs text-gray-400">System accounts cannot be renamed</p>
+              <p className="mt-1 text-xs text-gray-400">{tr('System accounts cannot be renamed')}</p>
             )}
           </div>
 
@@ -540,21 +541,21 @@ function EditModal({ open, account, allAccounts, onClose, onSave, saving }: Edit
                 disabled={account.is_system}
                 className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600"
               />
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Active</span>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">{tr('Active')}</span>
             </label>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Nature
+              {tr('Nature')}
             </label>
             <select
               value={balanceType}
               onChange={(e) => setBalanceType(e.target.value as 'dr' | 'cr')}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             >
-              <option value="dr">Debit (Dr)</option>
-              <option value="cr">Credit (Cr)</option>
+              <option value="dr">{tr('Debit (Dr)')}</option>
+              <option value="cr">{tr('Credit (Cr)')}</option>
             </select>
           </div>
         </div>
@@ -565,14 +566,14 @@ function EditModal({ open, account, allAccounts, onClose, onSave, saving }: Edit
             onClick={onClose}
             className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
           >
-            Cancel
+            {tr('Cancel')}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? tr('Saving...') : tr('Save Changes')}
           </button>
         </div>
       </form>
@@ -621,11 +622,11 @@ function CreateModal({ open, allAccounts, onClose, onSave, saving }: CreateModal
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Add Accounting Group">
+    <Modal open={open} onClose={onClose} title={tr('Add Accounting Group')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Name <span className="text-red-500">*</span>
+            {tr('Name')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -633,13 +634,13 @@ function CreateModal({ open, allAccounts, onClose, onSave, saving }: CreateModal
             onChange={(e) => setName(e.target.value)}
             required
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            placeholder="e.g. Bank Accounts"
+            placeholder={tr('e.g. Bank Accounts')}
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Code <span className="text-red-500">*</span>
+            {tr('Code')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -648,36 +649,36 @@ function CreateModal({ open, allAccounts, onClose, onSave, saving }: CreateModal
             required
             maxLength={20}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-mono focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            placeholder="e.g. BANK_ACC"
+            placeholder={tr('e.g. BANK_ACC')}
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Type <span className="text-red-500">*</span>
+            {tr('Type')} <span className="text-red-500">*</span>
           </label>
           <select
             value={type}
             onChange={(e) => { setType(e.target.value); setParentId(null); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="asset">Asset</option>
-            <option value="liability">Liability</option>
-            <option value="equity">Equity</option>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
+            <option value="asset">{tr('Asset')}</option>
+            <option value="liability">{tr('Liability')}</option>
+            <option value="equity">{tr('Equity')}</option>
+            <option value="income">{tr('Income')}</option>
+            <option value="expense">{tr('Expense')}</option>
           </select>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Parent Group
+            {tr('Parent Group')}
           </label>
           <SlideSelect
             name="parentId"
-            placeholder="None (Root level)"
-            panelTitle="Select Parent Group"
-            options={[{ value: '', label: 'None (Root level)' }, ...parentOptions.map((a) => ({ value: a.id, label: a.name }))]}
+            placeholder={tr('None (Root level)')}
+            panelTitle={tr('Select Parent Group')}
+            options={[{ value: '', label: tr('None (Root level)') }, ...parentOptions.map((a) => ({ value: a.id, label: a.name }))]}
             value={parentId ?? ''}
             onChange={(val) => setParentId(val || null)}
           />
@@ -685,15 +686,15 @@ function CreateModal({ open, allAccounts, onClose, onSave, saving }: CreateModal
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Nature
+            {tr('Nature')}
           </label>
           <select
             value={balanceType}
             onChange={(e) => setBalanceType(e.target.value as 'dr' | 'cr')}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="dr">Debit (Dr)</option>
-            <option value="cr">Credit (Cr)</option>
+            <option value="dr">{tr('Debit (Dr)')}</option>
+            <option value="cr">{tr('Credit (Cr)')}</option>
           </select>
         </div>
 
@@ -703,14 +704,14 @@ function CreateModal({ open, allAccounts, onClose, onSave, saving }: CreateModal
             onClick={onClose}
             className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
           >
-            Cancel
+            {tr('Cancel')}
           </button>
           <button
             type="submit"
             disabled={saving || !name || !code}
             className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
           >
-            {saving ? 'Creating...' : 'Create Group'}
+            {saving ? tr('Creating...') : tr('Create Group')}
           </button>
         </div>
       </form>
@@ -723,7 +724,7 @@ function CreateModal({ open, allAccounts, onClose, onSave, saving }: CreateModal
 // ---------------------------------------------------------------------------
 
 export default function AccountingGroups() {
-  usePageTitle('Accounting Groups');
+  usePageTitle(tr('Accounting Groups'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canCreate = hasPermission('accounting.create');
@@ -785,9 +786,9 @@ export default function AccountingGroups() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounting-groups'] });
       setEditAccount(null);
-      toast.success('Account updated');
+      toast.success(tr('Account updated'));
     },
-    onError: () => toast.error('Failed to update account'),
+    onError: () => toast.error(tr('Failed to update account')),
   });
 
   const createMutation = useMutation({
@@ -795,18 +796,18 @@ export default function AccountingGroups() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounting-groups'] });
       setShowCreateModal(false);
-      toast.success('Group created');
+      toast.success(tr('Group created'));
     },
-    onError: () => toast.error('Failed to create group'),
+    onError: () => toast.error(tr('Failed to create group')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => accountingGroupsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounting-groups'] });
-      toast.success('Account deleted');
+      toast.success(tr('Account deleted'));
     },
-    onError: () => toast.error('Failed to delete account'),
+    onError: () => toast.error(tr('Failed to delete account')),
   });
 
   const handleEdit = (account: AccountingGroup) => setEditAccount(account);
@@ -842,7 +843,7 @@ export default function AccountingGroups() {
   if (error) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-red-600 dark:text-red-400">Error loading chart of accounts</p>
+        <p className="text-red-600 dark:text-red-400">{tr('Error loading chart of accounts')}</p>
       </div>
     );
   }
@@ -852,9 +853,9 @@ export default function AccountingGroups() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Accounting Groups</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Accounting Groups')}</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {stats.total} accounts &middot; {stats.groups} groups &middot; {stats.ledgers} ledgers
+            {stats.total} {tr('accounts ·')} {stats.groups} {tr('groups ·')} {stats.ledgers} {tr('ledgers')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -863,7 +864,7 @@ export default function AccountingGroups() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search..."
+              placeholder={tr('Search...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-48 rounded-lg border border-gray-300 bg-white py-1.5 pl-9 pr-3 text-xs text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -875,20 +876,20 @@ export default function AccountingGroups() {
               className="flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Group
+              {tr('Add Group')}
             </button>
           )}
           <button
             onClick={() => expandAll(treeByType)}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Expand All
+            {tr('Expand All')}
           </button>
           <button
             onClick={collapseAll}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Collapse All
+            {tr('Collapse All')}
           </button>
           <button
             onClick={() => setFilterOpen(true)}
@@ -899,7 +900,7 @@ export default function AccountingGroups() {
             }`}
           >
             <Filter className="h-3.5 w-3.5" />
-            Filters
+            {tr('Filters')}
             {hasActiveFilters && (
               <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary-600 text-[9px] font-bold text-white">
                 !
@@ -914,7 +915,7 @@ export default function AccountingGroups() {
         <div className="flex flex-wrap items-center gap-2">
           {searchTerm && (
             <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-              Search: &quot;{searchTerm}&quot;
+              {tr('Search: "')}{searchTerm}&quot;
               <button onClick={() => setSearchTerm('')} className="ml-0.5 hover:text-gray-900 dark:hover:text-gray-200">
                 <X className="h-3 w-3" />
               </button>
@@ -922,7 +923,7 @@ export default function AccountingGroups() {
           )}
           {filterType && (
             <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-              Type: {TYPE_LABELS[filterType]}
+              {tr('Type:')} {TYPE_LABELS[filterType]}
               <button onClick={() => setFilterType('')} className="ml-0.5 hover:text-gray-900 dark:hover:text-gray-200">
                 <X className="h-3 w-3" />
               </button>
@@ -930,7 +931,7 @@ export default function AccountingGroups() {
           )}
           {hideInactive && (
             <span className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
-              Hiding inactive
+              {tr('Hiding inactive')}
               <button onClick={() => setHideInactive(false)} className="ml-0.5 hover:text-gray-900 dark:hover:text-gray-200">
                 <X className="h-3 w-3" />
               </button>
@@ -940,7 +941,7 @@ export default function AccountingGroups() {
             onClick={handleReset}
             className="text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
           >
-            Clear all
+            {tr('Clear all')}
           </button>
         </div>
       )}
@@ -953,7 +954,7 @@ export default function AccountingGroups() {
       ) : allAccounts.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
           <p className="text-gray-500 dark:text-gray-400">
-            No accounts found. Load defaults from Settings or create accounts manually.
+            {tr('No accounts found. Load defaults from Settings or create accounts manually.')}
           </p>
         </div>
       ) : (
@@ -963,14 +964,14 @@ export default function AccountingGroups() {
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900">
                   <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
-                    Account
+                    {tr('Account')}
                   </th>
                   <th className="w-28 px-4 py-3 text-center font-semibold text-gray-600 dark:text-gray-300">
-                    Nature
+                    {tr('Nature')}
                   </th>
                   {(canEdit || canDelete) && (
                     <th className="w-24 px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">
-                      Actions
+                      {tr('Actions')}
                     </th>
                   )}
                 </tr>
@@ -992,7 +993,7 @@ export default function AccountingGroups() {
                             {TYPE_LABELS[type]}
                           </span>
                           <span className="ml-2 text-xs font-normal text-gray-400 dark:text-gray-500">
-                            ({typeCount} {typeCount === 1 ? 'account' : 'accounts'})
+                            ({typeCount} {typeCount === 1 ? tr('account') : tr('accounts')})
                           </span>
                         </td>
                         <td className="px-4 py-2.5" colSpan={1} />

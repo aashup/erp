@@ -1,10 +1,12 @@
+import { tr } from '@/i18n';
+
 export type Period = "today" | "this_week" | "this_month" | "this_year";
 
 export const periodLabels: Record<Period, string> = {
-  today: "Today",
-  this_week: "This Week",
-  this_month: "This Month",
-  this_year: "This Year",
+  today: tr('Today'),
+  this_week: tr('This Week'),
+  this_month: tr('This Month'),
+  this_year: tr('This Year'),
 };
 
 export function PeriodFilter({

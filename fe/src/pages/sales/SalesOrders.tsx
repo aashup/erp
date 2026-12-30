@@ -20,6 +20,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { Pagination } from '@/components/ui/Pagination';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown, WifiOff } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
+import { tr } from '@/i18n';
 
 const statusVariant: Record<string, 'default' | 'info' | 'success' | 'warning' | 'danger'> = {
   draft: 'default',
@@ -30,11 +31,11 @@ const statusVariant: Record<string, 'default' | 'info' | 'success' | 'warning' |
 };
 
 const statusLabels: Record<string, string> = {
-  draft: 'Draft',
-  confirmed: 'Confirmed',
-  partially_delivered: 'Partially Delivered',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
+  draft: tr('Draft'),
+  confirmed: tr('Confirmed'),
+  partially_delivered: tr('Partially Delivered'),
+  delivered: tr('Delivered'),
+  cancelled: tr('Cancelled'),
 };
 
 const allowedTransitions: Record<string, string[]> = {
@@ -46,7 +47,7 @@ const allowedTransitions: Record<string, string[]> = {
 };
 
 export default function SalesOrders() {
-  usePageTitle('Sales Orders');
+  usePageTitle(tr('Sales Orders'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
@@ -67,6 +68,7 @@ export default function SalesOrders() {
 
   const { data, isLoading } = useOfflineListQuery({
     table: db.salesOrders,
+    page,
     queryKey: ['sales-orders', page, search, dateFrom, dateTo, customerFilter, statusFilter, sortBy, sortOrder],
     apiFn: () => salesOrdersApi.list({
       page: String(page),
@@ -95,29 +97,29 @@ export default function SalesOrders() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { toast.error('Cannot delete while offline'); throw new Error('offline'); }
+      if (!isOnline) { toast.error(tr('Cannot delete while offline')); throw new Error('offline'); }
       await salesOrdersApi.delete(id);
       await db.salesOrders.delete(id);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sales-orders'] }); toast.success('Sales order deleted'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sales-orders'] }); toast.success(tr('Sales order deleted')); },
   });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => salesOrdersApi.updateStatus(id, status),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['sales-orders'] });
-      toast.success(res.data.message ?? 'Status updated');
+      toast.success(res.data.message ?? tr('Status updated'));
     },
   });
 
   const handleStatusChange = (so: SalesOrder, newStatus: string) => {
     const messages: Record<string, string> = {
-      confirmed: 'Confirming will auto-create a Sales Invoice and deduct stock. Continue?',
-      cancelled: 'Are you sure you want to cancel this sales order?',
-      delivered: 'Mark this order as fully delivered?',
-      partially_delivered: 'Mark this order as partially delivered?',
+      confirmed: tr('Confirming will auto-create a Sales Invoice and deduct stock. Continue?'),
+      cancelled: tr('Are you sure you want to cancel this sales order?'),
+      delivered: tr('Mark this order as fully delivered?'),
+      partially_delivered: tr('Mark this order as partially delivered?'),
     };
-    if (confirm(messages[newStatus] ?? `Change status to ${newStatus}?`)) {
+    if (confirm(messages[newStatus] ?? tr('Change status to {newStatus}?', { newStatus }))) {
       statusMutation.mutate({ id: so.id, status: newStatus });
     }
   };
@@ -142,7 +144,7 @@ export default function SalesOrders() {
       id: 'so_number',
       header: () => (
         <button onClick={() => handleSort('so_number')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          SO # {renderSortIcon('so_number')}
+          {tr('SO #')} {renderSortIcon('so_number')}
         </button>
       ),
       accessorKey: 'so_number',
@@ -151,7 +153,7 @@ export default function SalesOrders() {
       id: 'customer',
       header: () => (
         <button onClick={() => handleSort('customer')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Customer {renderSortIcon('customer')}
+          {tr('Customer')} {renderSortIcon('customer')}
         </button>
       ),
       cell: ({ row }) => {
@@ -173,7 +175,7 @@ export default function SalesOrders() {
       id: 'so_date',
       header: () => (
         <button onClick={() => handleSort('so_date')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Date {renderSortIcon('so_date')}
+          {tr('Date')} {renderSortIcon('so_date')}
         </button>
       ),
       cell: ({ row }) => formatDate(row.original.so_date),
@@ -182,7 +184,7 @@ export default function SalesOrders() {
       id: 'grand_total',
       header: () => (
         <button onClick={() => handleSort('grand_total')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Total {renderSortIcon('grand_total')}
+          {tr('Total')} {renderSortIcon('grand_total')}
         </button>
       ),
       cell: ({ row }) => formatCurrency(row.original.grand_total),
@@ -191,7 +193,7 @@ export default function SalesOrders() {
       id: 'status',
       header: () => (
         <button onClick={() => handleSort('status')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Status {renderSortIcon('status')}
+          {tr('Status')} {renderSortIcon('status')}
         </button>
       ),
       cell: ({ row }) => {
@@ -227,17 +229,17 @@ export default function SalesOrders() {
               <button
                 onClick={() => navigate(`/sales/orders/${row.original.id}/edit`)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Edit"
+                title={tr('Edit')}
               >
                 <Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               </button>
             )}
             {isDraft && canDelete && (
               <button
-                onClick={() => { if (confirm('Delete this SO?')) deleteMutation.mutate(row.original.id); }}
+                onClick={() => { if (confirm(tr('Delete this SO?'))) deleteMutation.mutate(row.original.id); }}
                 disabled={!isOnline}
                 className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
-                title="Delete"
+                title={tr('Delete')}
               >
                 <Trash2 className="h-4 w-4 text-red-500" />
               </button>
@@ -251,18 +253,18 @@ export default function SalesOrders() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Sales Orders</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Sales Orders')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
           {canCreate && (
             <Button onClick={() => navigate('/sales/orders/new')} disabled={!isOnline}>
-              <Plus className="mr-2 h-4 w-4" /> New SO
+              <Plus className="mr-2 h-4 w-4" /> {tr('New SO')}
             </Button>
           )}
         </div>
@@ -271,7 +273,7 @@ export default function SalesOrders() {
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached data. Create and delete actions are disabled.
+          {tr('You are offline — showing cached data. Create and delete actions are disabled.')}
         </div>
       )}
 
@@ -284,14 +286,14 @@ export default function SalesOrders() {
         {/* Search */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Search</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Search')}</label>
             {search && (
-              <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search SO..."
+            placeholder={tr('Search SO...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -301,18 +303,18 @@ export default function SalesOrders() {
         {/* Date Range */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Date Range</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Date Range')}</label>
             {(dateFrom || dateTo) && (
-              <button onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">From Date</label>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('From Date')}</label>
               <input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">To Date</label>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('To Date')}</label>
               <input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
             </div>
           </div>
@@ -321,15 +323,15 @@ export default function SalesOrders() {
         {/* Customer Filter */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by Customer</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Filter by Customer')}</label>
             {customerFilter && (
-              <button onClick={() => { setCustomerFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setCustomerFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <SlideSelect
             name="customerFilter"
-            placeholder="All Customers"
-            panelTitle="Filter by Customer"
+            placeholder={tr('All Customers')}
+            panelTitle={tr('Filter by Customer')}
             value={customerFilter}
             onChange={(val) => { setCustomerFilter(val); setPage(1); }}
             queryKey={['parties-all']}
@@ -342,9 +344,9 @@ export default function SalesOrders() {
         {/* Status Filter */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by Status</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Filter by Status')}</label>
             {statusFilter && (
-              <button onClick={() => { setStatusFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setStatusFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <select
@@ -352,12 +354,12 @@ export default function SalesOrders() {
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Status</option>
-            <option value="draft">Draft</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="partially_delivered">Partially Delivered</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="">{tr('All Status')}</option>
+            <option value="draft">{tr('Draft')}</option>
+            <option value="confirmed">{tr('Confirmed')}</option>
+            <option value="partially_delivered">{tr('Partially Delivered')}</option>
+            <option value="delivered">{tr('Delivered')}</option>
+            <option value="cancelled">{tr('Cancelled')}</option>
           </select>
         </div>
 
@@ -365,7 +367,7 @@ export default function SalesOrders() {
           onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setCustomerFilter(''); setStatusFilter(''); setPage(1); }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

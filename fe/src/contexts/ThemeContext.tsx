@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { desktop } from '@/lib/desktop';
 import { useThemeStore, type AccentColor, type LightSurfaceColor, type DarkSurfaceColor, type FontFamily, type SurfaceColor } from '@/store/themeStore';
 
 const accentPalettes: Record<Exclude<AccentColor, 'blue'>, Record<string, string>> = {
@@ -140,6 +141,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.remove('dark');
     }
   }, [resolvedTheme]);
+
+  // The desktop window's title bar and menus follow the choice too
+  useEffect(() => desktop?.setTheme(theme), [theme]);
 
   // Apply accent color overrides
   useEffect(() => {

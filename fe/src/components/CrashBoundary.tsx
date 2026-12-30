@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { reportCrash } from '@/lib/crashReport';
+import { tr } from '@/i18n';
 
 interface Props {
   children: ReactNode;
@@ -29,13 +30,13 @@ export class CrashBoundary extends Component<Props, { crashed: boolean }> {
 
     return (
       <div role="alert" className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white">This page crashed</h1>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-white">{tr('This page crashed')}</h1>
         <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
-          We have recorded the problem. If you were saving something, check whether it was saved before entering it again.
+          {tr('We have recorded the problem. If you were saving something, check whether it was saved before entering it again.')}
         </p>
         <div className="mt-6 flex gap-3">
-          <Button onClick={() => this.setState({ crashed: false })}>Try again</Button>
-          <Button variant="secondary" onClick={() => window.location.assign('/')}>Go to dashboard</Button>
+          <Button onClick={() => this.setState({ crashed: false })}>{tr('Try again')}</Button>
+          <Button variant="secondary" onClick={() => window.location.assign('/')}>{tr('Go to dashboard')}</Button>
         </div>
       </div>
     );

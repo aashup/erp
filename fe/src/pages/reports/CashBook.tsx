@@ -5,6 +5,7 @@ import { reportsApi } from '@/api/accounting';
 import { formatCurrency, formatDate, formatTime, localDateToUtcRange } from '@/lib/utils';
 import { Filter, Printer } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
+import { tr } from '@/i18n';
 
 function balanceLabel(balance: number): string {
   if (balance === 0) return '0.00';
@@ -24,7 +25,7 @@ function voucherTypeBadge(type: string): string {
 }
 
 export default function CashBook() {
-  usePageTitle('Cash Book');
+  usePageTitle(tr('Cash Book'));
 
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
@@ -75,7 +76,7 @@ export default function CashBook() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">Cash Book</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-white">{tr('Cash Book')}</h1>
           {ledger && <p className="text-sm text-gray-500 dark:text-gray-400">{ledger.name}</p>}
           {hasFilter && (
             <p className="text-xs text-primary-600 dark:text-primary-400">
@@ -89,7 +90,7 @@ export default function CashBook() {
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
           >
             <Printer className="h-4 w-4" />
-            Print
+            {tr('Print')}
           </button>
           <button
             onClick={() => setShowFilterPanel(true)}
@@ -100,39 +101,39 @@ export default function CashBook() {
             }`}
           >
             <Filter className="h-4 w-4" />
-            Filters{hasFilter ? ' (1)' : ''}
+            {tr('Filters')}{hasFilter ? ' (1)' : ''}
           </button>
         </div>
       </div>
 
       {/* Print Header */}
       <div className="hidden print:block text-center mb-4">
-        <h2 className="text-xl font-bold">Cash Book</h2>
+        <h2 className="text-xl font-bold">{tr('Cash Book')}</h2>
         {ledger && <p className="text-sm">{ledger.name}</p>}
         {appliedDateFrom && appliedDateTo && (
-          <p className="text-sm">{appliedDateFrom} to {appliedDateTo}</p>
+          <p className="text-sm">{appliedDateFrom} {tr('to')} {appliedDateTo}</p>
         )}
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         {isLoading ? (
-          <div className="flex items-center justify-center py-16 text-gray-400 dark:text-gray-500">Loading...</div>
+          <div className="flex items-center justify-center py-16 text-gray-400 dark:text-gray-500">{tr('Loading...')}</div>
         ) : !ledger ? (
           <div className="flex items-center justify-center py-16 text-gray-400 dark:text-gray-500">
-            Cash ledger not found. Please load default accounts.
+            {tr('Cash ledger not found. Please load default accounts.')}
           </div>
         ) : (
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-700/50">
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Date</th>
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Voucher No.</th>
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Type</th>
-                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Narration</th>
-                <th className="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Debit</th>
-                <th className="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Credit</th>
-                <th className="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Balance</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">{tr('Date')}</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">{tr('Voucher No.')}</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">{tr('Type')}</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">{tr('Narration')}</th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">{tr('Debit')}</th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">{tr('Credit')}</th>
+                <th className="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">{tr('Balance')}</th>
               </tr>
             </thead>
             <tbody>
@@ -141,7 +142,7 @@ export default function CashBook() {
                 <td className="px-4 py-2 text-gray-500 dark:text-gray-400">—</td>
                 <td className="px-4 py-2 text-gray-500 dark:text-gray-400">—</td>
                 <td className="px-4 py-2" />
-                <td className="px-4 py-2 font-medium text-gray-700 dark:text-gray-300">Opening Balance</td>
+                <td className="px-4 py-2 font-medium text-gray-700 dark:text-gray-300">{tr('Opening Balance')}</td>
                 <td className="px-4 py-2 text-right text-gray-700 dark:text-gray-300">
                   {ledger.opening_debit > 0 ? formatCurrency(ledger.opening_debit) : '—'}
                 </td>
@@ -156,7 +157,7 @@ export default function CashBook() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-gray-400 dark:text-gray-500">
-                    No transactions in this period.
+                    {tr('No transactions in this period.')}
                   </td>
                 </tr>
               )}
@@ -196,7 +197,7 @@ export default function CashBook() {
               {/* Totals */}
               {rows.length > 0 && (
                 <tr className="border-t-2 border-gray-300 bg-gray-50 font-semibold dark:border-gray-600 dark:bg-gray-700/40">
-                  <td colSpan={4} className="px-4 py-2 text-gray-700 dark:text-gray-300">Total</td>
+                  <td colSpan={4} className="px-4 py-2 text-gray-700 dark:text-gray-300">{tr('Total')}</td>
                   <td className="px-4 py-2 text-right text-gray-900 dark:text-white">{formatCurrency(totalDebit)}</td>
                   <td className="px-4 py-2 text-right text-gray-900 dark:text-white">{formatCurrency(totalCredit)}</td>
                   <td className="px-4 py-2" />
@@ -205,7 +206,7 @@ export default function CashBook() {
 
               {/* Closing Balance */}
               <tr className="border-t border-gray-200 bg-primary-50/50 font-semibold dark:border-gray-700 dark:bg-primary-900/10">
-                <td colSpan={4} className="px-4 py-2 text-gray-700 dark:text-gray-300">Closing Balance</td>
+                <td colSpan={4} className="px-4 py-2 text-gray-700 dark:text-gray-300">{tr('Closing Balance')}</td>
                 <td colSpan={3} className="px-4 py-2 text-right text-primary-700 dark:text-primary-300">
                   {balanceLabel(closingBalance)}
                 </td>
@@ -218,7 +219,7 @@ export default function CashBook() {
       {/* Filter Panel */}
       <FilterPanel open={showFilterPanel} onClose={() => setShowFilterPanel(false)}>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">From Date</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('From Date')}</label>
           <input
             type="date"
             value={dateFrom}
@@ -227,7 +228,7 @@ export default function CashBook() {
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">To Date</label>
+          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('To Date')}</label>
           <input
             type="date"
             value={dateTo}
@@ -240,13 +241,13 @@ export default function CashBook() {
             onClick={handleReset}
             className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
           >
-            Reset
+            {tr('Reset')}
           </button>
           <button
             onClick={handleApply}
             className="flex-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
           >
-            Apply
+            {tr('Apply')}
           </button>
         </div>
       </FilterPanel>

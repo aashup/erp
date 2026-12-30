@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { salesInvoicesApi } from "@/api/sales";
 import { formatCurrency } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 export function RecentInvoicesWidget() {
   const { data: invoices } = useQuery({
@@ -19,13 +20,13 @@ export function RecentInvoicesWidget() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Recent Sales Invoices
+            {tr('Recent Sales Invoices')}
           </h3>
           <Link
             to="/sales/invoices"
             className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
           >
-            View all
+            {tr('View all')}
           </Link>
         </div>
       </CardHeader>
@@ -34,11 +35,11 @@ export function RecentInvoicesWidget() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-gray-500 dark:text-gray-400">
-                <th className="pb-2 font-medium">Invoice #</th>
-                <th className="pb-2 font-medium">Customer</th>
-                <th className="pb-2 font-medium text-right">Amount</th>
-                <th className="pb-2 font-medium text-right">Balance</th>
-                <th className="pb-2 font-medium">Status</th>
+                <th className="pb-2 font-medium">{tr('Invoice #')}</th>
+                <th className="pb-2 font-medium">{tr('Customer')}</th>
+                <th className="pb-2 font-medium text-right">{tr('Amount')}</th>
+                <th className="pb-2 font-medium text-right">{tr('Balance')}</th>
+                <th className="pb-2 font-medium">{tr('Status')}</th>
               </tr>
             </thead>
             <tbody>

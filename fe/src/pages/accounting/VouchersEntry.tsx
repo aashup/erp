@@ -33,6 +33,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { useDateStore } from "@/store/dateStore";
+import { tr } from "@/i18n";
 
 // ─── Voucher Type Definitions ───────────────────────────────────────────────
 
@@ -58,11 +59,11 @@ interface VoucherTypeConfig {
 const VOUCHER_TYPES: VoucherTypeConfig[] = [
   {
     key: "contra",
-    label: "Contra",
+    label: tr('Contra'),
     shortcut: "F4",
     shortcutKey: "F4",
     purpose:
-      "Fund transfers between Cash and Bank or between two Bank accounts.",
+      tr('Fund transfers between Cash and Bank or between two Bank accounts.'),
     icon: ArrowLeftRight,
     color:
       "text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-900/20",
@@ -71,11 +72,11 @@ const VOUCHER_TYPES: VoucherTypeConfig[] = [
   },
   {
     key: "payment",
-    label: "Payment",
+    label: tr('Payment'),
     shortcut: "F5",
     shortcutKey: "F5",
     purpose:
-      "All types of payments (Cash/Bank) made to parties or for expenses.",
+      tr('All types of payments (Cash/Bank) made to parties or for expenses.'),
     icon: CreditCard,
     color:
       "text-red-600 dark:text-red-400 border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/20",
@@ -84,10 +85,10 @@ const VOUCHER_TYPES: VoucherTypeConfig[] = [
   },
   {
     key: "receipt",
-    label: "Receipt",
+    label: tr('Receipt'),
     shortcut: "F6",
     shortcutKey: "F6",
-    purpose: "All money received (Cash/Bank) from customers or other sources.",
+    purpose: tr('All money received (Cash/Bank) from customers or other sources.'),
     icon: HandCoins,
     color:
       "text-green-600 dark:text-green-400 border-green-200 dark:border-green-800 hover:bg-green-50 dark:hover:bg-green-900/20",
@@ -96,10 +97,10 @@ const VOUCHER_TYPES: VoucherTypeConfig[] = [
   },
   {
     key: "journal",
-    label: "Journal",
+    label: tr('Journal'),
     shortcut: "F7",
     shortcutKey: "F7",
-    purpose: "Adjustment entries, depreciation, and non-cash transactions.",
+    purpose: tr('Adjustment entries, depreciation, and non-cash transactions.'),
     icon: BookOpen,
     color:
       "text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-900/20",
@@ -131,7 +132,7 @@ const VOUCHER_TYPES: VoucherTypeConfig[] = [
 // ─── Journal Entry Schema & Types ───────────────────────────────────────────
 
 const journalLineSchema = z.object({
-  ledger_id: z.string().min(1, "Ledger required"),
+  ledger_id: z.string().min(1, tr('Ledger required')),
   debit: z.preprocess(
     (v) => (v === "" || v === undefined ? 0 : Number(v)),
     z.number().min(0),
@@ -145,7 +146,7 @@ const journalLineSchema = z.object({
 
 const journalSchema = z
   .object({
-    voucher_date: z.string().min(1, "Date is required"),
+    voucher_date: z.string().min(1, tr('Date is required')),
     voucher_type: z.enum([
       "journal",
       "contra",
@@ -155,7 +156,7 @@ const journalSchema = z
       "sales",
     ]),
     narration: z.string().optional(),
-    lines: z.array(journalLineSchema).min(2, "At least 2 lines required"),
+    lines: z.array(journalLineSchema).min(2, tr('At least 2 lines required')),
   })
   .refine(
     (data) => {
@@ -169,7 +170,7 @@ const journalSchema = z
       );
       return Math.abs(totalDebit - totalCredit) < 0.01;
     },
-    { message: "Total debits must equal total credits", path: ["lines"] },
+    { message: tr('Total debits must equal total credits'), path: ["lines"] },
   );
 
 type JournalForm = z.infer<typeof journalSchema>;
@@ -177,11 +178,11 @@ type JournalForm = z.infer<typeof journalSchema>;
 // ─── Payment/Receipt Schema ─────────────────────────────────────────────────
 
 const paymentSchema = z.object({
-  party_id: z.string().min(1, "Party is required"),
+  party_id: z.string().min(1, tr('Party is required')),
   type: z.enum(["payment", "receipt"]),
-  receipt_number: z.string().min(1, "Number is required"),
-  receipt_date: z.string().min(1, "Date is required"),
-  amount: z.coerce.number().positive("Amount must be positive"),
+  receipt_number: z.string().min(1, tr('Number is required')),
+  receipt_date: z.string().min(1, tr('Date is required')),
+  amount: z.coerce.number().positive(tr('Amount must be positive')),
   payment_mode: z.enum(["cash", "bank", "cheque", "upi", "other"]),
   reference_number: z.string().optional(),
   bank_name: z.string().optional(),
@@ -193,7 +194,7 @@ type PaymentForm = z.infer<typeof paymentSchema>;
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function VouchersEntry() {
-  usePageTitle("Vouchers Entry");
+  usePageTitle(tr('Vouchers Entry'));
   const queryClient = useQueryClient();
   const fyId = useSelectedFYId();
   const fyBounds = useFYBounds();
@@ -204,7 +205,7 @@ export default function VouchersEntry() {
     if (!fyBounds) return journalSchema;
     return journalSchema.superRefine((data, ctx) => {
       if (data.voucher_date && (data.voucher_date < fyBounds.start || data.voucher_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ["voucher_date"] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ["voucher_date"] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
@@ -213,7 +214,7 @@ export default function VouchersEntry() {
     if (!fyBounds) return paymentSchema;
     return paymentSchema.superRefine((data, ctx) => {
       if (data.receipt_date && (data.receipt_date < fyBounds.start || data.receipt_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ["receipt_date"] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ["receipt_date"] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
@@ -282,7 +283,7 @@ export default function VouchersEntry() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vouchers"] });
       closeJournalModal();
-      toast.success("Voucher created");
+      toast.success(tr('Voucher created'));
     },
   });
 
@@ -397,7 +398,7 @@ export default function VouchersEntry() {
       queryClient.invalidateQueries({ queryKey: ["payment-receipts"] });
       closePaymentModal();
       toast.success(
-        activeTab === "payment" ? "Payment created" : "Receipt created",
+        activeTab === "payment" ? tr('Payment created') : tr('Receipt created'),
       );
     },
   });
@@ -406,7 +407,7 @@ export default function VouchersEntry() {
     mutationFn: (id: string) => paymentReceiptsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payment-receipts"] });
-      toast.success("Record deleted");
+      toast.success(tr('Record deleted'));
     },
   });
 
@@ -469,20 +470,20 @@ export default function VouchersEntry() {
   // ─── Column Definitions ─────────────────────────────────────────────────
 
   const journalColumns: ColumnDef<Voucher, unknown>[] = [
-    { accessorKey: "voucher_number", header: "Voucher #" },
+    { accessorKey: "voucher_number", header: tr('Voucher #') },
     {
       accessorKey: "voucher_date",
-      header: "Date",
+      header: tr('Date'),
       cell: ({ getValue }) => formatDate(getValue() as string),
     },
     {
       accessorKey: "voucher_type",
-      header: "Type",
+      header: tr('Type'),
       cell: ({ getValue }) => <Badge>{getValue() as string}</Badge>,
     },
     {
       accessorKey: "narration",
-      header: "Narration",
+      header: tr('Narration'),
       cell: ({ getValue }) => (
         <span className="truncate max-w-[200px] block">
           {(getValue() as string) ?? "—"}
@@ -491,10 +492,10 @@ export default function VouchersEntry() {
     },
     {
       accessorKey: "is_posted",
-      header: "Status",
+      header: tr('Status'),
       cell: ({ getValue }) => (
         <Badge variant={getValue() ? "success" : "warning"}>
-          {getValue() ? "Posted" : "Draft"}
+          {getValue() ? tr('Posted') : tr('Draft')}
         </Badge>
       ),
     },
@@ -513,35 +514,35 @@ export default function VouchersEntry() {
   ];
 
   const paymentColumns: ColumnDef<PaymentReceipt, unknown>[] = [
-    { accessorKey: "receipt_number", header: "Number" },
+    { accessorKey: "receipt_number", header: tr('Number') },
     {
       accessorKey: "type",
-      header: "Type",
+      header: tr('Type'),
       cell: ({ getValue }) => (
         <Badge variant={getValue() === "receipt" ? "success" : "info"}>
           {getValue() as string}
         </Badge>
       ),
     },
-    { header: "Party", cell: ({ row }) => row.original.party?.name ?? "—" },
+    { header: tr('Party'), cell: ({ row }) => row.original.party?.name ?? "—" },
     {
       accessorKey: "receipt_date",
-      header: "Date",
+      header: tr('Date'),
       cell: ({ getValue }) => formatDate(getValue() as string),
     },
     {
       accessorKey: "amount",
-      header: "Amount",
+      header: tr('Amount'),
       cell: ({ getValue }) => formatCurrency(getValue() as number),
     },
     {
       accessorKey: "payment_mode",
-      header: "Mode",
+      header: tr('Mode'),
       cell: ({ getValue }) => (
         <Badge>{(getValue() as string).toUpperCase()}</Badge>
       ),
     },
-    { accessorKey: "reference_number", header: "Reference" },
+    { accessorKey: "reference_number", header: tr('Reference') },
     {
       id: "actions",
       header: "",
@@ -550,7 +551,7 @@ export default function VouchersEntry() {
           <button
             onClick={() => setShowPaymentDetail(row.original)}
             className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-            title="View journal entry"
+            title={tr('View journal entry')}
           >
             <Eye className="h-4 w-4 text-gray-500 dark:text-gray-400" />
           </button>
@@ -562,7 +563,7 @@ export default function VouchersEntry() {
           </button>
           <button
             onClick={() => {
-              if (confirm("Delete this record?"))
+              if (confirm(tr('Delete this record?')))
                 paymentDeleteMutation.mutate(row.original.id);
             }}
             className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -583,11 +584,10 @@ export default function VouchersEntry() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Vouchers Entry
+          {tr('Vouchers Entry')}
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Select a voucher type to create or view entries. Use keyboard
-          shortcuts for quick access.
+          {tr('Select a voucher type to create or view entries. Use keyboard shortcuts for quick access.')}
         </p>
       </div>
 
@@ -639,7 +639,7 @@ export default function VouchersEntry() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 pl-10 pr-4 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                placeholder={`Search ${activeConfig.label.toLowerCase()} vouchers...`}
+                placeholder={tr('Search {value} vouchers...', { value: activeConfig.label.toLowerCase() })}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -650,7 +650,7 @@ export default function VouchersEntry() {
             <Button
               onClick={isPaymentTab ? openPaymentCreate : openJournalCreate}
             >
-              <Plus className="mr-2 h-4 w-4" /> New {activeConfig.label}
+              <Plus className="mr-2 h-4 w-4" /> {tr('New')} {activeConfig.label}
             </Button>
           </div>
         </CardHeader>
@@ -694,7 +694,7 @@ export default function VouchersEntry() {
       <Modal
         open={showJournalModal}
         onClose={closeJournalModal}
-        title={`New ${activeConfig.label} Voucher`}
+        title={tr('New {label} Voucher', { label: activeConfig.label })}
         size="xl"
       >
         <form
@@ -704,14 +704,14 @@ export default function VouchersEntry() {
           <div className="grid grid-cols-2 gap-4">
             <Input
               id="voucher_date"
-              label="Voucher Date"
+              label={tr('Voucher Date')}
               type="date"
               error={journalForm.formState.errors.voucher_date?.message}
               {...journalForm.register("voucher_date")}
             />
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Voucher Type
+                {tr('Voucher Type')}
               </label>
               <div className="flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 py-2 px-3">
                 <activeConfig.icon className="h-4 w-4 text-gray-500" />
@@ -726,7 +726,7 @@ export default function VouchersEntry() {
           </div>
           <Input
             id="narration"
-            label="Narration"
+            label={tr('Narration')}
             {...journalForm.register("narration")}
           />
 
@@ -734,7 +734,7 @@ export default function VouchersEntry() {
           <div className="border-t dark:border-gray-700 pt-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                Entries (Debit = Credit)
+                {tr('Entries (Debit = Credit)')}
               </h3>
               <Button
                 type="button"
@@ -749,7 +749,7 @@ export default function VouchersEntry() {
                   })
                 }
               >
-                <Plus className="mr-1 h-3 w-3" /> Add Line
+                <Plus className="mr-1 h-3 w-3" /> {tr('Add Line')}
               </Button>
             </div>
             {typeof journalForm.formState.errors.lines?.message ===
@@ -760,10 +760,10 @@ export default function VouchersEntry() {
             )}
             <div className="space-y-3">
               <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 px-1">
-                <div className="col-span-5">Ledger</div>
-                <div className="col-span-2">Debit ({"\u20B9"})</div>
-                <div className="col-span-2">Credit ({"\u20B9"})</div>
-                <div className="col-span-2">Narration</div>
+                <div className="col-span-5">{tr('Ledger')}</div>
+                <div className="col-span-2">{tr('Debit (')}{"\u20B9"})</div>
+                <div className="col-span-2">{tr('Credit (')}{"\u20B9"})</div>
+                <div className="col-span-2">{tr('Narration')}</div>
                 <div className="col-span-1"></div>
               </div>
               {journalFields.map((field, index) => (
@@ -774,8 +774,8 @@ export default function VouchersEntry() {
                   <div className="col-span-5">
                     <SlideSelect
                       name={`lines.${index}.ledger_id`}
-                      placeholder="Select ledger"
-                      panelTitle="Select Ledger"
+                      placeholder={tr('Select ledger')}
+                      panelTitle={tr('Select Ledger')}
                       options={ledgerSlideOptions}
                       value={journalForm.watch(`lines.${index}.ledger_id`)}
                       onChange={(val) =>
@@ -810,7 +810,7 @@ export default function VouchersEntry() {
                   <div className="col-span-2">
                     <input
                       className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 px-3 text-sm focus:border-primary-500 focus:outline-none"
-                      placeholder="Note"
+                      placeholder={tr('Note')}
                       {...journalForm.register(`lines.${index}.narration`)}
                     />
                   </div>
@@ -831,7 +831,7 @@ export default function VouchersEntry() {
             {/* Totals */}
             <div className="mt-4 border-t dark:border-gray-700 pt-3 grid grid-cols-12 gap-2 text-sm font-semibold">
               <div className="col-span-5 text-right text-gray-500 dark:text-gray-400">
-                Totals:
+                {tr('Totals:')}
               </div>
               <div
                 className={`col-span-2 ${isBalanced ? "text-green-600" : "text-red-600"}`}
@@ -845,10 +845,10 @@ export default function VouchersEntry() {
               </div>
               <div className="col-span-3">
                 {isBalanced ? (
-                  <Badge variant="success">Balanced</Badge>
+                  <Badge variant="success">{tr('Balanced')}</Badge>
                 ) : (
                   <Badge variant="danger">
-                    Diff: {formatCurrency(Math.abs(totalDebit - totalCredit))}
+                    {tr('Diff:')} {formatCurrency(Math.abs(totalDebit - totalCredit))}
                   </Badge>
                 )}
               </div>
@@ -861,14 +861,14 @@ export default function VouchersEntry() {
               variant="secondary"
               onClick={closeJournalModal}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               type="submit"
               loading={journalCreateMutation.isPending}
               disabled={!isBalanced}
             >
-              Create {activeConfig.label}
+              {tr('Create')} {activeConfig.label}
             </Button>
           </div>
         </form>
@@ -878,33 +878,33 @@ export default function VouchersEntry() {
       <Modal
         open={!!showJournalDetail}
         onClose={() => setShowJournalDetail(null)}
-        title={`Voucher: ${showJournalDetail?.voucher_number ?? ""}`}
+        title={tr('Voucher: {value}', { value: showJournalDetail?.voucher_number ?? "" })}
         size="lg"
       >
         {showJournalDetail && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-gray-500">Date: </span>
+                <span className="text-gray-500">{tr('Date:')} </span>
                 <span className="font-medium">
                   {formatDate(showJournalDetail.voucher_date)}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Type: </span>
+                <span className="text-gray-500">{tr('Type:')} </span>
                 <Badge>{showJournalDetail.voucher_type}</Badge>
               </div>
               <div>
-                <span className="text-gray-500">Status: </span>
+                <span className="text-gray-500">{tr('Status:')} </span>
                 <Badge
                   variant={showJournalDetail.is_posted ? "success" : "warning"}
                 >
-                  {showJournalDetail.is_posted ? "Posted" : "Draft"}
+                  {showJournalDetail.is_posted ? tr('Posted') : tr('Draft')}
                 </Badge>
               </div>
               {showJournalDetail.narration && (
                 <div className="col-span-2">
-                  <span className="text-gray-500">Narration: </span>
+                  <span className="text-gray-500">{tr('Narration:')} </span>
                   <span>{showJournalDetail.narration}</span>
                 </div>
               )}
@@ -913,9 +913,9 @@ export default function VouchersEntry() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b dark:border-gray-700 text-left text-gray-500 dark:text-gray-400">
-                    <th className="py-2">Ledger</th>
-                    <th className="py-2 text-right">Debit</th>
-                    <th className="py-2 text-right">Credit</th>
+                    <th className="py-2">{tr('Ledger')}</th>
+                    <th className="py-2 text-right">{tr('Debit')}</th>
+                    <th className="py-2 text-right">{tr('Credit')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -935,7 +935,7 @@ export default function VouchersEntry() {
                 </tbody>
                 <tfoot>
                   <tr className="font-semibold">
-                    <td className="py-2">Total</td>
+                    <td className="py-2">{tr('Total')}</td>
                     <td className="py-2 text-right">
                       {formatCurrency(
                         showJournalDetail.lines.reduce(
@@ -961,7 +961,7 @@ export default function VouchersEntry() {
                 variant="secondary"
                 onClick={() => setShowJournalDetail(null)}
               >
-                Close
+                {tr('Close')}
               </Button>
             </div>
           </div>
@@ -980,8 +980,8 @@ export default function VouchersEntry() {
         onClose={closePaymentModal}
         title={
           editPayment
-            ? `Edit ${activeConfig.label}`
-            : `New ${activeConfig.label}`
+            ? tr('Edit {label}', { label: activeConfig.label })
+            : tr('New {label}', { label: activeConfig.label })
         }
         size="lg"
       >
@@ -992,7 +992,7 @@ export default function VouchersEntry() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Voucher Type
+                {tr('Voucher Type')}
               </label>
               <div className="flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 py-2 px-3">
                 <activeConfig.icon className="h-4 w-4 text-gray-500" />
@@ -1006,15 +1006,15 @@ export default function VouchersEntry() {
             </div>
             <Input
               id="receipt_number"
-              label="Number"
+              label={tr('Number')}
               error={paymentForm.formState.errors.receipt_number?.message}
               {...paymentForm.register("receipt_number")}
             />
             <SlideSelect
               name="party_id"
-              label="Party"
-              placeholder="Select party"
-              panelTitle="Select Party"
+              label={tr('Party')}
+              placeholder={tr('Select party')}
+              panelTitle={tr('Select Party')}
               options={partySlideOptions}
               value={paymentForm.watch("party_id")}
               onChange={(val) =>
@@ -1024,14 +1024,14 @@ export default function VouchersEntry() {
             />
             <Input
               id="receipt_date"
-              label="Date"
+              label={tr('Date')}
               type="date"
               error={paymentForm.formState.errors.receipt_date?.message}
               {...paymentForm.register("receipt_date")}
             />
             <Input
               id="amount"
-              label={`Amount (${"\u20B9"})`}
+              label={tr('Amount ({value})', { value: "\u20B9" })}
               type="number"
               step="0.01"
               error={paymentForm.formState.errors.amount?.message}
@@ -1039,15 +1039,15 @@ export default function VouchersEntry() {
             />
             <SlideSelect
               name="payment_mode"
-              label="Payment Mode"
-              placeholder="Select mode"
-              panelTitle="Payment Mode"
+              label={tr('Payment Mode')}
+              placeholder={tr('Select mode')}
+              panelTitle={tr('Payment Mode')}
               options={[
-                { value: "cash", label: "Cash" },
-                { value: "bank", label: "Bank Transfer" },
-                { value: "cheque", label: "Cheque" },
-                { value: "upi", label: "UPI" },
-                { value: "other", label: "Other" },
+                { value: "cash", label: tr('Cash') },
+                { value: "bank", label: tr('Bank Transfer') },
+                { value: "cheque", label: tr('Cheque') },
+                { value: "upi", label: tr('UPI') },
+                { value: "other", label: tr('Other') },
               ]}
               value={paymentForm.watch("payment_mode")}
               onChange={(val) =>
@@ -1061,26 +1061,26 @@ export default function VouchersEntry() {
             />
             <Input
               id="reference_number"
-              label="Reference Number"
+              label={tr('Reference Number')}
               {...paymentForm.register("reference_number")}
             />
             <Input
               id="bank_name"
-              label="Bank Name"
+              label={tr('Bank Name')}
               {...paymentForm.register("bank_name")}
             />
           </div>
-          <Input id="notes" label="Notes" {...paymentForm.register("notes")} />
+          <Input id="notes" label={tr('Notes')} {...paymentForm.register("notes")} />
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
             <Button
               type="button"
               variant="secondary"
               onClick={closePaymentModal}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button type="submit" loading={paymentCreateMutation.isPending}>
-              {editPayment ? "Update" : `Create ${activeConfig.label}`}
+              {editPayment ? tr('Update') : tr('Create {label}', { label: activeConfig.label })}
             </Button>
           </div>
         </form>

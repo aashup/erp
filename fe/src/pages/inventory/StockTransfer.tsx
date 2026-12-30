@@ -14,23 +14,24 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SlideSelect } from '@/components/ui/SlideSelect';
 import { DataTable } from '@/components/ui/DataTable';
+import { locale, tr } from '@/i18n';
 
 const transferSchema = z.object({
-  item_id: z.string().min(1, 'Item is required'),
-  from_godown_id: z.string().min(1, 'Source godown is required'),
-  to_godown_id: z.string().min(1, 'Destination godown is required'),
-  quantity: z.coerce.number().positive('Quantity must be positive'),
-  rate: z.coerce.number().min(0, 'Rate must be >= 0'),
+  item_id: z.string().min(1, tr('Item is required')),
+  from_godown_id: z.string().min(1, tr('Source godown is required')),
+  to_godown_id: z.string().min(1, tr('Destination godown is required')),
+  quantity: z.coerce.number().positive(tr('Quantity must be positive')),
+  rate: z.coerce.number().min(0, tr('Rate must be >= 0')),
   narration: z.string().optional(),
 }).refine((d) => d.from_godown_id !== d.to_godown_id, {
-  message: 'Source and destination must be different',
+  message: tr('Source and destination must be different'),
   path: ['to_godown_id'],
 });
 
 type TransferForm = z.infer<typeof transferSchema>;
 
 export default function StockTransfer() {
-  usePageTitle('Stock Transfer');
+  usePageTitle(tr('Stock Transfer'));
   const queryClient = useQueryClient();
   const [page] = useState(1);
 
@@ -57,11 +58,11 @@ export default function StockTransfer() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock-ledger'] });
       queryClient.invalidateQueries({ queryKey: ['stock-summary'] });
-      toast.success('Stock transferred successfully');
+      toast.success(tr('Stock transferred successfully'));
       reset();
     },
     onError: (error: unknown) => {
-      const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Transfer failed';
+      const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? tr('Transfer failed');
       toast.error(msg);
     },
   });
@@ -73,34 +74,34 @@ export default function StockTransfer() {
   const godownOptions = (godownsData?.data ?? []).map((g) => ({ value: g.id, label: g.name }));
 
   const columns: ColumnDef<StockLedgerEntry, unknown>[] = [
-    { accessorKey: 'created_at', header: 'Date', cell: ({ getValue }) => new Date(getValue() as string).toLocaleDateString('en-IN') },
-    { header: 'Item', cell: ({ row }) => row.original.item?.name ?? '—' },
-    { header: 'From Godown', cell: ({ row }) => row.original.godown?.name ?? '—' },
-    { accessorKey: 'quantity', header: 'Qty', cell: ({ getValue }) => Math.abs(Number(getValue())) },
-    { accessorKey: 'rate', header: 'Rate', cell: ({ getValue }) => formatCurrency(getValue() as number) },
-    { accessorKey: 'narration', header: 'Narration', cell: ({ getValue }) => (getValue() as string) ?? '—' },
+    { accessorKey: 'created_at', header: tr('Date'), cell: ({ getValue }) => new Date(getValue() as string).toLocaleDateString(locale()) },
+    { header: tr('Item'), cell: ({ row }) => row.original.item?.name ?? '—' },
+    { header: tr('From Godown'), cell: ({ row }) => row.original.godown?.name ?? '—' },
+    { accessorKey: 'quantity', header: tr('Qty'), cell: ({ getValue }) => Math.abs(Number(getValue())) },
+    { accessorKey: 'rate', header: tr('Rate'), cell: ({ getValue }) => formatCurrency(getValue() as number) },
+    { accessorKey: 'narration', header: tr('Narration'), cell: ({ getValue }) => (getValue() as string) ?? '—' },
   ];
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Stock Transfer</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Stock Transfer')}</h1>
 
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Transfer Stock Between Godowns</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{tr('Transfer Stock Between Godowns')}</h2>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <SlideSelect name="item_id" label="Item" placeholder="Select item" panelTitle="Select Item" options={itemOptions} value={watch('item_id')} onChange={(val) => setValue('item_id', val, { shouldValidate: true })} error={errors.item_id?.message} />
-              <SlideSelect name="from_godown_id" label="From Godown" placeholder="Select godown" panelTitle="Select Source Godown" options={godownOptions} value={watch('from_godown_id')} onChange={(val) => setValue('from_godown_id', val, { shouldValidate: true })} error={errors.from_godown_id?.message} />
-              <SlideSelect name="to_godown_id" label="To Godown" placeholder="Select godown" panelTitle="Select Destination Godown" options={godownOptions} value={watch('to_godown_id')} onChange={(val) => setValue('to_godown_id', val, { shouldValidate: true })} error={errors.to_godown_id?.message} />
-              <Input id="quantity" label="Quantity" type="number" step="0.001" error={errors.quantity?.message} {...register('quantity')} />
-              <Input id="rate" label="Rate (₹)" type="number" step="0.01" error={errors.rate?.message} {...register('rate')} />
-              <Input id="narration" label="Narration" error={errors.narration?.message} {...register('narration')} />
+              <SlideSelect name="item_id" label={tr('Item')} placeholder={tr('Select item')} panelTitle={tr('Select Item')} options={itemOptions} value={watch('item_id')} onChange={(val) => setValue('item_id', val, { shouldValidate: true })} error={errors.item_id?.message} />
+              <SlideSelect name="from_godown_id" label={tr('From Godown')} placeholder={tr('Select godown')} panelTitle={tr('Select Source Godown')} options={godownOptions} value={watch('from_godown_id')} onChange={(val) => setValue('from_godown_id', val, { shouldValidate: true })} error={errors.from_godown_id?.message} />
+              <SlideSelect name="to_godown_id" label={tr('To Godown')} placeholder={tr('Select godown')} panelTitle={tr('Select Destination Godown')} options={godownOptions} value={watch('to_godown_id')} onChange={(val) => setValue('to_godown_id', val, { shouldValidate: true })} error={errors.to_godown_id?.message} />
+              <Input id="quantity" label={tr('Quantity')} type="number" step="0.001" error={errors.quantity?.message} {...register('quantity')} />
+              <Input id="rate" label={tr('Rate (₹)')} type="number" step="0.01" error={errors.rate?.message} {...register('rate')} />
+              <Input id="narration" label={tr('Narration')} error={errors.narration?.message} {...register('narration')} />
             </div>
             <div className="flex justify-end pt-4 border-t dark:border-gray-700">
-              <Button type="submit" loading={mutation.isPending}>Transfer</Button>
+              <Button type="submit" loading={mutation.isPending}>{tr('Transfer')}</Button>
             </div>
           </form>
         </CardContent>
@@ -108,7 +109,7 @@ export default function StockTransfer() {
 
       <Card>
         <CardHeader>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Recent Transfers</h3>
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Recent Transfers')}</h3>
         </CardHeader>
         <DataTable columns={columns} data={recentTransfers?.data ?? []} loading={isLoading} />
       </Card>

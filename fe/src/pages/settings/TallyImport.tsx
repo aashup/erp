@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { todayLocalDate } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 // ─── Shared sub-components ───────────────────────────────────────────────────
 
@@ -38,12 +39,12 @@ function ImportResultCard({ result }: { result: ImportResult }) {
     <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
       <div className="flex flex-wrap gap-6 text-sm font-medium">
         <span className="text-green-600 dark:text-green-400">
-          ✓ Created: {result.created}
+          {tr('✓ Created:')} {result.created}
         </span>
-        <span className="text-gray-500">— Skipped: {result.skipped}</span>
+        <span className="text-gray-500">{tr('— Skipped:')} {result.skipped}</span>
         {result.failed > 0 && (
           <span className="text-red-600 dark:text-red-400">
-            ✗ Failed: {result.failed}
+            {tr('✗ Failed:')} {result.failed}
           </span>
         )}
       </div>
@@ -58,8 +59,8 @@ function ImportResultCard({ result }: { result: ImportResult }) {
             ) : (
               <ChevronDown className="h-4 w-4" />
             )}
-            {result.errors.length} error{result.errors.length > 1 ? "s" : ""} — click to{" "}
-            {open ? "collapse" : "expand"}
+            {result.errors.length} {result.errors.length > 1 ? tr('errors') : tr('error')} {tr('— click to')}{" "}
+            {open ? tr('collapse') : tr('expand')}
           </button>
           {open && (
             <ul className="mt-2 max-h-48 overflow-y-auto space-y-1 rounded border border-red-100 bg-red-50 p-2 dark:border-red-900 dark:bg-red-950">
@@ -87,9 +88,9 @@ function ModeToggle({
   onChange: (m: ImportMode) => void;
 }) {
   const options: { value: ImportMode; icon: React.ReactNode; label: string }[] = [
-    { value: "xml",  icon: <Wifi className="h-4 w-4" />,     label: "XML over HTTP" },
-    { value: "odbc", icon: <Database className="h-4 w-4" />, label: "ODBC Direct" },
-    { value: "file", icon: <Upload className="h-4 w-4" />,   label: "Upload File" },
+    { value: "xml",  icon: <Wifi className="h-4 w-4" />,     label: tr('XML over HTTP') },
+    { value: "odbc", icon: <Database className="h-4 w-4" />, label: tr('ODBC Direct') },
+    { value: "file", icon: <Upload className="h-4 w-4" />,   label: tr('Upload File') },
   ];
   return (
     <div className="flex rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden w-fit">
@@ -140,14 +141,14 @@ function XmlFileInput({
         onClick={() => ref.current?.click()}
       >
         <Upload className="h-4 w-4 mr-1" />
-        Choose XML File
+        {tr('Choose XML File')}
       </Button>
       {file ? (
         <span className="text-sm text-gray-700 dark:text-gray-300">
           {file.name}
         </span>
       ) : (
-        <span className="text-sm text-gray-400">No file selected</span>
+        <span className="text-sm text-gray-400">{tr('No file selected')}</span>
       )}
     </div>
   );
@@ -182,7 +183,7 @@ function ConnectionTestRow({
           {testMutation.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin mr-1" />
           ) : null}
-          {testMutation.isPending ? "Testing…" : "Test Connection"}
+          {testMutation.isPending ? tr('Testing…') : tr('Test Connection')}
         </Button>
         {testMutation.data && (
           <span
@@ -203,7 +204,7 @@ function ConnectionTestRow({
         {testMutation.isError && (
           <span className="flex items-center gap-1 text-sm text-red-600 dark:text-red-400">
             <XCircle className="h-4 w-4" />
-            Connection failed
+            {tr('Connection failed')}
           </span>
         )}
       </div>
@@ -232,9 +233,9 @@ function ConnectionSection() {
     mutationFn: () => companySettingsApi.update({ tally_server_url: url }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["company-settings"] });
-      toast.success("Tally URL saved");
+      toast.success(tr('Tally URL saved'));
     },
-    onError: () => toast.error("Failed to save URL"),
+    onError: () => toast.error(tr('Failed to save URL')),
   });
 
   const xmlTestMutation = useMutation({
@@ -249,10 +250,10 @@ function ConnectionSection() {
     <Card>
       <CardHeader>
         <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-          Tally Connection Settings
+          {tr('Tally Connection Settings')}
         </h2>
         <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-          Both methods use the same Tally host and port. Test each independently.
+          {tr('Both methods use the same Tally host and port. Test each independently.')}
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -260,7 +261,7 @@ function ConnectionSection() {
         {/* Shared URL */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Tally Server URL
+            {tr('Tally Server URL')}
           </label>
           <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
             <div className="flex-1 max-w-sm">
@@ -278,12 +279,11 @@ function ConnectionSection() {
               {saveMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin mr-1" />
               )}
-              Save URL
+              {tr('Save URL')}
             </Button>
           </div>
           <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            Same URL for both methods — Tally uses port 9000 for both XML HTTP and ODBC.
-            On the same PC use{" "}
+            {tr('Same URL for both methods — Tally uses port 9000 for both XML HTTP and ODBC. On the same PC use')}{" "}
             <code className="rounded bg-gray-100 px-1 dark:bg-gray-700">http://localhost:9000</code>.
           </p>
         </div>
@@ -294,16 +294,15 @@ function ConnectionSection() {
             <div className="flex items-center gap-2 mb-1">
               <Wifi className="h-4 w-4 text-blue-600" />
               <span className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                Method 1 — XML over HTTP
+                {tr('Method 1 — XML over HTTP')}
               </span>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Sends XML envelopes to Tally's built-in HTTP server and parses the XML response.
-              Works over LAN and localhost. No extra driver installation needed.
+              {tr('Sends XML envelopes to Tally\'s built-in HTTP server and parses the XML response. Works over LAN and localhost. No extra driver installation needed.')}
             </p>
           </div>
           <ConnectionTestRow
-            label="XML over HTTP"
+            label={tr('XML over HTTP')}
             icon={<Wifi className="h-4 w-4 text-blue-500" />}
             testMutation={xmlTestMutation as any}
             url={url}
@@ -316,24 +315,23 @@ function ConnectionSection() {
             <div className="flex items-center gap-2 mb-1">
               <Database className="h-4 w-4 text-purple-600" />
               <span className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                Method 2 — ODBC Direct Query (Database Bridge)
+                {tr('Method 2 — ODBC Direct Query (Database Bridge)')}
               </span>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Connects to Tally as a database via ODBC and runs SQL-like SELECT queries directly.
-              Uses the same import functions — only the data source changes.
+              {tr('Connects to Tally as a database via ODBC and runs SQL-like SELECT queries directly. Uses the same import functions — only the data source changes.')}
             </p>
           </div>
           <div className="rounded bg-blue-50 border border-blue-200 px-3 py-2 dark:bg-blue-950 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300 space-y-0.5">
-            <p className="font-medium">Requirements</p>
+            <p className="font-medium">{tr('Requirements')}</p>
             <ul className="list-disc list-inside space-y-0.5">
-              <li>Tally ODBC Driver must be installed on the PHP server machine.</li>
-              <li>Windows: driver is bundled with Tally. Linux: install <code>unixodbc</code> + configure DSN.</li>
-              <li>PHP <code>php-odbc</code> extension must be enabled.</li>
+              <li>{tr('Tally ODBC Driver must be installed on the PHP server machine.')}</li>
+              <li>{tr('Windows: driver is bundled with Tally. Linux: install')} <code>unixodbc</code> {tr('+ configure DSN.')}</li>
+              <li>PHP <code>php-odbc</code> {tr('extension must be enabled.')}</li>
             </ul>
           </div>
           <ConnectionTestRow
-            label="ODBC"
+            label={tr('ODBC')}
             icon={<Database className="h-4 w-4 text-purple-500" />}
             testMutation={odbcTestMutation as any}
             url={url}
@@ -359,13 +357,13 @@ function LedgersTab() {
       setPreview(res.data.data);
       setImportResult(null);
     },
-    onError: () => toast.error("Failed to fetch ledgers from Tally"),
+    onError: () => toast.error(tr('Failed to fetch ledgers from Tally')),
   });
 
   const importMutation = useMutation({
     mutationFn: tallyImportApi.importLedgers,
     onSuccess: (res) => setImportResult(res.data),
-    onError: () => toast.error("Import failed"),
+    onError: () => toast.error(tr('Import failed')),
   });
 
   const isLive = mode === "xml" || mode === "odbc";
@@ -376,7 +374,7 @@ function LedgersTab() {
 
   const handleImport = async () => {
     if (mode === "file") {
-      if (!xmlFile) { toast.error("Please select an XML file"); return; }
+      if (!xmlFile) { toast.error(tr('Please select an XML file')); return; }
       const text = await xmlFile.text();
       importMutation.mutate({ mode: "file", xml_content: text });
     } else {
@@ -397,7 +395,7 @@ function LedgersTab() {
 
       {mode === "odbc" && (
         <p className="text-xs text-purple-600 dark:text-purple-400">
-          Queries <code>SELECT Name, Parent, OpeningBalance, GSTRegistrationNumber, LedMobile, Email FROM Ledger</code>
+          {tr('Queries')} <code>SELECT Name, Parent, OpeningBalance, GSTRegistrationNumber, LedMobile, Email FROM Ledger</code>
         </p>
       )}
 
@@ -413,8 +411,8 @@ function LedgersTab() {
               <Loader2 className="h-4 w-4 animate-spin mr-1" />
             ) : null}
             {fetchMutation.isPending
-              ? (mode === "odbc" ? "Querying via ODBC…" : "Fetching via XML…")
-              : "Fetch Preview"}
+              ? (mode === "odbc" ? tr('Querying via ODBC…') : tr('Fetching via XML…'))
+              : tr('Fetch Preview')}
           </Button>
         )}
 
@@ -427,36 +425,36 @@ function LedgersTab() {
             <Loader2 className="h-4 w-4 animate-spin mr-1" />
           ) : null}
           {importMutation.isPending
-            ? "Importing… please wait"
+            ? tr('Importing… please wait')
             : preview !== null
-            ? `Import ${preview.length} Records`
-            : "Import"}
+            ? tr('Import {count} Records', { count: preview.length })
+            : tr('Import')}
         </Button>
       </div>
 
       {fetchMutation.isError && (
         <p className="text-sm text-red-600 dark:text-red-400">
-          Failed to fetch from Tally. Check connection settings.
+          {tr('Failed to fetch from Tally. Check connection settings.')}
         </p>
       )}
 
       {preview !== null && (
         <div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
-            Found <strong>{preview.length}</strong> ledgers —{" "}
-            <strong>{partyCount}</strong> parties (customers/vendors),{" "}
-            <strong>{ledgerCount}</strong> accounting ledgers
-            {preview.length > 100 && " (showing first 100)"}
+            {tr('Found')} <strong>{preview.length}</strong> {tr('ledgers —')}{" "}
+            <strong>{partyCount}</strong> {tr('parties (customers/vendors),')}{" "}
+            <strong>{ledgerCount}</strong> {tr('accounting ledgers')}
+            {preview.length > 100 && tr(' (showing first 100)')}
           </p>
           <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800 text-xs uppercase text-gray-500 dark:text-gray-400">
                 <tr>
-                  <th className="px-4 py-3 text-left">Name</th>
-                  <th className="px-4 py-3 text-left">Parent Group</th>
-                  <th className="px-4 py-3 text-left">Type</th>
-                  <th className="px-4 py-3 text-left">GSTIN</th>
-                  <th className="px-4 py-3 text-right">Opening Balance</th>
+                  <th className="px-4 py-3 text-left">{tr('Name')}</th>
+                  <th className="px-4 py-3 text-left">{tr('Parent Group')}</th>
+                  <th className="px-4 py-3 text-left">{tr('Type')}</th>
+                  <th className="px-4 py-3 text-left">{tr('GSTIN')}</th>
+                  <th className="px-4 py-3 text-right">{tr('Opening Balance')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -474,15 +472,15 @@ function LedgersTab() {
                     <td className="px-4 py-2">
                       {l.party_type === "customer" ? (
                         <span className="inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-300">
-                          Customer
+                          {tr('Customer')}
                         </span>
                       ) : l.party_type === "vendor" ? (
                         <span className="inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-900 dark:text-orange-300">
-                          Vendor
+                          {tr('Vendor')}
                         </span>
                       ) : (
                         <span className="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                          Ledger
+                          {tr('Ledger')}
                         </span>
                       )}
                     </td>
@@ -521,20 +519,20 @@ function StockItemsTab() {
       setPreview(res.data.data);
       setImportResult(null);
     },
-    onError: () => toast.error("Failed to fetch stock items from Tally"),
+    onError: () => toast.error(tr('Failed to fetch stock items from Tally')),
   });
 
   const importMutation = useMutation({
     mutationFn: tallyImportApi.importStockItems,
     onSuccess: (res) => setImportResult(res.data),
-    onError: () => toast.error("Import failed"),
+    onError: () => toast.error(tr('Import failed')),
   });
 
   const isLive = mode === "xml" || mode === "odbc";
 
   const handleImport = async () => {
     if (mode === "file") {
-      if (!xmlFile) { toast.error("Please select an XML file"); return; }
+      if (!xmlFile) { toast.error(tr('Please select an XML file')); return; }
       const text = await xmlFile.text();
       importMutation.mutate({ mode: "file", xml_content: text });
     } else {
@@ -552,7 +550,7 @@ function StockItemsTab() {
 
       {mode === "odbc" && (
         <p className="text-xs text-purple-600 dark:text-purple-400">
-          Queries <code>SELECT Name, Parent, BaseUnits, HSNCode, GSTRate FROM StockItem</code>
+          {tr('Queries')} <code>SELECT Name, Parent, BaseUnits, HSNCode, GSTRate FROM StockItem</code>
         </p>
       )}
 
@@ -568,8 +566,8 @@ function StockItemsTab() {
               <Loader2 className="h-4 w-4 animate-spin mr-1" />
             ) : null}
             {fetchMutation.isPending
-              ? (mode === "odbc" ? "Querying via ODBC…" : "Fetching via XML…")
-              : "Fetch Preview"}
+              ? (mode === "odbc" ? tr('Querying via ODBC…') : tr('Fetching via XML…'))
+              : tr('Fetch Preview')}
           </Button>
         )}
 
@@ -582,34 +580,34 @@ function StockItemsTab() {
             <Loader2 className="h-4 w-4 animate-spin mr-1" />
           ) : null}
           {importMutation.isPending
-            ? "Importing… please wait"
+            ? tr('Importing… please wait')
             : preview !== null
-            ? `Import ${preview.length} Items`
-            : "Import"}
+            ? tr('Import {count} Items', { count: preview.length })
+            : tr('Import')}
         </Button>
       </div>
 
       {fetchMutation.isError && (
         <p className="text-sm text-red-600 dark:text-red-400">
-          Failed to fetch from Tally. Check connection settings.
+          {tr('Failed to fetch from Tally. Check connection settings.')}
         </p>
       )}
 
       {preview !== null && (
         <div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
-            Found <strong>{preview.length}</strong> stock items
-            {preview.length > 100 && " (showing first 100)"}
+            {tr('Found')} <strong>{preview.length}</strong> {tr('stock items')}
+            {preview.length > 100 && tr(' (showing first 100)')}
           </p>
           <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800 text-xs uppercase text-gray-500 dark:text-gray-400">
                 <tr>
-                  <th className="px-4 py-3 text-left">Name</th>
-                  <th className="px-4 py-3 text-left">Group</th>
-                  <th className="px-4 py-3 text-left">Unit</th>
-                  <th className="px-4 py-3 text-left">HSN Code</th>
-                  <th className="px-4 py-3 text-right">GST %</th>
+                  <th className="px-4 py-3 text-left">{tr('Name')}</th>
+                  <th className="px-4 py-3 text-left">{tr('Group')}</th>
+                  <th className="px-4 py-3 text-left">{tr('Unit')}</th>
+                  <th className="px-4 py-3 text-left">{tr('HSN Code')}</th>
+                  <th className="px-4 py-3 text-right">{tr('GST %')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -688,7 +686,7 @@ function GroupTreeNode({
         </span>
         {group.parent && depth === 0 && (
           <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">
-            under {group.parent}
+            {tr('under')} {group.parent}
           </span>
         )}
         {hasChildren && (
@@ -714,7 +712,7 @@ function GroupsTab() {
   const fetchMutation = useMutation({
     mutationFn: tallyImportApi.fetchGroups,
     onSuccess: (res) => setGroups(res.data.data),
-    onError: () => toast.error("Failed to fetch groups from Tally"),
+    onError: () => toast.error(tr('Failed to fetch groups from Tally')),
   });
 
   const totalCount = (nodes: TallyGroupPreview[]): number =>
@@ -723,8 +721,7 @@ function GroupsTab() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        Fetches all accounting groups and sub-groups from Tally via XML. Read-only preview — groups are not imported (use{" "}
-        <strong>Load Default Account Groups</strong> in Company Settings instead).
+        {tr('Fetches all accounting groups and sub-groups from Tally via XML. This is only a preview — groups are not imported. To add groups, use Load Default Account Groups in Company Settings.')}
       </p>
 
       <Button
@@ -736,20 +733,20 @@ function GroupsTab() {
         {fetchMutation.isPending ? (
           <Loader2 className="h-4 w-4 animate-spin mr-1" />
         ) : null}
-        {fetchMutation.isPending ? "Fetching groups…" : "Fetch Groups from Tally"}
+        {fetchMutation.isPending ? tr('Fetching groups…') : tr('Fetch Groups from Tally')}
       </Button>
 
       {fetchMutation.isError && (
         <p className="text-sm text-red-600 dark:text-red-400">
-          Failed to fetch groups. Check connection settings.
+          {tr('Failed to fetch groups. Check connection settings.')}
         </p>
       )}
 
       {groups !== null && (
         <div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
-            Found <strong>{totalCount(groups)}</strong> groups (
-            <strong>{groups.length}</strong> root groups)
+            {tr('Found')} <strong>{totalCount(groups)}</strong> {tr('groups (')}
+            <strong>{groups.length}</strong> {tr('root groups)')}
           </p>
           <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 max-h-96 overflow-y-auto p-2">
             {groups.map((g, i) => (
@@ -782,16 +779,16 @@ function VouchersSection() {
   const importMutation = useMutation({
     mutationFn: tallyImportApi.importVouchers,
     onSuccess: (res) => setImportResult(res.data),
-    onError: () => toast.error("Voucher import failed"),
+    onError: () => toast.error(tr('Voucher import failed')),
   });
 
   const handleImport = async () => {
     if (mode === "file") {
-      if (!xmlFile) { toast.error("Please select an XML file"); return; }
+      if (!xmlFile) { toast.error(tr('Please select an XML file')); return; }
       const text = await xmlFile.text();
       importMutation.mutate({ mode: "file", xml_content: text });
     } else {
-      if (!dateFrom || !dateTo) { toast.error("Please select a date range"); return; }
+      if (!dateFrom || !dateTo) { toast.error(tr('Please select a date range')); return; }
       importMutation.mutate({ mode: "live", date_from: dateFrom, date_to: dateTo, connection_method: mode as "xml" | "odbc" });
     }
   };
@@ -800,18 +797,18 @@ function VouchersSection() {
     <Card>
       <CardHeader>
         <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-          Import Transactions (Vouchers)
+          {tr('Import Transactions (Vouchers)')}
         </h2>
         <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-          Imports all vouchers from Tally's Day Book as double-entry accounting vouchers.
+          {tr('Imports all vouchers from Tally\'s Day Book as double-entry accounting vouchers.')}
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 dark:border-yellow-800 dark:bg-yellow-950">
           <AlertTriangle className="h-4 w-4 shrink-0 text-yellow-600 dark:text-yellow-400 mt-0.5" />
           <p className="text-sm text-yellow-700 dark:text-yellow-300">
-            Voucher import requires all referenced ledgers to already exist. Import{" "}
-            <strong>Masters first</strong> (Ledgers & Parties, then Stock Items).
+            {tr('Voucher import requires all referenced ledgers to already exist. Import')}{" "}
+            <strong>{tr('Masters first')}</strong> {tr('(Ledgers & Parties, then Stock Items).')}
           </p>
         </div>
 
@@ -819,7 +816,7 @@ function VouchersSection() {
 
         {mode === "odbc" && (
           <p className="text-xs text-purple-600 dark:text-purple-400">
-            Queries <code>SELECT Date, VoucherType, VoucherNumber, Narration, LedgerName, Amount FROM DayBook WHERE Date &gt;= … AND Date &lt;= …</code>
+            {tr('Queries')} <code>{tr('SELECT Date, VoucherType, VoucherNumber, Narration, LedgerName, Amount FROM DayBook WHERE Date >= … AND Date <= …')}</code>
           </p>
         )}
 
@@ -827,7 +824,7 @@ function VouchersSection() {
           <div className="flex flex-wrap gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                From Date
+                {tr('From Date')}
               </label>
               <input
                 type="date"
@@ -838,7 +835,7 @@ function VouchersSection() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                To Date
+                {tr('To Date')}
               </label>
               <input
                 type="date"
@@ -863,8 +860,8 @@ function VouchersSection() {
             <Loader2 className="h-4 w-4 animate-spin mr-1" />
           ) : null}
           {importMutation.isPending
-            ? (mode === "odbc" ? "Querying via ODBC… please wait" : "Importing vouchers… please wait")
-            : "Import Vouchers"}
+            ? (mode === "odbc" ? tr('Querying via ODBC… please wait') : tr('Importing vouchers… please wait'))
+            : tr('Import Vouchers')}
         </Button>
 
         {importResult && <ImportResultCard result={importResult} />}
@@ -878,25 +875,24 @@ function VouchersSection() {
 type MasterTab = "ledgers" | "stock-items" | "groups";
 
 export default function TallyImport() {
-  usePageTitle("Tally Import");
+  usePageTitle(tr('Tally Import'));
   const [masterTab, setMasterTab] = useState<MasterTab>("ledgers");
 
   return (
     <div className="space-y-6 p-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Tally Import
+          {tr('Tally Import')}
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Import masters and transactions from Tally ERP via XML over HTTP.
+          {tr('Import masters and transactions from Tally ERP via XML over HTTP.')}
         </p>
       </div>
 
       {/* Recommended sequence note */}
       <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-800 dark:bg-blue-950">
         <p className="text-sm text-blue-700 dark:text-blue-300">
-          <strong>Recommended sequence:</strong> (1) Load Default Account Groups in Company Settings
-          → (2) Import Ledgers &amp; Parties → (3) Import Stock Items → (4) Import Vouchers
+          <strong>{tr('Recommended sequence:')}</strong> {tr('(1) Load Default Account Groups in Company Settings → (2) Import Ledgers & Parties → (3) Import Stock Items → (4) Import Vouchers')}
         </p>
       </div>
 
@@ -907,10 +903,10 @@ export default function TallyImport() {
       <Card>
         <CardHeader>
           <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-            Import Masters
+            {tr('Import Masters')}
           </h2>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            Import ledgers, parties, and stock items from Tally.
+            {tr('Import ledgers, parties, and stock items from Tally.')}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -926,7 +922,7 @@ export default function TallyImport() {
                     : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                 }`}
               >
-                {tab === "ledgers" ? "Ledgers & Parties" : tab === "stock-items" ? "Stock Items" : "Account Groups"}
+                {tab === "ledgers" ? tr('Ledgers & Parties') : tab === "stock-items" ? tr('Stock Items') : tr('Account Groups')}
               </button>
             ))}
           </div>

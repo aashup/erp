@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/Card";
 import { Package, Users, ShoppingCart, IndianRupee } from "lucide-react";
+import { tr } from "@/i18n";
 
 interface CountStat {
   name: string;
@@ -17,10 +18,10 @@ interface Props {
 
 export function CountStatsRow({ itemsTotal, partiesTotal, posTotal, invoicesTotal }: Props) {
   const stats: CountStat[] = [
-    { name: "Total Items",      value: itemsTotal?.toString()    ?? "—", icon: Package,      color: "bg-blue-500"   },
-    { name: "Parties",          value: partiesTotal?.toString()  ?? "—", icon: Users,        color: "bg-green-500"  },
-    { name: "Purchase Orders",  value: posTotal?.toString()      ?? "—", icon: ShoppingCart, color: "bg-orange-500" },
-    { name: "Sales Invoices",   value: invoicesTotal?.toString() ?? "—", icon: IndianRupee,  color: "bg-purple-500" },
+    { name: tr('Total Items'),      value: itemsTotal?.toString()    ?? "—", icon: Package,      color: "bg-blue-500"   },
+    { name: tr('Parties'),          value: partiesTotal?.toString()  ?? "—", icon: Users,        color: "bg-green-500"  },
+    { name: tr('Purchase Orders'),  value: posTotal?.toString()      ?? "—", icon: ShoppingCart, color: "bg-orange-500" },
+    { name: tr('Sales Invoices'),   value: invoicesTotal?.toString() ?? "—", icon: IndianRupee,  color: "bg-purple-500" },
   ];
 
   return (

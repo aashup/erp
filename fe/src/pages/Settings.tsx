@@ -24,9 +24,10 @@ import {
   Building2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { tr } from "@/i18n";
 
 const companySchema = z.object({
-  name: z.string().min(1, "Company name is required"),
+  name: z.string().min(1, tr('Company name is required')),
   gstin: z.string().optional(),
   pan: z.string().optional(),
   address: z.string().optional(),
@@ -35,31 +36,31 @@ const companySchema = z.object({
   state_code: z.string().optional(),
   pincode: z.string().optional(),
   phone: z.string().optional(),
-  email: z.string().email("Invalid email").optional().or(z.literal("")),
+  email: z.string().email(tr('Invalid email')).optional().or(z.literal("")),
 });
 
 const profileSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email"),
+  name: z.string().min(1, tr('Name is required')),
+  email: z.string().email(tr('Invalid email')),
   phone: z.string().optional(),
 });
 
 const ocrSchema = z.object({
-  ocr_provider: z.string().min(1, "Provider is required"),
-  ocr_api_key: z.string().min(1, "API key is required"),
-  ocr_model: z.string().min(1, "Model is required"),
+  ocr_provider: z.string().min(1, tr('Provider is required')),
+  ocr_api_key: z.string().min(1, tr('API key is required')),
+  ocr_model: z.string().min(1, tr('Model is required')),
 });
 
 type OcrForm = z.infer<typeof ocrSchema>;
 
 const passwordSchema = z
   .object({
-    current_password: z.string().min(1, "Current password is required"),
-    password: z.string().min(8, "Min 8 characters"),
-    password_confirmation: z.string().min(1, "Confirm your password"),
+    current_password: z.string().min(1, tr('Current password is required')),
+    password: z.string().min(8, tr('Min 8 characters')),
+    password_confirmation: z.string().min(1, tr('Confirm your password')),
   })
   .refine((d) => d.password === d.password_confirmation, {
-    message: "Passwords do not match",
+    message: tr('Passwords do not match'),
     path: ["password_confirmation"],
   });
 
@@ -68,7 +69,7 @@ type ProfileForm = z.infer<typeof profileSchema>;
 type PasswordForm = z.infer<typeof passwordSchema>;
 
 export default function Settings() {
-  usePageTitle("Settings");
+  usePageTitle(tr('Settings'));
   const { user, updateUser } = useAuthStore();
   const queryClient = useQueryClient();
   const [showCompanyModal, setShowCompanyModal] = useState(false);
@@ -94,11 +95,11 @@ export default function Settings() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["company-settings"] });
       queryClient.invalidateQueries({ queryKey: ["accounting-groups"] });
-      toast.success(res.data.message || "Default groups loaded successfully");
+      toast.success(res.data.message || tr('Default groups loaded successfully'));
     },
     onError: (err: any) => {
       toast.error(
-        err?.response?.data?.message || "Failed to load default groups",
+        err?.response?.data?.message || tr('Failed to load default groups'),
       );
     },
   });
@@ -115,7 +116,7 @@ export default function Settings() {
         updateUser({ ...user, company: res.data.data ?? res.data } as User);
       }
       setShowCompanyModal(false);
-      setSuccessMsg("Company updated successfully");
+      setSuccessMsg(tr('Company updated successfully'));
       setTimeout(() => setSuccessMsg(""), 3000);
     },
   });
@@ -132,7 +133,7 @@ export default function Settings() {
         updateUser({ ...user, ...updated } as User);
       }
       setShowProfileModal(false);
-      setSuccessMsg("Profile updated successfully");
+      setSuccessMsg(tr('Profile updated successfully'));
       setTimeout(() => setSuccessMsg(""), 3000);
     },
   });
@@ -146,7 +147,7 @@ export default function Settings() {
     onSuccess: () => {
       setShowPasswordModal(false);
       passwordForm.reset();
-      setSuccessMsg("Password changed successfully");
+      setSuccessMsg(tr('Password changed successfully'));
       setTimeout(() => setSuccessMsg(""), 3000);
     },
   });
@@ -168,10 +169,10 @@ export default function Settings() {
       // reflects the new values instantly (no extra network round-trip)
       queryClient.setQueryData(["company-settings"], res);
       setShowOcrModal(false);
-      toast.success("AI / OCR settings saved");
+      toast.success(tr('AI / OCR settings saved'));
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || "Failed to save OCR settings");
+      toast.error(err?.response?.data?.message || tr('Failed to save OCR settings'));
     },
   });
 
@@ -185,9 +186,9 @@ export default function Settings() {
     onSuccess: (res) => {
       const updatedCompany = res.data.data ?? res.data;
       if (user) updateUser({ ...user, company: updatedCompany });
-      toast.success("Logo updated");
+      toast.success(tr('Logo updated'));
     },
-    onError: () => toast.error("Failed to upload logo"),
+    onError: () => toast.error(tr('Failed to upload logo')),
   });
 
   // Avatar upload
@@ -200,9 +201,9 @@ export default function Settings() {
     onSuccess: (res) => {
       const updated = res.data.data ?? res.data;
       if (user) updateUser({ ...user, ...updated });
-      toast.success("Profile photo updated");
+      toast.success(tr('Profile photo updated'));
     },
-    onError: () => toast.error("Failed to upload photo"),
+    onError: () => toast.error(tr('Failed to upload photo')),
   });
 
   const openOcrEdit = () => {
@@ -245,7 +246,7 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        Settings
+        {tr('Settings')}
       </h1>
 
       {successMsg && (
@@ -259,7 +260,7 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Company Info</h3>
+              <h3 className="text-lg font-semibold">{tr('Company Info')}</h3>
               <button
                 onClick={openCompanyEdit}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -275,7 +276,7 @@ export default function Settings() {
                 {user?.company?.logo_url ? (
                   <img
                     src={user.company.logo_url}
-                    alt="Company logo"
+                    alt={tr('Company logo')}
                     className="h-16 w-40 rounded-lg border border-gray-200 object-contain dark:border-gray-600"
                   />
                 ) : (
@@ -288,7 +289,7 @@ export default function Settings() {
                   onClick={() => logoInputRef.current?.click()}
                   disabled={logoMutation.isPending}
                   className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/0 opacity-0 transition-all group-hover:bg-black/30 group-hover:opacity-100 disabled:cursor-not-allowed"
-                  title="Change company logo"
+                  title={tr('Change company logo')}
                 >
                   {logoMutation.isPending ? (
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -309,21 +310,21 @@ export default function Settings() {
                 />
               </div>
               <p className="text-xs text-gray-400 dark:text-gray-500">
-                Hover to change logo
+                {tr('Hover to change logo')}
               </p>
             </div>
 
             <dl className="space-y-3">
               {[
-                ["Company", user?.company?.name],
+                [tr('Company'), user?.company?.name],
                 ["GSTIN", user?.company?.gstin],
                 ["PAN", user?.company?.pan],
-                ["State", user?.company?.state],
-                ["State Code", user?.company?.state_code],
-                ["City", user?.company?.city],
-                ["Address", user?.company?.address],
-                ["Phone", user?.company?.phone],
-                ["Email", user?.company?.email],
+                [tr('State'), user?.company?.state],
+                [tr('State Code'), user?.company?.state_code],
+                [tr('City'), user?.company?.city],
+                [tr('Address'), user?.company?.address],
+                [tr('Phone'), user?.company?.phone],
+                [tr('Email'), user?.company?.email],
               ].map(([label, val]) => (
                 <div key={label as string} className="flex justify-between">
                   <dt className="text-sm text-gray-500">{label}</dt>
@@ -340,7 +341,7 @@ export default function Settings() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Your Profile</h3>
+              <h3 className="text-lg font-semibold">{tr('Your Profile')}</h3>
               <button
                 onClick={openProfileEdit}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -371,7 +372,7 @@ export default function Settings() {
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={avatarMutation.isPending}
                   className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 opacity-0 transition-all group-hover:bg-black/40 group-hover:opacity-100 disabled:cursor-not-allowed"
-                  title="Change profile photo"
+                  title={tr('Change profile photo')}
                 >
                   {avatarMutation.isPending ? (
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -399,19 +400,19 @@ export default function Settings() {
 
             <dl className="space-y-3">
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Name</dt>
+                <dt className="text-sm text-gray-500">{tr('Name')}</dt>
                 <dd className="text-sm font-medium">{user?.name}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Email</dt>
+                <dt className="text-sm text-gray-500">{tr('Email')}</dt>
                 <dd className="text-sm font-medium">{user?.email}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Phone</dt>
+                <dt className="text-sm text-gray-500">{tr('Phone')}</dt>
                 <dd className="text-sm font-medium">{user?.phone ?? "—"}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Role</dt>
+                <dt className="text-sm text-gray-500">{tr('Role')}</dt>
                 <dd>
                   <Badge variant="info">{user?.role}</Badge>
                 </dd>
@@ -426,7 +427,7 @@ export default function Settings() {
                   setShowPasswordModal(true);
                 }}
               >
-                Change Password
+                {tr('Change Password')}
               </Button>
             </div>
           </CardContent>
@@ -435,13 +436,11 @@ export default function Settings() {
         {/* Default Account Groups */}
         <Card>
           <CardHeader>
-            <h3 className="text-lg font-semibold">Default Account Groups</h3>
+            <h3 className="text-lg font-semibold">{tr('Default Account Groups')}</h3>
           </CardHeader>
           <CardContent>
             <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-              Load a predefined chart of accounts group structure. This is a{" "}
-              <strong>one-time</strong> operation — once loaded, it cannot be
-              changed.
+              {tr('Load a predefined chart of accounts group structure. This can be done only once and cannot be changed afterwards.')}
             </p>
 
             {defaultGroupsLoaded ? (
@@ -451,12 +450,12 @@ export default function Settings() {
                   <div>
                     <p className="text-sm font-medium text-green-800 dark:text-green-300">
                       {defaultGroupsLoaded === "tally"
-                        ? "TallyPrime"
-                        : "Marg ERP"}{" "}
-                      groups loaded
+                        ? tr('TallyPrime')
+                        : tr('Marg ERP')}{" "}
+                      {tr('groups loaded')}
                     </p>
                     <p className="mt-0.5 text-xs text-green-600 dark:text-green-400">
-                      Default account groups have already been configured.
+                      {tr('Default account groups have already been configured.')}
                     </p>
                   </div>
                 </div>
@@ -467,7 +466,7 @@ export default function Settings() {
                   onClick={() => {
                     if (
                       confirm(
-                        "Load TallyPrime default groups? This action cannot be undone.",
+                        tr('Load TallyPrime default groups? This action cannot be undone.'),
                       )
                     ) {
                       loadDefaultsMutation.mutate("tally");
@@ -479,20 +478,20 @@ export default function Settings() {
                   <Database className="h-8 w-8 text-blue-600 dark:text-blue-400" />
                   <div className="text-center">
                     <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      TallyPrime
+                      {tr('TallyPrime')}
                     </span>
                     <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
-                      26 groups with hierarchy
+                      {tr('26 groups with hierarchy')}
                     </span>
                   </div>
-                  <Badge variant="info">Standard</Badge>
+                  <Badge variant="info">{tr('Standard')}</Badge>
                 </button>
 
                 <button
                   onClick={() => {
                     if (
                       confirm(
-                        "Load Marg ERP default groups? This action cannot be undone.",
+                        tr('Load Marg ERP default groups? This action cannot be undone.'),
                       )
                     ) {
                       loadDefaultsMutation.mutate("marg");
@@ -504,20 +503,20 @@ export default function Settings() {
                   <Database className="h-8 w-8 text-orange-600 dark:text-orange-400" />
                   <div className="text-center">
                     <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      Marg ERP
+                      {tr('Marg ERP')}
                     </span>
                     <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
-                      13 groups · Pharma / FMCG
+                      {tr('13 groups · Pharma / FMCG')}
                     </span>
                   </div>
-                  <Badge variant="warning">Trade-specific</Badge>
+                  <Badge variant="warning">{tr('Trade-specific')}</Badge>
                 </button>
               </div>
             )}
 
             {loadDefaultsMutation.isPending && (
               <p className="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">
-                Loading groups…
+                {tr('Loading groups…')}
               </p>
             )}
           </CardContent>
@@ -529,7 +528,7 @@ export default function Settings() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Bot className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                <h3 className="text-lg font-semibold">AI / OCR Settings</h3>
+                <h3 className="text-lg font-semibold">{tr('AI / OCR Settings')}</h3>
               </div>
               <button
                 onClick={openOcrEdit}
@@ -541,30 +540,29 @@ export default function Settings() {
           </CardHeader>
           <CardContent>
             <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-              Configure your AI provider API key to enable scanning purchase
-              invoices from photos.
+              {tr('Configure your AI provider API key to enable scanning purchase invoices from photos.')}
             </p>
             <dl className="space-y-3">
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Provider</dt>
+                <dt className="text-sm text-gray-500">{tr('Provider')}</dt>
                 <dd>
-                  <Badge variant="info">OpenAI</Badge>
+                  <Badge variant="info">{tr('OpenAI')}</Badge>
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">API Key</dt>
+                <dt className="text-sm text-gray-500">{tr('API Key')}</dt>
                 <dd className="text-sm font-medium">
                   {ocrApiKey ? (
                     <span className="font-mono tracking-widest">••••••••</span>
                   ) : (
                     <span className="text-amber-600 dark:text-amber-400">
-                      Not configured
+                      {tr('Not configured')}
                     </span>
                   )}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Model</dt>
+                <dt className="text-sm text-gray-500">{tr('Model')}</dt>
                 <dd className="text-sm font-medium">
                   {ocrModel || <span className="text-gray-400">—</span>}
                 </dd>
@@ -578,7 +576,7 @@ export default function Settings() {
       <Modal
         open={showCompanyModal}
         onClose={() => setShowCompanyModal(false)}
-        title="Edit Company"
+        title={tr('Edit Company')}
         size="lg"
       >
         <form
@@ -588,21 +586,21 @@ export default function Settings() {
           <div className="grid grid-cols-2 gap-4">
             <Input
               id="name"
-              label="Company Name"
+              label={tr('Company Name')}
               error={companyForm.formState.errors.name?.message}
               {...companyForm.register("name")}
             />
             <Input
               id="gstin"
-              label="GSTIN"
+              label={tr('GSTIN')}
               {...companyForm.register("gstin")}
             />
-            <Input id="pan" label="PAN" {...companyForm.register("pan")} />
+            <Input id="pan" label={tr('PAN')} {...companyForm.register("pan")} />
             <SlideSelect
               name="state_code"
-              label="State"
-              placeholder="Select state"
-              panelTitle="Select State"
+              label={tr('State')}
+              placeholder={tr('Select state')}
+              panelTitle={tr('Select State')}
               options={INDIAN_STATES}
               value={companyForm.watch("state_code")}
               onChange={(val) =>
@@ -611,20 +609,20 @@ export default function Settings() {
                 })
               }
             />
-            <Input id="city" label="City" {...companyForm.register("city")} />
+            <Input id="city" label={tr('City')} {...companyForm.register("city")} />
             <Input
               id="pincode"
-              label="Pincode"
+              label={tr('Pincode')}
               {...companyForm.register("pincode")}
             />
             <Input
               id="phone"
-              label="Phone"
+              label={tr('Phone')}
               {...companyForm.register("phone")}
             />
             <Input
               id="email"
-              label="Email"
+              label={tr('Email')}
               type="email"
               error={companyForm.formState.errors.email?.message}
               {...companyForm.register("email")}
@@ -632,7 +630,7 @@ export default function Settings() {
           </div>
           <Input
             id="address"
-            label="Address"
+            label={tr('Address')}
             {...companyForm.register("address")}
           />
           <div className="flex justify-end gap-3 pt-4 border-t">
@@ -641,10 +639,10 @@ export default function Settings() {
               variant="secondary"
               onClick={() => setShowCompanyModal(false)}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button type="submit" loading={companyMutation.isPending}>
-              Save
+              {tr('Save')}
             </Button>
           </div>
         </form>
@@ -654,7 +652,7 @@ export default function Settings() {
       <Modal
         open={showProfileModal}
         onClose={() => setShowProfileModal(false)}
-        title="Edit Profile"
+        title={tr('Edit Profile')}
       >
         <form
           onSubmit={profileForm.handleSubmit((d) => profileMutation.mutate(d))}
@@ -662,28 +660,28 @@ export default function Settings() {
         >
           <Input
             id="name"
-            label="Name"
+            label={tr('Name')}
             error={profileForm.formState.errors.name?.message}
             {...profileForm.register("name")}
           />
           <Input
             id="email"
-            label="Email"
+            label={tr('Email')}
             type="email"
             error={profileForm.formState.errors.email?.message}
             {...profileForm.register("email")}
           />
-          <Input id="phone" label="Phone" {...profileForm.register("phone")} />
+          <Input id="phone" label={tr('Phone')} {...profileForm.register("phone")} />
           <div className="flex justify-end gap-3 pt-4 border-t">
             <Button
               type="button"
               variant="secondary"
               onClick={() => setShowProfileModal(false)}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button type="submit" loading={profileMutation.isPending}>
-              Save
+              {tr('Save')}
             </Button>
           </div>
         </form>
@@ -693,7 +691,7 @@ export default function Settings() {
       <Modal
         open={showOcrModal}
         onClose={() => setShowOcrModal(false)}
-        title="AI / OCR Settings"
+        title={tr('AI / OCR Settings')}
       >
         <form
           onSubmit={ocrForm.handleSubmit((d) => ocrMutation.mutate(d))}
@@ -701,37 +699,37 @@ export default function Settings() {
         >
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Provider
+              {tr('Provider')}
             </label>
             <select
               {...ocrForm.register("ocr_provider")}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             >
-              <option value="openai">OpenAI</option>
+              <option value="openai">{tr('OpenAI')}</option>
             </select>
           </div>
           <div>
             <Input
               id="ocr_api_key"
-              label="API Key"
+              label={tr('API Key')}
               type="password"
               placeholder="sk-..."
               error={ocrForm.formState.errors.ocr_api_key?.message}
               {...ocrForm.register("ocr_api_key")}
             />
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              Stored per-company and visible only to admins. Never exposed in API responses.
+              {tr('Stored per-company and visible only to admins. Never exposed in API responses.')}
             </p>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Model
+              {tr('Model')}
             </label>
             <select
               {...ocrForm.register("ocr_model")}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             >
-              <option value="gpt-4o">gpt-4o (Recommended)</option>
+              <option value="gpt-4o">{tr('gpt-4o (Recommended)')}</option>
               <option value="gpt-4-vision-preview">gpt-4-vision-preview</option>
             </select>
           </div>
@@ -741,10 +739,10 @@ export default function Settings() {
               variant="secondary"
               onClick={() => setShowOcrModal(false)}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button type="submit" loading={ocrMutation.isPending}>
-              Save
+              {tr('Save')}
             </Button>
           </div>
         </form>
@@ -754,7 +752,7 @@ export default function Settings() {
       <Modal
         open={showPasswordModal}
         onClose={() => setShowPasswordModal(false)}
-        title="Change Password"
+        title={tr('Change Password')}
       >
         <form
           onSubmit={passwordForm.handleSubmit((d) =>
@@ -764,21 +762,21 @@ export default function Settings() {
         >
           <Input
             id="current_password"
-            label="Current Password"
+            label={tr('Current Password')}
             type="password"
             error={passwordForm.formState.errors.current_password?.message}
             {...passwordForm.register("current_password")}
           />
           <Input
             id="password"
-            label="New Password"
+            label={tr('New Password')}
             type="password"
             error={passwordForm.formState.errors.password?.message}
             {...passwordForm.register("password")}
           />
           <Input
             id="password_confirmation"
-            label="Confirm Password"
+            label={tr('Confirm Password')}
             type="password"
             error={passwordForm.formState.errors.password_confirmation?.message}
             {...passwordForm.register("password_confirmation")}
@@ -789,10 +787,10 @@ export default function Settings() {
               variant="secondary"
               onClick={() => setShowPasswordModal(false)}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button type="submit" loading={passwordMutation.isPending}>
-              Change Password
+              {tr('Change Password')}
             </Button>
           </div>
         </form>

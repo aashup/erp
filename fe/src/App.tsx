@@ -60,6 +60,7 @@ import Theme from "@/pages/settings/Theme";
 import PayrollSettings from "@/pages/settings/PayrollSettings";
 import TallyImport from "@/pages/settings/TallyImport";
 import Utility from "@/pages/settings/Utility";
+import Unsent from "@/pages/settings/Unsent";
 import PrintQR from "@/pages/settings/PrintQR";
 import PrintBarcode from "@/pages/settings/PrintBarcode";
 import POSPage from "@/pages/pos/POSPage";
@@ -76,7 +77,9 @@ const queryClient = new QueryClient({
       retry: 1,
       staleTime: 30_000,
       refetchOnWindowFocus: false,
+      networkMode: "always", // offline, answers come from the saved copy
     },
+    mutations: { networkMode: "always" }, // offline, documents are saved here
   },
 });
 
@@ -291,6 +294,7 @@ export default function App() {
             {/* Settings */}
             <Route path="/settings/base" element={<Settings />} />
 
+            <Route path="/settings/unsent" element={<Unsent />} />
             <Route path="/settings/theme" element={<Theme />} />
             <Route path="/settings/invoice" element={<InvoiceSettings />} />
             <Route

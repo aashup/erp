@@ -21,6 +21,7 @@ import { paymentSchema, type PaymentForm } from './schemas';
 import { VoucherFormHeader } from './VoucherFormHeader';
 import { dateToUtcIso, apiDateToLocalDate } from '@/lib/utils';
 import { useDateStore } from '@/store/dateStore';
+import { tr } from '@/i18n';
 
 interface PaymentReceiptFormProps {
   voucherType: VoucherTab;
@@ -38,7 +39,7 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
     if (!fyBounds) return paymentSchema;
     return paymentSchema.superRefine((data, ctx) => {
       if (data.receipt_date && (data.receipt_date < fyBounds.start || data.receipt_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ['receipt_date'] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ['receipt_date'] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
@@ -46,7 +47,7 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
   const editRecord = (location.state as { edit?: PaymentReceipt } | null)?.edit ?? null;
   const isEdit = !!editRecord;
 
-  usePageTitle(`${isEdit ? 'Edit' : 'New'} ${config.label} Voucher`);
+  usePageTitle(tr('{value} {label} Voucher', { value: isEdit ? tr('Edit') : tr('New'), label: config.label }));
 
   const { data: partiesData } = useQuery({
     queryKey: ['parties-all'],
@@ -93,7 +94,7 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
       paymentReceiptsApi.create(data as unknown as Partial<PaymentReceipt>),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment-receipts'] });
-      toast.success(voucherType === 'payment' ? 'Payment created' : 'Receipt created');
+      toast.success(voucherType === 'payment' ? tr('Payment created') : tr('Receipt created'));
       navigate(`/accounting/vouchers/${voucherType}`);
     },
   });
@@ -112,7 +113,7 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
 
       <Card>
         <CardHeader>
-          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Entry Details</h2>
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Entry Details')}</h2>
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
@@ -120,7 +121,7 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
               {/* Voucher type badge */}
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Voucher Type
+                  {tr('Voucher Type')}
                 </label>
                 <div className="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 py-2 px-3">
                   <config.icon className={`h-4 w-4 ${config.iconColor}`} />
@@ -133,13 +134,13 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
 
               <Input
                 id="receipt_number"
-                label="Number"
+                label={tr('Number')}
                 error={form.formState.errors.receipt_number?.message}
                 {...form.register('receipt_number')}
               />
               <Input
                 id="receipt_date"
-                label="Date"
+                label={tr('Date')}
                 type="date"
                 error={form.formState.errors.receipt_date?.message}
                 {...form.register('receipt_date')}
@@ -147,9 +148,9 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
 
               <SlideSelect
                 name="party_id"
-                label="Party"
-                placeholder="Select party"
-                panelTitle="Select Party"
+                label={tr('Party')}
+                placeholder={tr('Select party')}
+                panelTitle={tr('Select Party')}
                 options={partyOptions}
                 value={form.watch('party_id')}
                 onChange={(val) => form.setValue('party_id', val, { shouldValidate: true })}
@@ -158,7 +159,7 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
 
               <Input
                 id="amount"
-                label="Amount (₹)"
+                label={tr('Amount (₹)')}
                 type="number"
                 step="0.01"
                 error={form.formState.errors.amount?.message}
@@ -167,15 +168,15 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
 
               <SlideSelect
                 name="payment_mode"
-                label="Payment Mode"
-                placeholder="Select mode"
-                panelTitle="Payment Mode"
+                label={tr('Payment Mode')}
+                placeholder={tr('Select mode')}
+                panelTitle={tr('Payment Mode')}
                 options={[
-                  { value: 'cash',   label: 'Cash' },
-                  { value: 'bank',   label: 'Bank Transfer' },
-                  { value: 'cheque', label: 'Cheque' },
-                  { value: 'upi',    label: 'UPI' },
-                  { value: 'other',  label: 'Other' },
+                  { value: 'cash',   label: tr('Cash') },
+                  { value: 'bank',   label: tr('Bank Transfer') },
+                  { value: 'cheque', label: tr('Cheque') },
+                  { value: 'upi',    label: tr('UPI') },
+                  { value: 'other',  label: tr('Other') },
                 ]}
                 value={form.watch('payment_mode')}
                 onChange={(val) =>
@@ -188,13 +189,13 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
 
               <Input
                 id="reference_number"
-                label="Reference Number"
+                label={tr('Reference Number')}
                 {...form.register('reference_number')}
               />
-              <Input id="bank_name" label="Bank Name" {...form.register('bank_name')} />
+              <Input id="bank_name" label={tr('Bank Name')} {...form.register('bank_name')} />
 
               <div className="sm:col-span-2">
-                <Input id="notes" label="Notes" {...form.register('notes')} />
+                <Input id="notes" label={tr('Notes')} {...form.register('notes')} />
               </div>
             </div>
 
@@ -204,10 +205,10 @@ export function PaymentReceiptForm({ voucherType }: PaymentReceiptFormProps) {
                 variant="secondary"
                 onClick={() => navigate(`/accounting/vouchers/${voucherType}`)}
               >
-                Cancel
+                {tr('Cancel')}
               </Button>
               <Button type="submit" loading={mutation.isPending}>
-                {isEdit ? 'Update' : `Create ${config.label}`}
+                {isEdit ? tr('Update') : tr('Create {label}', { label: config.label })}
               </Button>
             </div>
           </form>

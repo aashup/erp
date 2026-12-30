@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ledgersApi } from '@/api/accounting';
 import { formatCurrency } from '@/lib/utils';
+import { tr } from '@/i18n';
 
 interface LedgerBalanceBadgeProps {
   ledgerId: string;
@@ -25,7 +26,7 @@ export function LedgerBalanceBadge({ ledgerId }: LedgerBalanceBadgeProps) {
           : 'text-orange-600 dark:text-orange-400'
       }`}
     >
-      Bal: {formatCurrency(data.balance)} {data.balance_type.toUpperCase()}
+      {tr('Bal:')} {formatCurrency(data.balance)} {data.balance_type.toUpperCase()}
     </span>
   );
 }

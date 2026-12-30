@@ -11,10 +11,11 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ArrowLeft, CheckCircle, CreditCard, Download } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import { tr } from '@/i18n';
 
 const MONTHS = [
-  'January','February','March','April','May','June',
-  'July','August','September','October','November','December',
+  tr('January'),tr('February'),tr('March'),tr('April'),tr('May'),tr('June'),
+  tr('July'),tr('August'),tr('September'),tr('October'),tr('November'),tr('December'),
 ];
 
 const statusVariant: Record<string, 'warning' | 'info' | 'success'> = {
@@ -37,7 +38,7 @@ function PaymentVouchersSummary({ entries }: { entries: PayrollEntry[] }) {
   return (
     <Card>
       <CardHeader>
-        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Payment Vouchers</p>
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Payment Vouchers')}</p>
       </CardHeader>
       <div className="divide-y divide-gray-100 dark:divide-gray-700">
         {rows.map((row) => (
@@ -55,7 +56,7 @@ function PaymentVouchersSummary({ entries }: { entries: PayrollEntry[] }) {
 }
 
 export default function PayrollRunDetail() {
-  usePageTitle('Payroll Run Detail');
+  usePageTitle(tr('Payroll Run Detail'));
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -129,7 +130,7 @@ export default function PayrollRunDetail() {
   };
 
   if (isLoading || !data) {
-    return <div className="p-8 text-center text-gray-500">Loading payroll run...</div>;
+    return <div className="p-8 text-center text-gray-500">{tr('Loading payroll run...')}</div>;
   }
 
   const run = data;
@@ -172,7 +173,7 @@ export default function PayrollRunDetail() {
 
   const columnHeaders = [
     ...(isApproved && canEdit ? [''] : []),
-    'Employee', 'Present / Working', 'Gross', 'PF (Emp)', 'ESI (Emp)', 'PT', 'TDS', 'Deductions', 'Net Salary', '',
+    tr('Employee'), tr('Present / Working'), tr('Gross'), 'PF (Emp)', 'ESI (Emp)', 'PT', 'TDS', tr('Deductions'), tr('Net Salary'), '',
   ];
 
   return (
@@ -184,18 +185,18 @@ export default function PayrollRunDetail() {
             <ArrowLeft className="h-5 w-5 text-gray-500" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Payroll — {period}</h1>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Payroll —')} {period}</h1>
             <div className="mt-1 flex items-center gap-2 text-sm text-gray-500">
               <Badge variant={statusVariant[run.status]}>{run.status.charAt(0).toUpperCase() + run.status.slice(1)}</Badge>
-              <span>{run.working_days} working days</span>
+              <span>{run.working_days} {tr('working days')}</span>
             </div>
           </div>
         </div>
         <div className="flex gap-2">
           {isDraft && canEdit && (
-            <Button onClick={() => { if (confirm('Approve payroll and post journal entry?')) approveMutation.mutate(); }} loading={approveMutation.isPending}>
+            <Button onClick={() => { if (confirm(tr('Approve payroll and post journal entry?'))) approveMutation.mutate(); }} loading={approveMutation.isPending}>
               <CheckCircle className="mr-2 h-4 w-4" />
-              Approve & Post
+              {tr('Approve & Post')}
             </Button>
           )}
         </div>
@@ -204,10 +205,10 @@ export default function PayrollRunDetail() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {[
-          { label: 'Gross Salary', value: formatCurrency(run.total_gross), color: 'blue' },
-          { label: 'Total Deductions', value: formatCurrency(run.total_deductions), color: 'orange' },
-          { label: 'Net Payable', value: formatCurrency(run.total_net), color: 'green' },
-          { label: 'Employer PF + ESI', value: formatCurrency(Number(run.total_pf_employer) + Number(run.total_esi_employer)), color: 'purple' },
+          { label: tr('Gross Salary'), value: formatCurrency(run.total_gross), color: 'blue' },
+          { label: tr('Total Deductions'), value: formatCurrency(run.total_deductions), color: 'orange' },
+          { label: tr('Net Payable'), value: formatCurrency(run.total_net), color: 'green' },
+          { label: tr('Employer PF + ESI'), value: formatCurrency(Number(run.total_pf_employer) + Number(run.total_esi_employer)), color: 'purple' },
         ].map(({ label, value, color }) => (
           <Card key={label}>
             <div className="p-4">
@@ -221,7 +222,7 @@ export default function PayrollRunDetail() {
       {/* Entries Table */}
       <Card>
         <CardHeader>
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Employee-wise Breakdown</p>
+          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Employee-wise Breakdown')}</p>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -282,7 +283,7 @@ export default function PayrollRunDetail() {
                           onClick={() => saveEntryDays(entry)}
                           className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-700 hover:bg-green-200 dark:bg-green-900 dark:text-green-300"
                         >
-                          Save
+                          {tr('Save')}
                         </button>
                       </div>
                     ) : (
@@ -304,7 +305,7 @@ export default function PayrollRunDetail() {
                     <span className="font-bold text-green-700 dark:text-green-400">{formatCurrency(entry.net_salary)}</span>
                     {entry.is_paid && (
                       <div className="mt-0.5">
-                        <span className="text-xs font-medium text-green-600 dark:text-green-400">Paid</span>
+                        <span className="text-xs font-medium text-green-600 dark:text-green-400">{tr('Paid')}</span>
                         {entry.payment_voucher?.voucher_number && (
                           <span className="ml-1 font-mono text-xs text-gray-400">({entry.payment_voucher.voucher_number})</span>
                         )}
@@ -315,7 +316,7 @@ export default function PayrollRunDetail() {
                     <button
                       onClick={() => downloadPayslip(entry)}
                       className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                      title="Download Payslip"
+                      title={tr('Download Payslip')}
                     >
                       <Download className="h-4 w-4 text-gray-500" />
                     </button>
@@ -330,8 +331,7 @@ export default function PayrollRunDetail() {
         {isApproved && canEdit && selectedEntryIds.size > 0 && (
           <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
             <span className="text-sm text-gray-600 dark:text-gray-400">
-              {selectedEntryIds.size} employee{selectedEntryIds.size > 1 ? 's' : ''} selected
-              &nbsp;—&nbsp;
+              {selectedEntryIds.size} {selectedEntryIds.size > 1 ? tr('employees') : tr('employee')} {tr('selected  — ')}
               <span className="font-semibold text-gray-800 dark:text-gray-200">{formatCurrency(selectedNetTotal)}</span>
             </span>
             <select
@@ -345,7 +345,7 @@ export default function PayrollRunDetail() {
                 </option>
               ))}
               {(!cashBankLedgers || cashBankLedgers.length === 0) && (
-                <option value="" disabled>No cash/bank ledgers found</option>
+                <option value="" disabled>{tr('No cash/bank ledgers found')}</option>
               )}
             </select>
             <Button
@@ -353,7 +353,7 @@ export default function PayrollRunDetail() {
               loading={markPaidMutation.isPending}
             >
               <CreditCard className="mr-2 h-4 w-4" />
-              Confirm Payment ({selectedEntryIds.size})
+              {tr('Confirm Payment (')}{selectedEntryIds.size})
             </Button>
           </div>
         )}
@@ -362,7 +362,7 @@ export default function PayrollRunDetail() {
       {/* Journal Link */}
       {run.voucher_id && (
         <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
-          Journal entry posted. Voucher: <span className="font-mono font-semibold">{run.voucher_id}</span>
+          {tr('Journal entry posted. Voucher:')} <span className="font-mono font-semibold">{run.voucher_id}</span>
         </div>
       )}
 

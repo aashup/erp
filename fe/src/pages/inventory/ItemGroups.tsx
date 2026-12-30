@@ -18,6 +18,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
+import { tr } from '@/i18n';
 
 // ---------------------------------------------------------------------------
 // Tree helpers
@@ -123,7 +124,7 @@ function CollapsibleRow({ node, depth, expandedSet, toggleExpand, searchTerm, on
               {group.name}
             </span>
             {!group.is_active && (
-              <Badge variant="default" className="ml-2 text-[10px]">Inactive</Badge>
+              <Badge variant="default" className="ml-2 text-[10px]">{tr('Inactive')}</Badge>
             )}
           </div>
         </td>
@@ -134,7 +135,7 @@ function CollapsibleRow({ node, depth, expandedSet, toggleExpand, searchTerm, on
               <button
                 onClick={(e) => { e.stopPropagation(); onEdit(group); }}
                 className="rounded p-1 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-blue-600 dark:text-blue-400 transition-colors"
-                title="Edit"
+                title={tr('Edit')}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -143,10 +144,10 @@ function CollapsibleRow({ node, depth, expandedSet, toggleExpand, searchTerm, on
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (confirm(`Delete "${group.name}"?`)) onDelete(group.id);
+                  if (confirm(tr('Delete "{name}"?', { name: group.name }))) onDelete(group.id);
                 }}
                 className="rounded p-1 hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 transition-colors"
-                title="Delete"
+                title={tr('Delete')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -224,11 +225,11 @@ function GroupModal({ open, editGroup, allGroups, onClose, onSave, saving }: Gro
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={editGroup ? 'Edit Item Group' : 'New Item Group'}>
+    <Modal open={open} onClose={onClose} title={editGroup ? tr('Edit Item Group') : tr('New Item Group')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Name <span className="text-red-500">*</span>
+            {tr('Name')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -236,20 +237,20 @@ function GroupModal({ open, editGroup, allGroups, onClose, onSave, saving }: Gro
             onChange={(e) => setName(e.target.value)}
             required
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-            placeholder="e.g. Medicine, Grocery"
+            placeholder={tr('e.g. Medicine, Grocery')}
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Parent Group
+            {tr('Parent Group')}
           </label>
           <select
             value={parentId ?? ''}
             onChange={(e) => setParentId(e.target.value || null)}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">None (Root level)</option>
+            <option value="">{tr('None (Root level)')}</option>
             {parentOptions.map((g) => (
               <option key={g.id} value={g.id}>{g.name}</option>
             ))}
@@ -266,7 +267,7 @@ function GroupModal({ open, editGroup, allGroups, onClose, onSave, saving }: Gro
               className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600"
             />
             <label htmlFor="is_active" className="text-sm font-medium text-gray-700 dark:text-gray-200">
-              Active
+              {tr('Active')}
             </label>
           </div>
         )}
@@ -277,14 +278,14 @@ function GroupModal({ open, editGroup, allGroups, onClose, onSave, saving }: Gro
             onClick={onClose}
             className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
           >
-            Cancel
+            {tr('Cancel')}
           </button>
           <button
             type="submit"
             disabled={saving || !name}
             className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
           >
-            {saving ? 'Saving...' : editGroup ? 'Save Changes' : 'Create'}
+            {saving ? tr('Saving...') : editGroup ? tr('Save Changes') : tr('Create')}
           </button>
         </div>
       </form>
@@ -297,7 +298,7 @@ function GroupModal({ open, editGroup, allGroups, onClose, onSave, saving }: Gro
 // ---------------------------------------------------------------------------
 
 export default function ItemGroups() {
-  usePageTitle('Item Groups');
+  usePageTitle(tr('Item Groups'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canCreate = hasPermission('inventory.create');
@@ -346,9 +347,9 @@ export default function ItemGroups() {
       queryClient.invalidateQueries({ queryKey: ['item-groups'] });
       setShowModal(false);
       setEditGroup(null);
-      toast.success('Item group created');
+      toast.success(tr('Item group created'));
     },
-    onError: () => toast.error('Failed to create item group'),
+    onError: () => toast.error(tr('Failed to create item group')),
   });
 
   const updateMutation = useMutation({
@@ -358,18 +359,18 @@ export default function ItemGroups() {
       queryClient.invalidateQueries({ queryKey: ['item-groups'] });
       setShowModal(false);
       setEditGroup(null);
-      toast.success('Item group updated');
+      toast.success(tr('Item group updated'));
     },
-    onError: () => toast.error('Failed to update item group'),
+    onError: () => toast.error(tr('Failed to update item group')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => itemGroupsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['item-groups'] });
-      toast.success('Item group deleted');
+      toast.success(tr('Item group deleted'));
     },
-    onError: () => toast.error('Failed to delete item group'),
+    onError: () => toast.error(tr('Failed to delete item group')),
   });
 
   const openCreate = () => {
@@ -395,9 +396,9 @@ export default function ItemGroups() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Item Groups</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Item Groups')}</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {allGroups.length} {allGroups.length === 1 ? 'group' : 'groups'}
+            {allGroups.length} {allGroups.length === 1 ? tr('group') : tr('groups')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -406,7 +407,7 @@ export default function ItemGroups() {
             className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-3.5 w-3.5" />
-            Filters
+            {tr('Filters')}
           </button>
           {canCreate && (
             <button
@@ -414,20 +415,20 @@ export default function ItemGroups() {
               className="flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-700"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Group
+              {tr('Add Group')}
             </button>
           )}
           <button
             onClick={expandAll}
             className="hidden sm:inline-block rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Expand All
+            {tr('Expand All')}
           </button>
           <button
             onClick={collapseAll}
             className="hidden sm:inline-block rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Collapse All
+            {tr('Collapse All')}
           </button>
         </div>
       </div>
@@ -440,7 +441,7 @@ export default function ItemGroups() {
       ) : allGroups.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
           <p className="text-gray-500 dark:text-gray-400">
-            No item groups found. Create your first group to organize items.
+            {tr('No item groups found. Create your first group to organize items.')}
           </p>
         </div>
       ) : (
@@ -450,11 +451,11 @@ export default function ItemGroups() {
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900">
                   <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
-                    Group Name
+                    {tr('Group Name')}
                   </th>
                   {(canEdit || canDelete) && (
                     <th className="w-24 px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">
-                      Actions
+                      {tr('Actions')}
                     </th>
                   )}
                 </tr>
@@ -498,11 +499,11 @@ export default function ItemGroups() {
         {/* Search */}
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-            Search
+            {tr('Search')}
           </label>
           <input
             type="text"
-            placeholder="Search groups..."
+            placeholder={tr('Search groups...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -514,7 +515,7 @@ export default function ItemGroups() {
           onClick={() => setSearchTerm('')}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

@@ -7,14 +7,15 @@ import {
   BookOpen,
   ChevronRight,
 } from "lucide-react";
+import { tr } from "@/i18n";
 
 const VOUCHER_TYPES = [
   {
     key: "contra",
-    label: "Contra",
+    label: tr('Contra'),
     shortcut: "F4",
     purpose:
-      "Fund transfers between Cash and Bank or between two Bank accounts.",
+      tr('Fund transfers between Cash and Bank or between two Bank accounts.'),
     icon: ArrowLeftRight,
     color:
       "border-purple-200 dark:border-purple-800 hover:border-purple-400 dark:hover:border-purple-600",
@@ -24,10 +25,10 @@ const VOUCHER_TYPES = [
   },
   {
     key: "payment",
-    label: "Payment",
+    label: tr('Payment'),
     shortcut: "F5",
     purpose:
-      "All types of payments (Cash/Bank) made to parties or for expenses.",
+      tr('All types of payments (Cash/Bank) made to parties or for expenses.'),
     icon: CreditCard,
     color:
       "border-red-200 dark:border-red-800 hover:border-red-400 dark:hover:border-red-600",
@@ -37,9 +38,9 @@ const VOUCHER_TYPES = [
   },
   {
     key: "receipt",
-    label: "Receipt",
+    label: tr('Receipt'),
     shortcut: "F6",
-    purpose: "All money received (Cash/Bank) from customers or other sources.",
+    purpose: tr('All money received (Cash/Bank) from customers or other sources.'),
     icon: HandCoins,
     color:
       "border-green-200 dark:border-green-800 hover:border-green-400 dark:hover:border-green-600",
@@ -49,9 +50,9 @@ const VOUCHER_TYPES = [
   },
   {
     key: "journal",
-    label: "Journal",
+    label: tr('Journal'),
     shortcut: "F7",
-    purpose: "Adjustment entries, depreciation, and non-cash transactions.",
+    purpose: tr('Adjustment entries, depreciation, and non-cash transactions.'),
     icon: BookOpen,
     color:
       "border-blue-200 dark:border-blue-800 hover:border-blue-400 dark:hover:border-blue-600",
@@ -84,17 +85,17 @@ const VOUCHER_TYPES = [
 ];
 
 export default function VouchersHub() {
-  usePageTitle("Vouchers Entry");
+  usePageTitle(tr('Vouchers Entry'));
   const navigate = useNavigate();
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Vouchers Entry
+          {tr('Vouchers Entry')}
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Select a voucher type to view entries or create a new one.
+          {tr('Select a voucher type to view entries or create a new one.')}
         </p>
       </div>
 

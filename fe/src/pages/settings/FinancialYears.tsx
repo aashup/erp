@@ -17,30 +17,31 @@ import { SlideSelect } from '@/components/ui/SlideSelect';
 import type { SlideSelectOption } from '@/components/ui/SlideSelect';
 import { Plus, Pencil, Trash2, Star, Lock, Unlock, ArrowUp, ArrowDown, Hash } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { locale, tr } from '@/i18n';
 
 const schema = z.object({
-  label: z.string().min(1, 'Label is required (e.g. 2024-25)'),
-  start_date: z.string().min(1, 'Start date is required'),
-  end_date: z.string().min(1, 'End date is required'),
+  label: z.string().min(1, tr('Label is required (e.g. 2024-25)')),
+  start_date: z.string().min(1, tr('Start date is required')),
+  end_date: z.string().min(1, tr('End date is required')),
   is_current: z.boolean().optional(),
 });
 
 type FYForm = z.infer<typeof schema>;
 
-const formatDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+const formatDate = (d: string) => new Date(d).toLocaleDateString(locale(), { day: '2-digit', month: 'short', year: 'numeric' });
 
 const DOC_TYPE_LABELS: Record<string, string> = {
-  purchase_order: 'Purchase Order',
-  sales_order: 'Sales Order',
-  purchase_invoice: 'Purchase Invoice',
-  sales_invoice: 'Sales Invoice',
-  contra: 'Contra',
-  payment: 'Payment',
-  receipt: 'Receipt',
-  journal: 'Journal',
-  purchase: 'Purchase',
-  sales: 'Sales',
-  payroll: 'Payroll',
+  purchase_order: tr('Purchase Order'),
+  sales_order: tr('Sales Order'),
+  purchase_invoice: tr('Purchase Invoice'),
+  sales_invoice: tr('Sales Invoice'),
+  contra: tr('Contra'),
+  payment: tr('Payment'),
+  receipt: tr('Receipt'),
+  journal: tr('Journal'),
+  purchase: tr('Purchase'),
+  sales: tr('Sales'),
+  payroll: tr('Payroll'),
 };
 
 const DOC_TYPE_ORDER = [
@@ -49,7 +50,7 @@ const DOC_TYPE_ORDER = [
 ];
 
 export default function FinancialYears() {
-  usePageTitle('Financial Years');
+  usePageTitle(tr('Financial Years'));
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [editFY, setEditFY] = useState<FinancialYear | null>(null);
@@ -89,9 +90,9 @@ export default function FinancialYears() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['financial-years'] });
       closeModal();
-      toast.success('Financial year created');
+      toast.success(tr('Financial year created'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to create'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to create')),
   });
 
   const updateMutation = useMutation({
@@ -100,27 +101,27 @@ export default function FinancialYears() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['financial-years'] });
       closeModal();
-      toast.success('Financial year updated');
+      toast.success(tr('Financial year updated'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to update'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to update')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => financialYearsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['financial-years'] });
-      toast.success('Financial year deleted');
+      toast.success(tr('Financial year deleted'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Cannot delete'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Cannot delete')),
   });
 
   const setCurrentMutation = useMutation({
     mutationFn: (id: string) => financialYearsApi.setCurrent(id),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['financial-years'] });
-      toast.success(res.data.message || 'Default financial year updated');
+      toast.success(res.data.message || tr('Default financial year updated'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed')),
   });
 
   const toggleLockMutation = useMutation({
@@ -128,15 +129,15 @@ export default function FinancialYears() {
       financialYearsApi.update(id, { is_locked: locked }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['financial-years'] });
-      toast.success('Lock status updated');
+      toast.success(tr('Lock status updated'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed')),
   });
 
   const updateCounterMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: { prefix: string | null; next_number: number } }) =>
       documentCountersApi.update(id, data),
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to update counter'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to update counter')),
   });
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FYForm>({
@@ -165,7 +166,7 @@ export default function FinancialYears() {
     setEditFY(null);
     const firstAvailable = fyYearOptions[0];
     if (!firstAvailable) {
-      toast('All available financial years have already been created.');
+      toast(tr('All available financial years have already been created.'));
       return;
     }
     const fyStartYear = Number(firstAvailable.value);
@@ -219,7 +220,7 @@ export default function FinancialYears() {
     });
 
     if (changed.length === 0) {
-      toast('No changes to save.');
+      toast(tr('No changes to save.'));
       return;
     }
 
@@ -233,7 +234,7 @@ export default function FinancialYears() {
         )
       );
       queryClient.invalidateQueries({ queryKey: ['document-counters', countersFY?.id] });
-      toast.success('Document counters saved');
+      toast.success(tr('Document counters saved'));
     } catch {
       // individual errors handled by the API
     }
@@ -266,7 +267,7 @@ export default function FinancialYears() {
       accessorKey: 'label',
       header: () => (
         <button onClick={() => handleSort('label')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Financial Year {renderSortIcon('label')}
+          {tr('Financial Year')} {renderSortIcon('label')}
         </button>
       ),
     },
@@ -275,7 +276,7 @@ export default function FinancialYears() {
       accessorKey: 'start_date',
       header: () => (
         <button onClick={() => handleSort('start_date')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Start Date {renderSortIcon('start_date')}
+          {tr('Start Date')} {renderSortIcon('start_date')}
         </button>
       ),
       cell: ({ getValue }) => formatDate(getValue() as string),
@@ -285,7 +286,7 @@ export default function FinancialYears() {
       accessorKey: 'end_date',
       header: () => (
         <button onClick={() => handleSort('end_date')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          End Date {renderSortIcon('end_date')}
+          {tr('End Date')} {renderSortIcon('end_date')}
         </button>
       ),
       cell: ({ getValue }) => formatDate(getValue() as string),
@@ -295,13 +296,13 @@ export default function FinancialYears() {
       accessorKey: 'is_current',
       header: () => (
         <button onClick={() => handleSort('is_current')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Default {renderSortIcon('is_current')}
+          {tr('Default')} {renderSortIcon('is_current')}
         </button>
       ),
       cell: ({ row }) =>
         row.original.is_current ? (
           <Badge variant="success">
-            <Star className="mr-1 h-3 w-3" /> Current
+            <Star className="mr-1 h-3 w-3" /> {tr('Current')}
           </Badge>
         ) : (
           <button
@@ -309,13 +310,13 @@ export default function FinancialYears() {
             disabled={setCurrentMutation.isPending}
             className="rounded px-2 py-1 text-xs font-medium text-gray-500 hover:bg-primary-50 hover:text-primary-700 dark:text-gray-400 dark:hover:bg-primary-900/30 dark:hover:text-primary-300"
           >
-            Set as default
+            {tr('Set as default')}
           </button>
         ),
     },
     {
       accessorKey: 'is_locked',
-      header: 'Lock',
+      header: tr('Lock'),
       cell: ({ row }) => {
         const fy = row.original;
         return (
@@ -323,7 +324,7 @@ export default function FinancialYears() {
             onClick={() => toggleLockMutation.mutate({ id: fy.id, locked: !fy.is_locked })}
             disabled={toggleLockMutation.isPending}
             className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-            title={fy.is_locked ? 'Unlock this year' : 'Lock this year'}
+            title={fy.is_locked ? tr('Unlock this year') : tr('Lock this year')}
           >
             {fy.is_locked ? (
               <Lock className="h-4 w-4 text-red-500" />
@@ -342,7 +343,7 @@ export default function FinancialYears() {
           <button
             onClick={() => setCountersFY(row.original)}
             className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-            title="Document Counters"
+            title={tr('Document Counters')}
           >
             <Hash className="h-4 w-4 text-blue-500 dark:text-blue-400" />
           </button>
@@ -355,7 +356,7 @@ export default function FinancialYears() {
           {!row.original.is_current && (
             <button
               onClick={() => {
-                if (confirm('Delete this financial year?')) deleteMutation.mutate(row.original.id);
+                if (confirm(tr('Delete this financial year?'))) deleteMutation.mutate(row.original.id);
               }}
               className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
             >
@@ -370,48 +371,47 @@ export default function FinancialYears() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Financial Years</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Financial Years')}</h1>
         <Button onClick={openCreate}>
-          <Plus className="mr-2 h-4 w-4" /> Add Financial Year
+          <Plus className="mr-2 h-4 w-4" /> {tr('Add Financial Year')}
         </Button>
       </div>
 
       <Card>
         <CardHeader>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Manage financial years. The <strong>current</strong> year is used as default for all new entries. Lock a year to prevent any changes.
-            Use the <Hash className="inline h-3.5 w-3.5 text-blue-500" /> icon to configure document numbering counters per year.
+            {tr('Manage financial years. The current year is used as default for all new entries. Lock a year to prevent any changes. To configure document numbering counters for a year, click')} <Hash className="inline h-3.5 w-3.5 text-blue-500" />.
           </p>
         </CardHeader>
         <DataTable columns={columns} data={data?.data ?? []} loading={isLoading} />
       </Card>
 
       {/* FY Create/Edit Modal */}
-      <Modal open={showModal} onClose={closeModal} title={editFY ? 'Edit Financial Year' : 'New Financial Year'}>
+      <Modal open={showModal} onClose={closeModal} title={editFY ? tr('Edit Financial Year') : tr('New Financial Year')}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {!editFY ? (
             <>
               <SlideSelect
                 name="year"
-                label="Financial Year"
-                panelTitle="Select Financial Year"
+                label={tr('Financial Year')}
+                panelTitle={tr('Select Financial Year')}
                 options={fyYearOptions}
                 value={String(selectedYear)}
                 onChange={(val) => handleYearChange(Number(val))}
               />
               <div className="grid grid-cols-3 gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50">
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Label</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{tr('Label')}</p>
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-200">{watch('label')}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Start Date</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{tr('Start Date')}</p>
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
                     {watch('start_date') ? formatDate(watch('start_date')) : '—'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">End Date</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{tr('End Date')}</p>
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
                     {watch('end_date') ? formatDate(watch('end_date')) : '—'}
                   </p>
@@ -422,7 +422,7 @@ export default function FinancialYears() {
             <>
               <Input
                 id="label"
-                label="Label"
+                label={tr('Label')}
                 placeholder="2024-25"
                 error={errors.label?.message}
                 {...register('label')}
@@ -430,14 +430,14 @@ export default function FinancialYears() {
               <div className="grid grid-cols-2 gap-4">
                 <Input
                   id="start_date"
-                  label="Start Date"
+                  label={tr('Start Date')}
                   type="date"
                   error={errors.start_date?.message}
                   {...register('start_date')}
                 />
                 <Input
                   id="end_date"
-                  label="End Date"
+                  label={tr('End Date')}
                   type="date"
                   error={errors.end_date?.message}
                   {...register('end_date')}
@@ -447,12 +447,12 @@ export default function FinancialYears() {
           )}
           <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
             <input type="checkbox" className="rounded" {...register('is_current')} />
-            Set as current (default) financial year
+            {tr('Set as current (default) financial year')}
           </label>
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={closeModal}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={closeModal}>{tr('Cancel')}</Button>
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-              {editFY ? 'Update' : 'Create'}
+              {editFY ? tr('Update') : tr('Create')}
             </Button>
           </div>
         </form>
@@ -462,21 +462,21 @@ export default function FinancialYears() {
       <Modal
         open={!!countersFY}
         onClose={closeCountersModal}
-        title={`Document Counters — ${countersFY?.label ?? ''}`}
+        title={tr('Document Counters — {value}', { value: countersFY?.label ?? '' })}
         size="lg"
       >
         {countersData?.is_locked && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
             <Lock className="h-4 w-4 shrink-0" />
-            <span>Read-only: transactions have been recorded in this financial year.</span>
+            <span>{tr('Read-only: transactions have been recorded in this financial year.')}</span>
           </div>
         )}
 
         {countersLoading ? (
-          <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Loading counters…</div>
+          <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">{tr('Loading counters…')}</div>
         ) : sortedCounters.length === 0 ? (
           <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-            No counters found. They are created automatically when you add a new financial year.
+            {tr('No counters found. They are created automatically when you add a new financial year.')}
           </div>
         ) : (
           <>
@@ -484,9 +484,9 @@ export default function FinancialYears() {
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-800">
                   <tr>
-                    <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-300">Document Type</th>
-                    <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-300">Prefix</th>
-                    <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-300">Next Number</th>
+                    <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-300">{tr('Document Type')}</th>
+                    <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-300">{tr('Prefix')}</th>
+                    <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-300">{tr('Next Number')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -508,7 +508,7 @@ export default function FinancialYears() {
                                 [counter.id]: { ...prev[counter.id], prefix: e.target.value },
                               }))
                             }
-                            placeholder="e.g. INV-"
+                            placeholder={tr('e.g. INV-')}
                             className="w-32 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 focus:border-primary-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                           />
                         )}
@@ -540,10 +540,10 @@ export default function FinancialYears() {
             {!countersData?.is_locked && (
               <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
                 <Button type="button" variant="secondary" onClick={closeCountersModal}>
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
                 <Button onClick={handleSaveCounters} loading={updateCounterMutation.isPending}>
-                  Save Changes
+                  {tr('Save Changes')}
                 </Button>
               </div>
             )}

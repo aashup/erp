@@ -1,19 +1,20 @@
 import { Link } from "react-router-dom";
 import { TrendingUp, TrendingDown, Package, Users } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { tr } from "@/i18n";
 
 const QUICK_ACTIONS = [
-  { name: "New Sales Invoice",    href: "/sales/invoices",   icon: TrendingUp   },
-  { name: "New Purchase Order",   href: "/purchase/orders",  icon: TrendingDown },
-  { name: "Add Item",             href: "/inventory/items",  icon: Package      },
-  { name: "Add Party",            href: "/parties",          icon: Users        },
+  { name: tr('New Sales Invoice'),    href: "/sales/invoices",   icon: TrendingUp   },
+  { name: tr('New Purchase Order'),   href: "/purchase/orders",  icon: TrendingDown },
+  { name: tr('Add Item'),             href: "/inventory/items",  icon: Package      },
+  { name: tr('Add Party'),            href: "/parties",          icon: Users        },
 ];
 
 export function QuickActions() {
   return (
     <Card>
       <CardHeader>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Quick Actions</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{tr('Quick Actions')}</h3>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 gap-3">

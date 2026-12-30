@@ -12,6 +12,7 @@ import { authApi } from '@/api/auth';
 import { usersApi } from '@/api/users';
 import { LogOut } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 export function AppLayout() {
   const { isAuthenticated, user, updateUser, isImpersonating, endImpersonation } = useAuthStore();
@@ -42,7 +43,7 @@ export function AppLayout() {
       if (user?.id) await usersApi.revokeImpersonation(user.id).catch(() => {});
     } finally {
       endImpersonation();
-      toast.success('Returned to your account');
+      toast.success(tr('Returned to your account'));
       navigate('/users');
     }
   };
@@ -57,14 +58,14 @@ export function AppLayout() {
       {isImpersonating && (
         <div className="sticky top-0 z-50 flex items-center justify-between bg-amber-500 px-4 py-2 text-sm font-medium text-white shadow-md">
           <span>
-            Impersonating <strong>{user?.name}</strong> ({user?.email}) — you are acting as this user
+            {tr('Impersonating')} <strong>{user?.name}</strong> ({user?.email}{tr(') — you are acting as this user')}
           </span>
           <button
             onClick={handleStopImpersonating}
             className="flex items-center gap-1.5 rounded bg-white/20 px-3 py-1 text-xs font-semibold hover:bg-white/30 transition-colors"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Exit Impersonation
+            {tr('Exit Impersonation')}
           </button>
         </div>
       )}

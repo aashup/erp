@@ -5,6 +5,7 @@ import { purchaseOrdersApi } from '@/api/purchase';
 import type { PurchaseOrder } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { tr } from '@/i18n';
 
 interface Props {
   po: PurchaseOrder;
@@ -55,37 +56,37 @@ export function ReceiveItemsDialog({ po, open, onClose, onSuccess }: Props) {
       });
     },
     onSuccess: (res) => {
-      toast.success(res.data?.message ?? 'Items received successfully');
+      toast.success(res.data?.message ?? tr('Items received successfully'));
       onSuccess();
     },
     onError: (err: unknown) => {
       const msg = (err as { message?: string; response?: { data?: { message?: string } } });
-      toast.error(msg?.response?.data?.message ?? msg?.message ?? 'Failed to receive items');
+      toast.error(msg?.response?.data?.message ?? msg?.message ?? tr('Failed to receive items'));
     },
   });
 
   const handleSubmit = () => {
     const hasQty = pendingLines.some((l) => parseFloat(quantities[l.id] ?? '0') > 0);
     if (!hasQty) {
-      toast.error('Enter at least one quantity to receive');
+      toast.error(tr('Enter at least one quantity to receive'));
       return;
     }
     mutation.mutate();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Receive Items — PO ${po.po_number}`} size="xl">
+    <Modal open={open} onClose={onClose} title={tr('Receive Items — PO {po_number}', { po_number: po.po_number })} size="xl">
       <div className="space-y-4">
         {/* Line items table */}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                <th className="pb-2 pr-3">Item</th>
-                <th className="pb-2 pr-3 text-right">Ordered</th>
-                <th className="pb-2 pr-3 text-right">Received</th>
-                <th className="pb-2 pr-3 text-right">Pending</th>
-                <th className="pb-2 text-right">Receive Now</th>
+                <th className="pb-2 pr-3">{tr('Item')}</th>
+                <th className="pb-2 pr-3 text-right">{tr('Ordered')}</th>
+                <th className="pb-2 pr-3 text-right">{tr('Received')}</th>
+                <th className="pb-2 pr-3 text-right">{tr('Pending')}</th>
+                <th className="pb-2 text-right">{tr('Receive Now')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -124,7 +125,7 @@ export function ReceiveItemsDialog({ po, open, onClose, onSuccess }: Props) {
               {pendingLines.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-6 text-center text-gray-500 dark:text-gray-400">
-                    All items have been fully received.
+                    {tr('All items have been fully received.')}
                   </td>
                 </tr>
               )}
@@ -137,7 +138,7 @@ export function ReceiveItemsDialog({ po, open, onClose, onSuccess }: Props) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-gray-200 dark:border-gray-700 pt-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                Receipt Date <span className="text-gray-400">(optional)</span>
+                {tr('Receipt Date')} <span className="text-gray-400">{tr('(optional)')}</span>
               </label>
               <input
                 type="date"
@@ -148,11 +149,11 @@ export function ReceiveItemsDialog({ po, open, onClose, onSuccess }: Props) {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                Notes <span className="text-gray-400">(optional)</span>
+                {tr('Notes')} <span className="text-gray-400">{tr('(optional)')}</span>
               </label>
               <input
                 type="text"
-                placeholder="e.g. Partial delivery, batch 1"
+                placeholder={tr('e.g. Partial delivery, batch 1')}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -164,11 +165,11 @@ export function ReceiveItemsDialog({ po, open, onClose, onSuccess }: Props) {
         {/* Actions */}
         <div className="flex justify-end gap-2 border-t border-gray-200 dark:border-gray-700 pt-4">
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           {pendingLines.length > 0 && (
             <Button onClick={handleSubmit} disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving…' : 'Receive Items'}
+              {mutation.isPending ? tr('Saving…') : tr('Receive Items')}
             </Button>
           )}
         </div>

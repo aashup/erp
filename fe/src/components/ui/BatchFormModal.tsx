@@ -8,9 +8,10 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 const schema = z.object({
-  batch_number: z.string().min(1, 'Batch number is required'),
+  batch_number: z.string().min(1, tr('Batch number is required')),
   manufacturing_date: z.string().optional(),
   expiry_date: z.string().optional(),
   purchase_price: z.union([z.coerce.number().min(0), z.nan()])
@@ -26,7 +27,7 @@ const schema = z.object({
     }
     return true;
   },
-  { message: 'Expiry date must be on or after manufacturing date', path: ['expiry_date'] }
+  { message: tr('Expiry date must be on or after manufacturing date'), path: ['expiry_date'] }
 );
 
 type BatchFormData = z.infer<typeof schema>;
@@ -52,12 +53,12 @@ export function BatchFormModal({ open, onClose, itemId, itemName, onCreated }: B
     onSuccess: (res) => {
       const batch = res.data.data as Batch;
       queryClient.invalidateQueries({ queryKey: ['batches', itemId] });
-      toast.success('Batch created');
+      toast.success(tr('Batch created'));
       reset();
       onCreated?.(batch);
       onClose();
     },
-    onError: () => toast.error('Failed to create batch'),
+    onError: () => toast.error(tr('Failed to create batch')),
   });
 
   const handleClose = () => { reset(); onClose(); };
@@ -65,32 +66,32 @@ export function BatchFormModal({ open, onClose, itemId, itemName, onCreated }: B
   const onSubmit = (data: BatchFormData) => mutation.mutate(data);
 
   return (
-    <Modal open={open} onClose={handleClose} title={itemName ? `New Batch — ${itemName}` : 'New Batch'}>
+    <Modal open={open} onClose={handleClose} title={itemName ? tr('New Batch — {itemName}', { itemName }) : tr('New Batch')}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
             <Input
               id="batch_number"
-              label="Batch Number"
-              placeholder="e.g. BT-2024-001"
+              label={tr('Batch Number')}
+              placeholder={tr('e.g. BT-2024-001')}
               error={errors.batch_number?.message}
               {...register('batch_number')}
             />
           </div>
-          <Input id="manufacturing_date" label="Manufacturing Date" type="date" {...register('manufacturing_date')} />
+          <Input id="manufacturing_date" label={tr('Manufacturing Date')} type="date" {...register('manufacturing_date')} />
           <Input
             id="expiry_date"
-            label="Expiry Date"
+            label={tr('Expiry Date')}
             type="date"
             error={errors.expiry_date?.message}
             {...register('expiry_date')}
           />
-          <Input id="purchase_price" label="Purchase Price (₹)" type="number" step="0.01" min="0" {...register('purchase_price')} />
-          <Input id="selling_price" label="Selling Price (₹)" type="number" step="0.01" min="0" {...register('selling_price')} />
+          <Input id="purchase_price" label={tr('Purchase Price (₹)')} type="number" step="0.01" min="0" {...register('purchase_price')} />
+          <Input id="selling_price" label={tr('Selling Price (₹)')} type="number" step="0.01" min="0" {...register('selling_price')} />
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-          <Button type="button" variant="secondary" onClick={handleClose}>Cancel</Button>
-          <Button type="submit" loading={mutation.isPending}>Create</Button>
+          <Button type="button" variant="secondary" onClick={handleClose}>{tr('Cancel')}</Button>
+          <Button type="submit" loading={mutation.isPending}>{tr('Create')}</Button>
         </div>
       </form>
     </Modal>

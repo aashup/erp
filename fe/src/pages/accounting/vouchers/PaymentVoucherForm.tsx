@@ -21,6 +21,7 @@ import { LedgerBalanceBadge } from '@/components/accounting/LedgerBalanceBadge';
 import { paymentVoucherSchema, type PaymentVoucherForm as PaymentVoucherFormType } from './schemas';
 import { VoucherFormHeader } from './VoucherFormHeader';
 import { useDateStore } from '@/store/dateStore';
+import { tr } from '@/i18n';
 
 export function PaymentVoucherForm() {
   const navigate = useNavigate();
@@ -33,12 +34,12 @@ export function PaymentVoucherForm() {
     if (!fyBounds) return paymentVoucherSchema;
     return paymentVoucherSchema.superRefine((data, ctx) => {
       if (data.voucher_date && (data.voucher_date < fyBounds.start || data.voucher_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ['voucher_date'] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ['voucher_date'] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
 
-  usePageTitle('New Payment Voucher');
+  usePageTitle(tr('New Payment Voucher'));
 
   const { data: ledgersData } = useQuery({
     queryKey: ['ledgers-all'],
@@ -81,7 +82,7 @@ export function PaymentVoucherForm() {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['vouchers'] });
       const voucherNumber = response.data.data.voucher_number;
-      toast.success(`Payment Voucher ${voucherNumber} created successfully`);
+      toast.success(tr('Payment Voucher {voucherNumber} created successfully', { voucherNumber }));
       navigate('/accounting/vouchers/payment');
     },
   });
@@ -114,7 +115,7 @@ export function PaymentVoucherForm() {
 
       <Card>
         <CardHeader>
-          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Entry Details</h2>
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Entry Details')}</h2>
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
@@ -122,12 +123,12 @@ export function PaymentVoucherForm() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Payment From
+                  {tr('Payment From')}
                 </label>
                 <SlideSelect
                   name="from_ledger_id"
-                  placeholder="Select bank or cash account"
-                  panelTitle="Select Payment From"
+                  placeholder={tr('Select bank or cash account')}
+                  panelTitle={tr('Select Payment From')}
                   options={fromLedgerOptions}
                   value={form.watch('from_ledger_id')}
                   onChange={(val) =>
@@ -139,7 +140,7 @@ export function PaymentVoucherForm() {
               </div>
               <Input
                 id="voucher_date"
-                label="Voucher Date"
+                label={tr('Voucher Date')}
                 type="date"
                 error={form.formState.errors.voucher_date?.message}
                 {...form.register('voucher_date')}
@@ -150,7 +151,7 @@ export function PaymentVoucherForm() {
             <div className="border-t dark:border-gray-700 pt-4">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  Pay To
+                  {tr('Pay To')}
                 </h3>
                 <Button
                   type="button"
@@ -160,7 +161,7 @@ export function PaymentVoucherForm() {
                     append({ ledger_id: '', amount: '' as unknown as number, narration: '' })
                   }
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Add Line
+                  <Plus className="mr-1 h-3 w-3" /> {tr('Add Line')}
                 </Button>
               </div>
 
@@ -170,9 +171,9 @@ export function PaymentVoucherForm() {
 
               {/* Column headers */}
               <div className="hidden sm:grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 px-1 mb-2">
-                <div className="col-span-6">Party / Ledger</div>
-                <div className="col-span-3">Amount (₹)</div>
-                <div className="col-span-2">Note</div>
+                <div className="col-span-6">{tr('Party / Ledger')}</div>
+                <div className="col-span-3">{tr('Amount (₹)')}</div>
+                <div className="col-span-2">{tr('Note')}</div>
                 <div className="col-span-1"></div>
               </div>
 
@@ -195,8 +196,8 @@ export function PaymentVoucherForm() {
                       <div className="col-span-12 sm:col-span-6">
                         <SlideSelect
                           name={`lines.${index}.ledger_id`}
-                          placeholder="Select party or ledger"
-                          panelTitle="Select Ledger"
+                          placeholder={tr('Select party or ledger')}
+                          panelTitle={tr('Select Ledger')}
                           options={lineOptions}
                           value={form.watch(`lines.${index}.ledger_id`)}
                           onChange={(val) =>
@@ -212,7 +213,7 @@ export function PaymentVoucherForm() {
                           type="number"
                           min="0"
                           step="0.01"
-                          placeholder="Amount"
+                          placeholder={tr('Amount')}
                           className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 px-3 text-sm focus:border-primary-500 focus:outline-none"
                           {...form.register(`lines.${index}.amount`)}
                         />
@@ -225,7 +226,7 @@ export function PaymentVoucherForm() {
                       {/* Note */}
                       <div className="col-span-6 sm:col-span-2">
                         <input
-                          placeholder="Note"
+                          placeholder={tr('Note')}
                           className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 px-3 text-sm focus:border-primary-500 focus:outline-none"
                           {...form.register(`lines.${index}.narration`)}
                         />
@@ -249,20 +250,20 @@ export function PaymentVoucherForm() {
 
               {/* Narration */}
               <div className="mt-4">
-                <Input id="narration" label="Narration" {...form.register('narration')} />
+                <Input id="narration" label={tr('Narration')} {...form.register('narration')} />
               </div>
 
               {/* Totals row */}
               <div className="mt-5 border-t dark:border-gray-700 pt-4 flex items-center justify-between text-sm font-semibold">
-                <span className="text-gray-500 dark:text-gray-400">Total Payment:</span>
+                <span className="text-gray-500 dark:text-gray-400">{tr('Total Payment:')}</span>
                 <div className="flex items-center gap-3">
                   <span className={isValid ? 'text-green-600' : 'text-gray-400'}>
                     {formatCurrency(totalAmount)}
                   </span>
                   {isValid ? (
-                    <Badge variant="success">Balanced</Badge>
+                    <Badge variant="success">{tr('Balanced')}</Badge>
                   ) : (
-                    <Badge variant="danger">Enter amounts</Badge>
+                    <Badge variant="danger">{tr('Enter amounts')}</Badge>
                   )}
                 </div>
               </div>
@@ -274,10 +275,10 @@ export function PaymentVoucherForm() {
                 variant="secondary"
                 onClick={() => navigate('/accounting/vouchers/payment')}
               >
-                Cancel
+                {tr('Cancel')}
               </Button>
               <Button type="submit" loading={mutation.isPending} disabled={!isValid}>
-                Create Payment
+                {tr('Create Payment')}
               </Button>
             </div>
           </form>

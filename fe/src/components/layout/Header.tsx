@@ -23,9 +23,11 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { locale, tr } from "@/i18n";
 
 export function Header({
   onMobileMenuToggle,
@@ -51,7 +53,7 @@ export function Header({
 
   const formatHeaderDate = (dateStr: string) => {
     const d = new Date(dateStr + "T00:00:00");
-    return d.toLocaleDateString("en-IN", {
+    return d.toLocaleDateString(locale(), {
       day: "2-digit",
       month: "short",
       year: "2-digit",
@@ -98,8 +100,11 @@ export function Header({
   }, []);
 
   const handleLogout = async () => {
+    if (pendingCount > 0 && !confirm(tr('{pendingCount} change(s) have not been sent to the server. They stay on this computer and are sent when someone from this company signs in here again. Log out?', { pendingCount }))) return;
     try {
       await authApi.logout();
+    } catch {
+      // offline: signing out here is enough
     } finally {
       logout();
       navigate("/login");
@@ -145,7 +150,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6 dark:border-gray-700 dark:bg-gray-900">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           onClick={onMobileMenuToggle}
           className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 md:hidden"
@@ -157,33 +162,33 @@ export function Header({
           <button
             onClick={onMobileMenuToggle}
             className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300 md:block"
-            title="Open sidebar"
+            title={tr('Open sidebar')}
           >
             <Menu className="h-4 w-4" />
           </button>
         )}
-        <div>
-          <h2 className="text-sm font-medium text-gray-500 dark:text-gray-400">
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-medium text-gray-500 dark:text-gray-400">
             {companyName}
           </h2>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
         {/* Date Selector */}
         <div className="relative" ref={datePickerRef}>
           <div className="flex items-center rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20">
             <button
               onClick={() => shiftDate(-1)}
               className="rounded-l-lg p-1.5 text-amber-600 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900/40"
-              title="Previous day"
+              title={tr('Previous day')}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={() => setShowDatePicker(!showDatePicker)}
               className="flex items-center gap-1.5 px-1.5 py-1.5 text-xs font-semibold text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200"
-              title="Select working date"
+              title={tr('Select working date')}
             >
               <CalendarDays className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline whitespace-nowrap">
@@ -193,7 +198,7 @@ export function Header({
             <button
               onClick={() => shiftDate(1)}
               className="rounded-r-lg p-1.5 text-amber-600 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900/40"
-              title="Next day"
+              title={tr('Next day')}
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -203,7 +208,7 @@ export function Header({
             <div className="absolute right-0 mt-1 w-64 overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
               <div className="border-b border-gray-100 px-3 py-2 dark:border-gray-700">
                 <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                  Working Date
+                  {tr('Working Date')}
                 </p>
               </div>
               <div className="p-3 space-y-3">
@@ -228,7 +233,7 @@ export function Header({
                     }}
                     className="w-full rounded-md bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
                   >
-                    Reset to Today
+                    {tr('Reset to Today')}
                   </button>
                 )}
               </div>
@@ -244,7 +249,7 @@ export function Header({
               className="flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50 sm:px-2.5"
             >
               <Calendar className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">FY {selectedFY.label}</span>
+              <span className="hidden sm:inline">{tr('FY')} {selectedFY.label}</span>
               <svg
                 className={`h-3 w-3 transition-transform hidden sm:block ${showFYDropdown ? "rotate-180" : ""}`}
                 fill="none"
@@ -264,7 +269,7 @@ export function Header({
               <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
                 <div className="border-b border-gray-100 px-3 py-2 dark:border-gray-700">
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    Switch Financial Year
+                    {tr('Switch Financial Year')}
                   </p>
                 </div>
                 <div className="max-h-60 overflow-y-auto py-1">
@@ -289,11 +294,11 @@ export function Header({
                           : "text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
                       }`}
                     >
-                      <span className="font-medium">FY {fy.label}</span>
+                      <span className="font-medium">{tr('FY')} {fy.label}</span>
                       <span className="flex items-center gap-1">
                         {fy.is_current && (
                           <span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                            Current
+                            {tr('Current')}
                           </span>
                         )}
                         {selectedFY.id === fy.id && (
@@ -324,7 +329,7 @@ export function Header({
         <button
           onClick={() => setSidebarVisibility(!showSidebar)}
           className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300 md:block"
-          title={showSidebar ? "Hide sidebar" : "Show sidebar"}
+          title={showSidebar ? tr('Hide sidebar') : tr('Show sidebar')}
         >
           {showSidebar ? (
             <ChevronLeft className="h-4 w-4" />
@@ -347,7 +352,7 @@ export function Header({
         <button
           onClick={toggleFullscreen}
           className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-          title={isFullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+          title={isFullscreen ? tr('Exit fullscreen (Esc)') : tr('Enter fullscreen')}
         >
           {isFullscreen ? (
             <Minimize2 className="h-4 w-4" />
@@ -362,8 +367,8 @@ export function Header({
           className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-300"
           title={
             resolvedTheme === "light"
-              ? "Switch to dark theme"
-              : "Switch to light theme"
+              ? tr('Switch to dark theme')
+              : tr('Switch to light theme')
           }
         >
           {resolvedTheme === "light" ? (
@@ -373,23 +378,25 @@ export function Header({
           )}
         </button>
 
+        <LanguageSwitch />
+
         {/* Sync Status Badge */}
         <button
           onClick={doSync}
           disabled={!isOnline || isSyncing}
           className="hidden items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1 text-xs font-medium transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800 sm:flex sm:px-3 sm:py-1.5"
-          title={isOnline ? "Click to sync" : "Offline"}
+          title={isOnline ? tr('Click to sync') : tr('Offline')}
         >
           {!isOnline ? (
             <>
               <WifiOff className="h-3.5 w-3.5 text-red-500" />
-              <span className="text-red-600 dark:text-red-400">Offline</span>
+              <span className="text-red-600 dark:text-red-400">{tr('Offline')}</span>
             </>
           ) : isSyncing ? (
             <>
               <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary-500" />
               <span className="text-primary-600 dark:text-primary-400">
-                Syncing...
+                {tr('Syncing...')}
               </span>
             </>
           ) : pendingCount > 0 ? (
@@ -402,10 +409,15 @@ export function Header({
           ) : (
             <>
               <Wifi className="h-3.5 w-3.5 text-green-500" />
-              <span className="text-green-600 dark:text-green-400">Synced</span>
+              <span className="text-green-600 dark:text-green-400">{tr('Synced')}</span>
             </>
           )}
         </button>
+        {pendingCount > 0 && (
+          <Link to="/settings/unsent" className="hidden text-xs font-medium text-primary-600 hover:underline dark:text-primary-400 sm:block">
+            {tr('Unsent ({pendingCount})', { pendingCount })}
+          </Link>
+        )}
 
         {/* Profile Dropdown */}
         <div className="relative" ref={dropdownRef}>
@@ -451,7 +463,7 @@ export function Header({
             <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
               <div className="border-b border-gray-100 p-3 dark:border-gray-700">
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Logged in as
+                  {tr('Logged in as')}
                 </p>
                 <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
                   {user?.name}
@@ -466,7 +478,7 @@ export function Header({
                   className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
                 >
                   <Settings className="h-4 w-4" />
-                  My Profile & Settings
+                  {tr('My Profile & Settings')}
                 </button>
               </div>
               <div className="border-t border-gray-100 dark:border-gray-700">
@@ -475,7 +487,7 @@ export function Header({
                   className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                 >
                   <LogOut className="h-4 w-4" />
-                  Logout
+                  {tr('Logout')}
                 </button>
               </div>
             </div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Banknote, Smartphone, CreditCard, Scissors, CheckCircle, BookOpen, Clock } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import type { Party } from '@/types';
+import { tr } from '@/i18n';
 
 export type PaymentMode = 'cash' | 'upi' | 'card' | 'lend';
 
@@ -85,11 +86,11 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
   ].filter((v, i, a) => a.indexOf(v) === i);
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; hidden?: boolean }[] = [
-    { id: 'cash',  label: 'Cash',  icon: <Banknote className="h-4 w-4" /> },
-    { id: 'upi',   label: 'UPI',   icon: <Smartphone className="h-4 w-4" /> },
-    { id: 'card',  label: 'Card',  icon: <CreditCard className="h-4 w-4" /> },
-    { id: 'split', label: 'Split', icon: <Scissors className="h-4 w-4" /> },
-    { id: 'post',  label: 'Post',  icon: <BookOpen className="h-4 w-4" />, hidden: !isRegisteredCustomer },
+    { id: 'cash',  label: tr('Cash'),  icon: <Banknote className="h-4 w-4" /> },
+    { id: 'upi',   label: tr('UPI'),   icon: <Smartphone className="h-4 w-4" /> },
+    { id: 'card',  label: tr('Card'),  icon: <CreditCard className="h-4 w-4" /> },
+    { id: 'split', label: tr('Split'), icon: <Scissors className="h-4 w-4" /> },
+    { id: 'post',  label: tr('Post'),  icon: <BookOpen className="h-4 w-4" />, hidden: !isRegisteredCustomer },
   ];
 
   return (
@@ -99,17 +100,17 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-3">
             <div>
-              <p className="text-xs text-gray-400 dark:text-gray-500">Total</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">{tr('Total')}</p>
               <p className="text-sm text-gray-500 dark:text-gray-400 line-through">{formatCurrency(grandTotal)}</p>
             </div>
             <div>
-              <p className="text-xs text-gray-400 dark:text-gray-500">Round Off</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">{tr('Round Off')}</p>
               <p className={`text-sm font-medium ${roundOff >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
                 {roundOff >= 0 ? '+' : ''}{formatCurrency(roundOff)}
               </p>
             </div>
             <div>
-              <p className="text-xs text-gray-400 dark:text-gray-500">Net Payable</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">{tr('Net Payable')}</p>
               <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{formatCurrency(netPayable)}</p>
             </div>
           </div>
@@ -143,7 +144,7 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
           {activeTab === 'cash' && (
             <>
               <div>
-                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Cash Tendered (₹)</label>
+                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{tr('Cash Tendered (₹)')}</label>
                 <input
                   type="number"
                   value={cashTendered}
@@ -167,7 +168,7 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
               {/* Change */}
               <div className={`flex justify-between rounded-xl px-4 py-3 ${change > 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-gray-50 dark:bg-gray-800'}`}>
                 <span className={`text-sm font-medium ${change > 0 ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}`}>
-                  Change to Return
+                  {tr('Change to Return')}
                 </span>
                 <span className={`text-lg font-bold ${change > 0 ? 'text-green-700 dark:text-green-400' : 'text-gray-400'}`}>
                   {formatCurrency(change)}
@@ -175,7 +176,7 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
               </div>
               {tendered < netPayable && tendered > 0 && (
                 <p className="text-xs text-amber-600 dark:text-amber-400 text-center">
-                  {formatCurrency(netPayable - tendered)} still remaining
+                  {formatCurrency(netPayable - tendered)} {tr('still remaining')}
                 </p>
               )}
             </>
@@ -183,32 +184,32 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
 
           {activeTab === 'upi' && (
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">UPI Reference (optional)</label>
+              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{tr('UPI Reference (optional)')}</label>
               <input
                 value={upiRef}
                 onChange={(e) => setUpiRef(e.target.value)}
-                placeholder="UPI transaction ID"
+                placeholder={tr('UPI transaction ID')}
                 className="w-full border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 outline-none focus:border-indigo-400"
                 autoFocus
               />
               <p className="text-xs text-gray-400 mt-2 text-center">
-                Collecting {formatCurrency(netPayable)} via UPI
+                {tr('Collecting')} {formatCurrency(netPayable)} {tr('via UPI')}
               </p>
             </div>
           )}
 
           {activeTab === 'card' && (
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Card Reference (optional)</label>
+              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{tr('Card Reference (optional)')}</label>
               <input
                 value={cardRef}
                 onChange={(e) => setCardRef(e.target.value)}
-                placeholder="Card approval code"
+                placeholder={tr('Card approval code')}
                 className="w-full border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 outline-none focus:border-indigo-400"
                 autoFocus
               />
               <p className="text-xs text-gray-400 mt-2 text-center">
-                Collecting {formatCurrency(netPayable)} via Card
+                {tr('Collecting')} {formatCurrency(netPayable)} {tr('via Card')}
               </p>
             </div>
           )}
@@ -222,37 +223,37 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
                     onChange={(e) => updateSplitLine(idx, 'mode', e.target.value)}
                     className="text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 outline-none"
                   >
-                    <option value="cash">Cash</option>
-                    <option value="upi">UPI</option>
-                    <option value="card">Card</option>
-                    {isRegisteredCustomer && <option value="lend">Lend</option>}
+                    <option value="cash">{tr('Cash')}</option>
+                    <option value="upi">{tr('UPI')}</option>
+                    <option value="card">{tr('Card')}</option>
+                    {isRegisteredCustomer && <option value="lend">{tr('Lend')}</option>}
                   </select>
                   <input
                     type="number"
                     value={line.amount}
                     onChange={(e) => updateSplitLine(idx, 'amount', e.target.value)}
                     className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 text-sm bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 outline-none focus:border-indigo-400"
-                    placeholder="Amount"
+                    placeholder={tr('Amount')}
                     min="0"
                   />
                   <input
                     value={line.reference}
                     onChange={(e) => updateSplitLine(idx, 'reference', e.target.value)}
                     className="w-24 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 text-xs bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 outline-none"
-                    placeholder="Ref"
+                    placeholder={tr('Ref')}
                   />
                 </div>
               ))}
               <div className={`text-xs text-center font-medium ${Math.abs(splitRemaining) < 0.01 ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}>
                 {Math.abs(splitRemaining) < 0.01
-                  ? '✓ Amounts match'
+                  ? tr('✓ Amounts match')
                   : splitRemaining > 0
-                  ? `Still ${formatCurrency(splitRemaining)} remaining`
-                  : `${formatCurrency(-splitRemaining)} over total`}
+                  ? tr('Still {splitRemaining} remaining', { splitRemaining: formatCurrency(splitRemaining) })
+                  : tr('{value} over total', { value: formatCurrency(-splitRemaining) })}
               </div>
               {splitLines.some((l) => l.mode === 'lend' && parseFloat(l.amount) > 0) && (
                 <div className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-700 rounded-lg px-3 py-2 text-xs text-orange-700 dark:text-orange-400">
-                  Lent amount will be added to <span className="font-semibold">{customer?.name}</span>'s outstanding balance.
+                  {tr('Lent amount will be added to the outstanding balance of {name}.', { name: customer?.name })}
                 </div>
               )}
             </div>
@@ -264,27 +265,27 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
               <div className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-700 rounded-xl p-4 space-y-2">
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0" />
-                  <p className="text-sm font-semibold text-orange-800 dark:text-orange-300">Post Payment (Credit Sale)</p>
+                  <p className="text-sm font-semibold text-orange-800 dark:text-orange-300">{tr('Post Payment (Credit Sale)')}</p>
                 </div>
                 <p className="text-xs text-orange-700 dark:text-orange-400 leading-relaxed">
-                  No payment will be collected now. The full amount will be added to the customer's outstanding ledger balance and can be collected later.
+                  {tr('No payment will be collected now. The full amount will be added to the customer\'s outstanding ledger balance and can be collected later.')}
                 </p>
               </div>
 
               {/* Amount summary */}
               <div className="bg-gray-50 dark:bg-gray-800 rounded-xl px-4 py-3 flex justify-between items-center">
                 <div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Customer</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{tr('Customer')}</p>
                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{customer?.name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Amount to Ledger</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{tr('Amount to Ledger')}</p>
                   <p className="text-lg font-bold text-orange-600 dark:text-orange-400">{formatCurrency(netPayable)}</p>
                 </div>
               </div>
 
               <p className="text-xs text-gray-400 dark:text-gray-500 text-center">
-                Invoice will be confirmed. Balance due will appear in party ledger.
+                {tr('Invoice will be confirmed. Balance due will appear in party ledger.')}
               </p>
             </div>
           )}
@@ -306,12 +307,12 @@ export default function POSPaymentModal({ grandTotal, netPayable, roundOff, cust
             ) : activeTab === 'post' ? (
               <>
                 <BookOpen className="h-5 w-5" />
-                Post to Ledger
+                {tr('Post to Ledger')}
               </>
             ) : (
               <>
                 <CheckCircle className="h-5 w-5" />
-                Confirm Payment
+                {tr('Confirm Payment')}
               </>
             )}
           </button>

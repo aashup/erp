@@ -2,32 +2,33 @@ import { useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { QrCode, Barcode } from 'lucide-react';
+import { tr } from '@/i18n';
 
 const tools = [
   {
-    name: 'Print QR Codes',
-    description: 'Generate and print QR code tags for items',
+    name: tr('Print QR Codes'),
+    description: tr('Generate and print QR code tags for items'),
     href: '/settings/utility/print-qr',
     icon: QrCode,
   },
   {
-    name: 'Print Barcodes',
-    description: 'Generate and print barcode tags for items',
+    name: tr('Print Barcodes'),
+    description: tr('Generate and print barcode tags for items'),
     href: '/settings/utility/print-barcode',
     icon: Barcode,
   },
 ];
 
 export default function Utility() {
-  usePageTitle('Utility');
+  usePageTitle(tr('Utility'));
   const navigate = useNavigate();
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Utility</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Utility')}</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Tools for generating and printing item tags
+          {tr('Tools for generating and printing item tags')}
         </p>
       </div>
 

@@ -18,10 +18,11 @@ import { Pagination } from '@/components/ui/Pagination';
 import toast from 'react-hot-toast';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
+import { tr } from '@/i18n';
 
 const unitSchema = z.object({
-  value: z.string().min(1, 'Code is required').max(20),
-  label: z.string().min(1, 'Label is required').max(255),
+  value: z.string().min(1, tr('Code is required')).max(20),
+  label: z.string().min(1, tr('Label is required')).max(255),
   status: z.enum(['active', 'inactive']),
 });
 
@@ -34,7 +35,7 @@ const defaultValues: UnitForm = {
 };
 
 export default function Units() {
-  usePageTitle('Units');
+  usePageTitle(tr('Units'));
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -62,9 +63,9 @@ export default function Units() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['units'] });
       closeModal();
-      toast.success('Unit created');
+      toast.success(tr('Unit created'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to create'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to create')),
   });
 
   const updateMutation = useMutation({
@@ -72,18 +73,18 @@ export default function Units() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['units'] });
       closeModal();
-      toast.success('Unit updated');
+      toast.success(tr('Unit updated'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to update'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to update')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => unitsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['units'] });
-      toast.success('Unit deleted');
+      toast.success(tr('Unit deleted'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to delete'),
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to delete')),
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -123,7 +124,7 @@ export default function Units() {
   };
 
   const handleDelete = (unit: Unit) => {
-    if (confirm(`Delete unit "${unit.label}"?`)) {
+    if (confirm(tr('Delete unit "{label}"?', { label: unit.label }))) {
       deleteMutation.mutate(unit.id);
     }
   };
@@ -149,7 +150,7 @@ export default function Units() {
       accessorKey: 'value',
       header: () => (
         <button onClick={() => handleSort('value')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Code {renderSortIcon('value')}
+          {tr('Code')} {renderSortIcon('value')}
         </button>
       ),
       cell: ({ row }) => (
@@ -161,7 +162,7 @@ export default function Units() {
       accessorKey: 'label',
       header: () => (
         <button onClick={() => handleSort('label')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Label {renderSortIcon('label')}
+          {tr('Label')} {renderSortIcon('label')}
         </button>
       ),
       cell: ({ row }) => (
@@ -173,12 +174,12 @@ export default function Units() {
       accessorKey: 'status',
       header: () => (
         <button onClick={() => handleSort('status')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Status {renderSortIcon('status')}
+          {tr('Status')} {renderSortIcon('status')}
         </button>
       ),
       cell: ({ getValue }) => (
         <Badge variant={getValue() === 'active' ? 'success' : 'default'}>
-          {getValue() === 'active' ? 'Active' : 'Inactive'}
+          {getValue() === 'active' ? tr('Active') : tr('Inactive')}
         </Badge>
       )
     },
@@ -201,16 +202,16 @@ export default function Units() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Units</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Units')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
-          <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> New Unit</Button>
+          <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> {tr('New Unit')}</Button>
         </div>
       </div>
       <Card>
@@ -219,20 +220,20 @@ export default function Units() {
       </Card>
 
       {/* Create / Edit Modal */}
-      <Modal open={showModal} onClose={closeModal} title={editItem ? 'Edit Unit' : 'New Unit'} size="lg">
+      <Modal open={showModal} onClose={closeModal} title={editItem ? tr('Edit Unit') : tr('New Unit')} size="lg">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <Input
               id="value"
-              label="Code"
-              placeholder="PCS"
+              label={tr('Code')}
+              placeholder={tr('PCS')}
               error={errors.value?.message}
               {...register('value')}
             />
             <Input
               id="label"
-              label="Label"
-              placeholder="Pieces"
+              label={tr('Label')}
+              placeholder={tr('Pieces')}
               error={errors.label?.message}
               {...register('label')}
             />
@@ -240,12 +241,12 @@ export default function Units() {
 
           <SlideSelect
             name="status"
-            label="Status"
-            placeholder="Select..."
-            panelTitle="Status"
+            label={tr('Status')}
+            placeholder={tr('Select...')}
+            panelTitle={tr('Status')}
             options={[
-              { value: 'active', label: 'Active' },
-              { value: 'inactive', label: 'Inactive' },
+              { value: 'active', label: tr('Active') },
+              { value: 'inactive', label: tr('Inactive') },
             ]}
             value={watch('status')}
             onChange={(val) => setValue('status', val as 'active' | 'inactive', { shouldValidate: true })}
@@ -253,9 +254,9 @@ export default function Units() {
           />
 
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={closeModal}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={closeModal}>{tr('Cancel')}</Button>
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-              {editItem ? 'Update' : 'Create'}
+              {editItem ? tr('Update') : tr('Create')}
             </Button>
           </div>
         </form>
@@ -270,17 +271,17 @@ export default function Units() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Search
+              {tr('Search')}
             </label>
             {search && (
               <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search unit..."
+            placeholder={tr('Search unit...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -291,23 +292,23 @@ export default function Units() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Filter by Status
+              {tr('Filter by Status')}
             </label>
             {statusFilter && (
               <button onClick={() => { setStatusFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <SlideSelect
             name="statusFilter"
-            placeholder="All Statuses"
-            panelTitle="Filter by Status"
+            placeholder={tr('All Statuses')}
+            panelTitle={tr('Filter by Status')}
             value={statusFilter}
             onChange={(val) => { setStatusFilter(val); setPage(1); }}
             options={[
-              { value: 'active', label: 'Active' },
-              { value: 'inactive', label: 'Inactive' },
+              { value: 'active', label: tr('Active') },
+              { value: 'inactive', label: tr('Inactive') },
             ]}
           />
         </div>
@@ -321,7 +322,7 @@ export default function Units() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

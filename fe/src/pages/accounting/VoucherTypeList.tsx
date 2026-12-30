@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { FilterPanel } from "@/components/ui/FilterPanel";
 import { useFYStore } from "@/store/fyStore";
+import { tr } from "@/i18n";
 
 type VoucherTab =
   | "contra"
@@ -49,7 +50,7 @@ const TYPE_CONFIG: Record<
   }
 > = {
   contra: {
-    label: "Contra",
+    label: tr('Contra'),
     shortcut: "F4",
     icon: ArrowLeftRight,
     color: "text-purple-700 dark:text-purple-300",
@@ -57,7 +58,7 @@ const TYPE_CONFIG: Record<
     iconColor: "text-purple-600 dark:text-purple-400",
   },
   payment: {
-    label: "Payment",
+    label: tr('Payment'),
     shortcut: "F5",
     icon: CreditCard,
     color: "text-red-700 dark:text-red-300",
@@ -65,7 +66,7 @@ const TYPE_CONFIG: Record<
     iconColor: "text-red-600 dark:text-red-400",
   },
   receipt: {
-    label: "Receipt",
+    label: tr('Receipt'),
     shortcut: "F6",
     icon: HandCoins,
     color: "text-green-700 dark:text-green-300",
@@ -73,7 +74,7 @@ const TYPE_CONFIG: Record<
     iconColor: "text-green-600 dark:text-green-400",
   },
   journal: {
-    label: "Journal",
+    label: tr('Journal'),
     shortcut: "F7",
     icon: BookOpen,
     color: "text-blue-700 dark:text-blue-300",
@@ -81,7 +82,7 @@ const TYPE_CONFIG: Record<
     iconColor: "text-blue-600 dark:text-blue-400",
   },
   sales: {
-    label: "Sales",
+    label: tr('Sales'),
     shortcut: "F8",
     icon: Receipt,
     color: "text-emerald-700 dark:text-emerald-300",
@@ -89,7 +90,7 @@ const TYPE_CONFIG: Record<
     iconColor: "text-emerald-600 dark:text-emerald-400",
   },
   purchase: {
-    label: "Purchase",
+    label: tr('Purchase'),
     shortcut: "F9",
     icon: ShoppingCart,
     color: "text-orange-700 dark:text-orange-300",
@@ -109,7 +110,7 @@ export default function VoucherTypeList() {
   // const isPaymentType = PAYMENT_TYPES.has(voucherType);
   const selectedFY = useFYStore((s) => s.selectedFY);
 
-  usePageTitle(`${config.label} Vouchers`);
+  usePageTitle(tr('{label} Vouchers', { label: config.label }));
 
   const today = new Date();
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1)
@@ -161,15 +162,15 @@ export default function VoucherTypeList() {
   // ─── Columns ─────────────────────────────────────────────────────────────
 
   const journalColumns: ColumnDef<Voucher, unknown>[] = [
-    { accessorKey: "voucher_number", header: "Voucher #" },
+    { accessorKey: "voucher_number", header: tr('Voucher #') },
     {
       accessorKey: "voucher_date",
-      header: "Date",
+      header: tr('Date'),
       cell: ({ getValue }) => formatDate(getValue() as string),
     },
     {
       accessorKey: "narration",
-      header: "Narration",
+      header: tr('Narration'),
       cell: ({ getValue }) => (
         <span className="truncate max-w-[200px] block">
           {(getValue() as string) ?? "—"}
@@ -178,10 +179,10 @@ export default function VoucherTypeList() {
     },
     {
       accessorKey: "is_posted",
-      header: "Status",
+      header: tr('Status'),
       cell: ({ getValue }) => (
         <Badge variant={getValue() ? "success" : "warning"}>
-          {getValue() ? "Posted" : "Draft"}
+          {getValue() ? tr('Posted') : tr('Draft')}
         </Badge>
       ),
     },
@@ -210,7 +211,7 @@ export default function VoucherTypeList() {
           className="flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {tr('Back')}
         </button>
         <div className="flex items-center gap-3">
           <div
@@ -220,10 +221,10 @@ export default function VoucherTypeList() {
           </div>
           <div>
             <h1 className={`text-xl font-bold ${config.color}`}>
-              {config.label} Vouchers
+              {config.label} {tr('Vouchers')}
             </h1>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Shortcut:{" "}
+              {tr('Shortcut:')}{" "}
               <kbd className="px-1 py-0.5 text-[10px] font-mono bg-gray-100 dark:bg-gray-800 rounded">
                 {config.shortcut}
               </kbd>
@@ -242,7 +243,7 @@ export default function VoucherTypeList() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 pl-10 pr-4 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                placeholder={`Search ${config.label.toLowerCase()} vouchers...`}
+                placeholder={tr('Search {value} vouchers...', { value: config.label.toLowerCase() })}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -256,7 +257,7 @@ export default function VoucherTypeList() {
                 className="flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
                 <Filter className="h-4 w-4" />
-                Filters{hasFilter ? " (1)" : ""}
+                {tr('Filters')}{hasFilter ? " (1)" : ""}
               </button>
               {canCreate && (
                 <Button
@@ -264,7 +265,7 @@ export default function VoucherTypeList() {
                     navigate(`/accounting/vouchers/${voucherType}/new`)
                   }
                 >
-                  <Plus className="mr-2 h-4 w-4" /> New {config.label}
+                  <Plus className="mr-2 h-4 w-4" /> {tr('New')} {config.label}
                 </Button>
               )}
             </div>
@@ -295,7 +296,7 @@ export default function VoucherTypeList() {
       >
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            From Date
+            {tr('From Date')}
           </label>
           <input
             type="date"
@@ -306,7 +307,7 @@ export default function VoucherTypeList() {
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            To Date
+            {tr('To Date')}
           </label>
           <input
             type="date"
@@ -326,7 +327,7 @@ export default function VoucherTypeList() {
             }}
             className="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
           >
-            Reset
+            {tr('Reset')}
           </button>
           <button
             onClick={() => {
@@ -337,7 +338,7 @@ export default function VoucherTypeList() {
             }}
             className="flex-1 rounded-lg bg-primary-600 text-white px-3 py-2 text-sm hover:bg-primary-700"
           >
-            Apply
+            {tr('Apply')}
           </button>
         </div>
       </FilterPanel>
@@ -346,31 +347,31 @@ export default function VoucherTypeList() {
       <Modal
         open={!!showDetail}
         onClose={() => setShowDetail(null)}
-        title={`Voucher: ${showDetail?.voucher_number ?? ""}`}
+        title={tr('Voucher: {value}', { value: showDetail?.voucher_number ?? "" })}
         size="lg"
       >
         {showDetail && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-gray-500">Date: </span>
+                <span className="text-gray-500">{tr('Date:')} </span>
                 <span className="font-medium">
                   {formatDate(showDetail.voucher_date)}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500">Type: </span>
+                <span className="text-gray-500">{tr('Type:')} </span>
                 <Badge>{showDetail.voucher_type}</Badge>
               </div>
               <div>
-                <span className="text-gray-500">Status: </span>
+                <span className="text-gray-500">{tr('Status:')} </span>
                 <Badge variant={showDetail.is_posted ? "success" : "warning"}>
-                  {showDetail.is_posted ? "Posted" : "Draft"}
+                  {showDetail.is_posted ? tr('Posted') : tr('Draft')}
                 </Badge>
               </div>
               {showDetail.narration && (
                 <div className="col-span-2">
-                  <span className="text-gray-500">Narration: </span>
+                  <span className="text-gray-500">{tr('Narration:')} </span>
                   <span>{showDetail.narration}</span>
                 </div>
               )}
@@ -379,9 +380,9 @@ export default function VoucherTypeList() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b dark:border-gray-700 text-left text-gray-500 dark:text-gray-400">
-                    <th className="py-2">Ledger</th>
-                    <th className="py-2 text-right">Debit</th>
-                    <th className="py-2 text-right">Credit</th>
+                    <th className="py-2">{tr('Ledger')}</th>
+                    <th className="py-2 text-right">{tr('Debit')}</th>
+                    <th className="py-2 text-right">{tr('Credit')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -401,7 +402,7 @@ export default function VoucherTypeList() {
                 </tbody>
                 <tfoot>
                   <tr className="font-semibold">
-                    <td className="py-2">Total</td>
+                    <td className="py-2">{tr('Total')}</td>
                     <td className="py-2 text-right">
                       {formatCurrency(
                         showDetail.lines.reduce((s, l) => s + +l.debit || 0, 0),
@@ -421,7 +422,7 @@ export default function VoucherTypeList() {
             )}
             <div className="flex justify-end pt-4 border-t">
               <Button variant="secondary" onClick={() => setShowDetail(null)}>
-                Close
+                {tr('Close')}
               </Button>
             </div>
           </div>

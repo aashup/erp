@@ -10,9 +10,10 @@ import type { Employee } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { tr } from '@/i18n';
 
 const schema = z.object({
-  effective_from:    z.string().min(1, 'Effective date is required'),
+  effective_from:    z.string().min(1, tr('Effective date is required')),
   basic:             z.coerce.number().min(0),
   hra:               z.coerce.number().min(0).default(0),
   da:                z.coerce.number().min(0).default(0),
@@ -151,7 +152,7 @@ export function SalaryStructureModal({ employee, open, onClose }: Props) {
 
   if (structureLoading) {
     return (
-      <Modal open={open} onClose={onClose} title={`Salary Structure — ${employee.name}`} size="lg">
+      <Modal open={open} onClose={onClose} title={tr('Salary Structure — {name}', { name: employee.name })} size="lg">
         <div className="space-y-4 animate-pulse">
           <div className="h-10 rounded-lg bg-gray-200 dark:bg-gray-700" />
           <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
@@ -172,15 +173,15 @@ export function SalaryStructureModal({ employee, open, onClose }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={`Salary Structure — ${employee.name}`} size="lg">
+    <Modal open={open} onClose={onClose} title={tr('Salary Structure — {name}', { name: employee.name })} size="lg">
       <form onSubmit={handleSubmit((d) => saveMutation.mutate(d))} className="space-y-4">
-        <Input id="effective_from" label="Effective From" type="date" error={errors.effective_from?.message} {...register('effective_from')} />
+        <Input id="effective_from" label={tr('Effective From')} type="date" error={errors.effective_from?.message} {...register('effective_from')} />
 
         {/* Total Salary Auto-distribute */}
         <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/50">
           <Input
             id="total_salary"
-            label="Total Gross Salary (₹) — auto-distribute"
+            label={tr('Total Gross Salary (₹) — auto-distribute')}
             type="number"
             step="1"
             value={totalSalary || ''}
@@ -188,21 +189,21 @@ export function SalaryStructureModal({ employee, open, onClose }: Props) {
           />
           {!hasDistribution && (
             <p className="mt-1 text-xs text-orange-600 dark:text-orange-400">
-              No distribution configured. Go to <strong>Settings → Payroll</strong> to set percentages.
+              {tr('No distribution configured. Go to')} <strong>{tr('Settings → Payroll')}</strong> {tr('to set percentages.')}
             </p>
           )}
         </div>
 
         {/* Earnings */}
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
-          <p className="mb-2 text-xs font-semibold uppercase text-blue-700 dark:text-blue-300">Earnings</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-blue-700 dark:text-blue-300">{tr('Earnings')}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Input id="basic" label="Basic Salary (₹)" type="number" step="1" error={errors.basic?.message} {...register('basic')} />
-            <Input id="hra" label="HRA (₹)" type="number" step="1" {...register('hra')} />
-            <Input id="da" label="DA (₹)" type="number" step="1" {...register('da')} />
-            <Input id="conveyance" label="Conveyance (₹)" type="number" step="1" {...register('conveyance')} />
-            <Input id="medical" label="Medical (₹)" type="number" step="1" {...register('medical')} />
-            <Input id="special_allowance" label="Special Allowance (₹)" type="number" step="1" {...register('special_allowance')} />
+            <Input id="basic" label={tr('Basic Salary (₹)')} type="number" step="1" error={errors.basic?.message} {...register('basic')} />
+            <Input id="hra" label={tr('HRA (₹)')} type="number" step="1" {...register('hra')} />
+            <Input id="da" label={tr('DA (₹)')} type="number" step="1" {...register('da')} />
+            <Input id="conveyance" label={tr('Conveyance (₹)')} type="number" step="1" {...register('conveyance')} />
+            <Input id="medical" label={tr('Medical (₹)')} type="number" step="1" {...register('medical')} />
+            <Input id="special_allowance" label={tr('Special Allowance (₹)')} type="number" step="1" {...register('special_allowance')} />
             {earningDefs.map((def) => (
               <Input
                 key={def.id}
@@ -216,7 +217,7 @@ export function SalaryStructureModal({ employee, open, onClose }: Props) {
             ))}
           </div>
           <div className="mt-2 flex justify-between border-t border-blue-200 pt-2 dark:border-blue-700">
-            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Gross Salary</span>
+            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">{tr('Gross Salary')}</span>
             <span className="text-sm font-bold text-blue-800 dark:text-blue-200">
               ₹{gross.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </span>
@@ -226,11 +227,11 @@ export function SalaryStructureModal({ employee, open, onClose }: Props) {
         {/* Deductions */}
         <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 dark:border-orange-800 dark:bg-orange-900/20">
           <p className="mb-2 text-xs font-semibold uppercase text-orange-700 dark:text-orange-300">
-            Fixed Deductions (monthly)
+            {tr('Fixed Deductions (monthly)')}
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <Input id="professional_tax" label="Professional Tax (₹)" type="number" step="1" {...register('professional_tax')} />
-            <Input id="tds_amount" label="TDS (₹)" type="number" step="1" {...register('tds_amount')} />
+            <Input id="professional_tax" label={tr('Professional Tax (₹)')} type="number" step="1" {...register('professional_tax')} />
+            <Input id="tds_amount" label={tr('TDS (₹)')} type="number" step="1" {...register('tds_amount')} />
             {deductionDefs.map((def) => (
               <Input
                 key={def.id}
@@ -244,13 +245,13 @@ export function SalaryStructureModal({ employee, open, onClose }: Props) {
             ))}
           </div>
           <p className="mt-2 text-xs text-orange-600 dark:text-orange-400">
-            PF (12% basic) and ESI (0.75% gross if ≤₹21,000) are calculated automatically each payroll run.
+            {tr('PF (12% basic) and ESI (0.75% gross if ≤₹21,000) are calculated automatically each payroll run.')}
           </p>
         </div>
 
         <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saveMutation.isPending}>Save Structure</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
+          <Button type="submit" loading={saveMutation.isPending}>{tr('Save Structure')}</Button>
         </div>
       </form>
     </Modal>

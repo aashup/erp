@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SlideSelect } from "@/components/ui/SlideSelect";
 import toast from "react-hot-toast";
+import { tr } from "@/i18n";
 
 const schema = z.object({
   type: z.enum(["customer", "vendor", "both"]),
-  name: z.string().min(1, "Name is required"),
+  name: z.string().min(1, tr('Name is required')),
   gstin: z.string().optional(),
   pan: z.string().optional(),
   phone: z.string().optional(),
@@ -64,12 +65,12 @@ export function PartyFormModal({
       queryClient.invalidateQueries({ queryKey: ["ledgers"] });
       queryClient.invalidateQueries({ queryKey: ["parties-customers"] });
       queryClient.invalidateQueries({ queryKey: ["parties-vendors"] });
-      toast.success("Party created");
+      toast.success(tr('Party created'));
       reset({ type: defaultType, name: "", ...DEFAULT_VALUES });
       onCreated?.(party);
       onClose();
     },
-    onError: () => toast.error("Failed to create party"),
+    onError: () => toast.error(tr('Failed to create party')),
   });
 
   const handleClose = () => {
@@ -80,18 +81,18 @@ export function PartyFormModal({
   const onSubmit = (data: PartyFormData) => mutation.mutate(data);
 
   return (
-    <Modal open={open} onClose={handleClose} title="New Party" size="lg">
+    <Modal open={open} onClose={handleClose} title={tr('New Party')} size="lg">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <SlideSelect
             name="type"
-            label="Type"
-            placeholder="Select type"
-            panelTitle="Select Type"
+            label={tr('Type')}
+            placeholder={tr('Select type')}
+            panelTitle={tr('Select Type')}
             options={[
-              { value: "customer", label: "Customer" },
-              { value: "vendor", label: "Vendor" },
-              { value: "both", label: "Both" },
+              { value: "customer", label: tr('Customer') },
+              { value: "vendor", label: tr('Vendor') },
+              { value: "both", label: tr('Both') },
             ]}
             value={watch("type")}
             onChange={(val) =>
@@ -103,35 +104,35 @@ export function PartyFormModal({
           />
           <Input
             id="name"
-            label="Name"
+            label={tr('Name')}
             error={errors.name?.message}
             {...register("name")}
           />
-          <Input id="phone" label="Phone" {...register("phone")} />
-          <Input id="email" label="Email" {...register("email")} />
-          <Input id="gstin" label="GSTIN" {...register("gstin")} />
-          <Input id="pan" label="PAN" {...register("pan")} />
-          <Input id="address" label="Address" {...register("address")} />
-          <Input id="city" label="City" {...register("city")} />
+          <Input id="phone" label={tr('Phone')} {...register("phone")} />
+          <Input id="email" label={tr('Email')} {...register("email")} />
+          <Input id="gstin" label={tr('GSTIN')} {...register("gstin")} />
+          <Input id="pan" label={tr('PAN')} {...register("pan")} />
+          <Input id="address" label={tr('Address')} {...register("address")} />
+          <Input id="city" label={tr('City')} {...register("city")} />
           <SlideSelect
             name="state_code"
-            label="State"
-            placeholder="Select state"
-            panelTitle="Select State"
+            label={tr('State')}
+            placeholder={tr('Select state')}
+            panelTitle={tr('Select State')}
             options={INDIAN_STATES}
             value={watch("state_code")}
             onChange={(val) =>
               setValue("state_code", val, { shouldValidate: true })
             }
           />
-          <Input id="pincode" label="Pincode" {...register("pincode")} />
+          <Input id="pincode" label={tr('Pincode')} {...register("pincode")} />
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
           <Button type="button" variant="secondary" onClick={handleClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button type="submit" loading={mutation.isPending}>
-            Create
+            {tr('Create')}
           </Button>
         </div>
       </form>

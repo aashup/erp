@@ -11,27 +11,28 @@ import { SlideSelect } from '@/components/ui/SlideSelect';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { INDIAN_STATES } from '@/lib/constants';
+import { tr } from '@/i18n';
 
 const schema = z
   .object({
-    company_name: z.string().min(1, 'Company name is required'),
-    gstin: z.string().length(15, 'GSTIN must be 15 characters').optional().or(z.literal('')),
-    state_code: z.string().min(1, 'State is required'),
-    name: z.string().min(1, 'Name is required'),
-    email: z.string().email('Invalid email'),
+    company_name: z.string().min(1, tr('Company name is required')),
+    gstin: z.string().length(15, tr('GSTIN must be 15 characters')).optional().or(z.literal('')),
+    state_code: z.string().min(1, tr('State is required')),
+    name: z.string().min(1, tr('Name is required')),
+    email: z.string().email(tr('Invalid email')),
     phone: z.string().optional(),
-    password: z.string().min(8, 'Minimum 8 characters'),
+    password: z.string().min(8, tr('Minimum 8 characters')),
     password_confirmation: z.string(),
   })
   .refine((d) => d.password === d.password_confirmation, {
-    message: 'Passwords do not match',
+    message: tr('Passwords do not match'),
     path: ['password_confirmation'],
   });
 
 type FormData = z.infer<typeof schema>;
 
 export default function Register() {
-  usePageTitle('Register');
+  usePageTitle(tr('Register'));
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
   const [error, setError] = useState('');
@@ -64,7 +65,7 @@ export default function Register() {
       navigate('/');
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
-      setError(axiosErr.response?.data?.message ?? 'Registration failed');
+      setError(axiosErr.response?.data?.message ?? tr('Registration failed'));
     }
   };
 
@@ -72,7 +73,7 @@ export default function Register() {
     <Card>
       <CardContent className="pt-6">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white text-center">Create Account</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white text-center">{tr('Create Account')}</h2>
 
           {error && (
             <div className="rounded-lg bg-red-50 dark:bg-red-900/30 p-3 text-sm text-red-700 dark:text-red-400">{error}</div>
@@ -80,15 +81,15 @@ export default function Register() {
 
           <Input
             id="company_name"
-            label="Company Name"
-            placeholder="Your Business Name"
+            label={tr('Company Name')}
+            placeholder={tr('Your Business Name')}
             error={errors.company_name?.message}
             {...register('company_name')}
           />
 
           <Input
             id="gstin"
-            label="GSTIN (Optional)"
+            label={tr('GSTIN (Optional)')}
             placeholder="22AAAAA0000A1Z5"
             error={errors.gstin?.message}
             {...register('gstin')}
@@ -96,9 +97,9 @@ export default function Register() {
 
           <SlideSelect
             name="state_code"
-            label="State"
-            placeholder="Select state"
-            panelTitle="Select State"
+            label={tr('State')}
+            placeholder={tr('Select state')}
+            panelTitle={tr('Select State')}
             options={INDIAN_STATES}
             value={watch('state_code')}
             onChange={(val) => setValue('state_code', val, { shouldValidate: true })}
@@ -107,15 +108,15 @@ export default function Register() {
 
           <Input
             id="name"
-            label="Your Name"
-            placeholder="Full name"
+            label={tr('Your Name')}
+            placeholder={tr('Full name')}
             error={errors.name?.message}
             {...register('name')}
           />
 
           <Input
             id="email"
-            label="Email"
+            label={tr('Email')}
             type="email"
             placeholder="you@company.com"
             error={errors.email?.message}
@@ -124,7 +125,7 @@ export default function Register() {
 
           <Input
             id="phone"
-            label="Phone (Optional)"
+            label={tr('Phone (Optional)')}
             placeholder="9876543210"
             error={errors.phone?.message}
             {...register('phone')}
@@ -132,30 +133,30 @@ export default function Register() {
 
           <Input
             id="password"
-            label="Password"
+            label={tr('Password')}
             type="password"
-            placeholder="Min 8 characters"
+            placeholder={tr('Min 8 characters')}
             error={errors.password?.message}
             {...register('password')}
           />
 
           <Input
             id="password_confirmation"
-            label="Confirm Password"
+            label={tr('Confirm Password')}
             type="password"
-            placeholder="Re-enter password"
+            placeholder={tr('Re-enter password')}
             error={errors.password_confirmation?.message}
             {...register('password_confirmation')}
           />
 
           <Button type="submit" className="w-full" loading={isSubmitting}>
-            Register
+            {tr('Register')}
           </Button>
 
           <p className="text-center text-sm text-gray-500 dark:text-gray-400">
-            Already have an account?{' '}
+            {tr('Already have an account?')}{' '}
             <Link to="/login" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
-              Sign In
+              {tr('Sign In')}
             </Link>
           </p>
         </form>

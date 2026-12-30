@@ -1,79 +1,144 @@
-import { app, BrowserWindow, shell } from 'electron';
-import path from 'path';
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, session, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { APP_ORIGIN, createHandler, DEFAULT_SERVER_URL, normalizeServerUrl } from './server.ts';
 
-// When packaged, app.isPackaged = true. In dev (electron dist-electron/main.js) it is false.
-const isDev = !app.isPackaged;
+const DEV_ORIGIN = 'http://localhost:3000';
+const origin = app.isPackaged ? APP_ORIGIN : DEV_ORIGIN;
+const settingsFile = () => path.join(app.getPath('userData'), 'desktop-settings.json');
 
 let mainWindow: BrowserWindow | null = null;
+let serverUrl = DEFAULT_SERVER_URL;
+
+// Gives app:// what an https:// page has: its own storage, fetch and crypto
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+]);
+
+function readServerUrl(): string {
+  try {
+    return normalizeServerUrl(String(JSON.parse(readFileSync(settingsFile(), 'utf8')).serverUrl)) ?? DEFAULT_SERVER_URL;
+  } catch {
+    return DEFAULT_SERVER_URL; // not chosen yet
+  }
+}
+
+/** Messages count only from the app's own page, never from a print window or another site. */
+const fromApp = (event: IpcMainEvent | IpcMainInvokeEvent) =>
+  event.sender === mainWindow?.webContents && !!event.senderFrame && new URL(event.senderFrame.url).href.startsWith(`${origin}/`);
+
+function registerMessages() {
+  ipcMain.on('server-url', (event) => {
+    event.returnValue = fromApp(event) ? serverUrl : '';
+  });
+
+  ipcMain.handle('set-server-url', async (event, input: unknown) => {
+    if (!fromApp(event)) return 'invalid';
+    const url = normalizeServerUrl(String(input));
+    if (!url) return 'invalid';
+    try {
+      const answer = await net.fetch(`${url}/up`, { signal: AbortSignal.timeout(10_000), credentials: 'omit' });
+      if (!answer.ok) return 'unreachable';
+    } catch {
+      return 'unreachable';
+    }
+    writeFileSync(settingsFile(), JSON.stringify({ serverUrl: url }));
+    serverUrl = url;
+    return 'saved';
+  });
+
+  // Title bar, menus and scroll bars follow the theme chosen in the app
+  ipcMain.on('set-theme', (event, theme: unknown) => {
+    if (fromApp(event) && (theme === 'light' || theme === 'dark' || theme === 'system')) nativeTheme.themeSource = theme;
+  });
+}
+
+function openInBrowser(url: string) {
+  if (/^(https?|mailto):/i.test(url)) void shell.openExternal(url);
+}
 
 function createWindow() {
-  // __dirname = dist-electron/main/ — preload is at dist-electron/preload/index.js
-  const preloadPath = path.join(__dirname, '../preload/index.js');
-
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    webPreferences: {
-      preload: preloadPath,
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: false,
-    },
     title: 'ERP',
     show: false,
+    autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#111827' : '#f9fafb',
+    webPreferences: {
+      preload: path.join(import.meta.dirname, '../preload/index.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false, // keeps syncing while minimised
+    },
   });
+  const { webContents } = mainWindow;
 
-  mainWindow.once('ready-to-show', () => {
-    mainWindow?.show();
-  });
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.on('closed', () => { mainWindow = null; });
 
-  // Open external links in the system browser
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+  webContents.setWindowOpenHandler(({ url }) => {
+    // The app prints invoices, receipts and labels by filling an empty window
+    if (url === 'about:blank' || url === '') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#ffffff', webPreferences: { preload: undefined } },
+      };
+    }
+    openInBrowser(url);
     return { action: 'deny' };
   });
 
-  if (isDev) {
-    // Dev: load the Vite dev server (run `npm run dev` first, then `npm run dev:electron`)
-    mainWindow.loadURL('http://localhost:3000');
-    mainWindow.webContents.openDevTools();
-  } else {
-    // Production: dist-electron/main/index.js is two levels above dist/index.html
-    mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
-  }
-
-  // Fire a sync-trigger IPC event every 30 minutes.
-  // The 60-second grace period lets the user log in before the first sync fires.
-  let syncInterval: ReturnType<typeof setInterval> | null = null;
-
-  mainWindow.webContents.once('did-finish-load', () => {
-    const startSync = () => {
-      syncInterval = setInterval(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('sync-trigger');
-        }
-      }, 30 * 60 * 1000);
-    };
-
-    setTimeout(startSync, 60 * 1000);
+  webContents.on('will-navigate', (event) => {
+    if (event.url.startsWith(`${origin}/`)) return;
+    event.preventDefault();
+    openInBrowser(event.url);
   });
 
-  mainWindow.on('closed', () => {
-    if (syncInterval) clearInterval(syncInterval);
-    mainWindow = null;
+  webContents.on('context-menu', (_event, { isEditable, selectionText }) => {
+    if (isEditable) Menu.buildFromTemplate([{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { type: 'separator' }, { role: 'selectAll' }]).popup();
+    else if (selectionText.trim()) Menu.buildFromTemplate([{ role: 'copy' }]).popup();
   });
+
+  void mainWindow.loadURL(`${origin}/`);
 }
 
-app.whenReady().then(() => {
-  createWindow();
+// Two copies would share, and could damage, the same offline data
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (app.isReady() && !mainWindow) createWindow();
   });
-});
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+
+  void app.whenReady().then(() => {
+    serverUrl = readServerUrl();
+    protocol.handle('app', createHandler({
+      distDir: path.join(import.meta.dirname, '../../dist'),
+      serverUrl: () => serverUrl,
+      fetch: (url, init) => net.fetch(url, init),
+    }));
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, allow) =>
+      allow(permission === 'fullscreen' || permission === 'clipboard-sanitized-write'));
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+    ]));
+    registerMessages();
+    createWindow();
+  });
+}

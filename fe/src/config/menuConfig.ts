@@ -7,6 +7,8 @@
  * Permission format: 'module.action' (e.g., 'inventory.view', 'sales.create')
  */
 
+import { tr } from '@/i18n';
+
 export interface MenuItem {
   id: string;
   label: string;
@@ -19,63 +21,63 @@ export interface MenuItem {
 export const MENU_CONFIG: MenuItem[] = [
   {
     id: "dashboard",
-    label: "Dashboard",
+    label: tr('Dashboard'),
     href: "/",
     icon: "grid",
   },
   {
     id: "pos",
-    label: "POS",
+    label: tr('POS'),
     href: "/pos",
     icon: "shopping-cart",
     requiredPermission: "pos.view",
   },
   {
     id: "pos2",
-    label: "POS-2",
+    label: tr('POS-2'),
     href: "/pos2",
     icon: "shopping-cart",
     requiredPermission: "pos.view",
   },
   {
     id: "inventory",
-    label: "Inventory",
+    label: tr('Inventory'),
     icon: "box",
     requiredPermission: "inventory.view",
     children: [
       {
         id: "stock-summary",
-        label: "Stock Summary",
+        label: tr('Stock Summary'),
         href: "/inventory/stock-summary",
         requiredPermission: "inventory.view",
       },
       {
         id: "stock-ledger",
-        label: "Stock Ledger",
+        label: tr('Stock Ledger'),
         href: "/inventory/stock-ledger",
         requiredPermission: "inventory.view",
       },
       {
         id: "item-groups",
-        label: "Item Groups",
+        label: tr('Item Groups'),
         href: "/inventory/item-groups",
         requiredPermission: "inventory.view",
       },
       {
         id: "items",
-        label: "Items",
+        label: tr('Items'),
         href: "/inventory/items",
         requiredPermission: "inventory.view",
       },
       {
         id: "batches",
-        label: "Item Batches",
+        label: tr('Item Batches'),
         href: "/inventory/batches",
         requiredPermission: "inventory.view",
       },
       {
         id: "adjustment",
-        label: "Stock Adjustment",
+        label: tr('Stock Adjustment'),
         href: "/inventory/stock-adjustment",
         requiredPermission: "inventory.view",
       },
@@ -83,26 +85,26 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "parties",
-    label: "Parties",
+    label: tr('Parties'),
     href: "/parties",
     icon: "users",
     requiredPermission: "party.view",
   },
   {
     id: "purchase",
-    label: "Purchase",
+    label: tr('Purchase'),
     icon: "shopping-cart",
     requiredPermission: "purchase.view",
     children: [
       {
         id: "purchase-orders",
-        label: "Orders",
+        label: tr('Orders'),
         href: "/purchase/orders",
         requiredPermission: "purchase.view",
       },
       {
         id: "purchase-invoices",
-        label: "Invoices",
+        label: tr('Invoices'),
         href: "/purchase/invoices",
         requiredPermission: "purchase.view",
       },
@@ -110,19 +112,19 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "sales",
-    label: "Sales",
+    label: tr('Sales'),
     icon: "trending-up",
     requiredPermission: "sales.view",
     children: [
       {
         id: "sales-orders",
-        label: "Orders",
+        label: tr('Orders'),
         href: "/sales/orders",
         requiredPermission: "sales.view",
       },
       {
         id: "sales-invoices",
-        label: "Invoices",
+        label: tr('Invoices'),
         href: "/sales/invoices",
         requiredPermission: "sales.view",
       },
@@ -130,31 +132,31 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "reports",
-    label: "Reports",
+    label: tr('Reports'),
     icon: "file-text",
     requiredPermission: "accounting.view",
     children: [
       {
         id: "cash-book",
-        label: "Cash Book",
+        label: tr('Cash Book'),
         href: "/reports/account-books/cash-book",
         requiredPermission: "accounting.view",
       },
       {
         id: "bank-book",
-        label: "Bank Book",
+        label: tr('Bank Book'),
         href: "/reports/account-books/bank-book",
         requiredPermission: "accounting.view",
       },
       {
         id: "ledger-book",
-        label: "Ledger",
+        label: tr('Ledger'),
         href: "/reports/account-books/ledger",
         requiredPermission: "accounting.view",
       },
       {
         id: "day-book",
-        label: "Day Book",
+        label: tr('Day Book'),
         href: "/reports/account-books/day-book",
         requiredPermission: "accounting.view",
       },
@@ -162,31 +164,31 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "accounting",
-    label: "Accounting",
+    label: tr('Accounting'),
     icon: "book-open",
     requiredPermission: "accounting.view",
     children: [
       {
         id: "chart-of-accounts",
-        label: "Chart of Accounts",
+        label: tr('Chart of Accounts'),
         href: "/accounting/accounts",
         requiredPermission: "accounting.view",
       },
       {
         id: "ledgers",
-        label: "Ledgers",
+        label: tr('Ledgers'),
         href: "/accounting/ledgers",
         requiredPermission: "accounting.view",
       },
       {
         id: "journal-entry",
-        label: "Vouchers",
+        label: tr('Vouchers'),
         href: "/accounting/vouchers",
         requiredPermission: "accounting.view",
       },
       {
         id: "trial-balance",
-        label: "Trial Balance",
+        label: tr('Trial Balance'),
         href: "/accounting/trial-balance",
         requiredPermission: "accounting.view",
       },
@@ -198,13 +200,13 @@ export const MENU_CONFIG: MenuItem[] = [
       },
       {
         id: "balance-sheet",
-        label: "Balance Sheet",
+        label: tr('Balance Sheet'),
         href: "/accounting/balance-sheet",
         requiredPermission: "accounting.view",
       },
       {
         id: "audit-trail",
-        label: "Audit Trail",
+        label: tr('Audit Trail'),
         href: "/accounting/audit-trail",
         requiredPermission: "audit.view",
       },
@@ -218,13 +220,13 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "payroll",
-    label: "Payroll",
+    label: tr('Payroll'),
     icon: "users",
     requiredPermission: "payroll.view",
     children: [
       {
         id: "payroll-employees",
-        label: "Employees",
+        label: tr('Employees'),
         href: "/payroll/employees",
         requiredPermission: "payroll.view",
       },
@@ -236,7 +238,7 @@ export const MENU_CONFIG: MenuItem[] = [
       // },
       {
         id: "payroll-runs",
-        label: "Payroll Runs",
+        label: tr('Payroll Runs'),
         href: "/payroll/runs",
         requiredPermission: "payroll.view",
       },
@@ -244,79 +246,79 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "settings",
-    label: "Settings",
+    label: tr('Settings'),
     icon: "settings",
     requiredPermission: "branch.view",
     children: [
       {
         id: "base-settings",
-        label: "Comapny",
+        label: tr('Company'),
         href: "/settings/base",
         requiredPermission: "branch.view",
       },
       {
         id: "theme",
-        label: "Theme",
+        label: tr('Theme'),
         href: "/settings/theme",
         requiredPermission: "branch.view",
       },
       {
         id: "invoice-settings",
-        label: "Invoice",
+        label: tr('Invoice'),
         href: "/settings/invoice",
         requiredPermission: "branch.view",
       },
       {
         id: "thermal-templates",
-        label: "Thermal Templates",
+        label: tr('Thermal Templates'),
         href: "/settings/thermal-templates",
         requiredPermission: "branch.view",
       },
       {
         id: "branches",
-        label: "Branches",
+        label: tr('Branches'),
         href: "/branches",
         requiredPermission: "branch.view",
       },
       {
         id: "godowns",
-        label: "Godowns",
+        label: tr('Godowns'),
         href: "/inventory/godowns",
         requiredPermission: "inventory.view",
       },
       {
         id: "inventory-settings",
-        label: "Inventory",
+        label: tr('Inventory'),
         href: "/settings/inventory",
         requiredPermission: "branch.view",
       },
       {
         id: "units",
-        label: "Units",
+        label: tr('Units'),
         href: "/settings/units",
         requiredPermission: "branch.view",
       },
       {
         id: "financial-years",
-        label: "Financial Years",
+        label: tr('Financial Years'),
         href: "/settings/financial-years",
         requiredPermission: "branch.view",
       },
       {
         id: "payroll-settings",
-        label: "Payroll",
+        label: tr('Payroll'),
         href: "/settings/payroll",
         requiredPermission: "payroll.view",
       },
       {
         id: "tally-import",
-        label: "Tally Import",
+        label: tr('Tally Import'),
         href: "/settings/tally-import",
         requiredPermission: "accounting.create",
       },
       {
         id: "utility",
-        label: "Utility",
+        label: tr('Utility'),
         href: "/settings/utility",
         requiredPermission: "branch.view",
       },
@@ -324,19 +326,19 @@ export const MENU_CONFIG: MenuItem[] = [
   },
   {
     id: "users-groups",
-    label: "Users & Groups",
+    label: tr('Users & Groups'),
     icon: "user-cog",
     requiredPermission: "user.view",
     children: [
       {
         id: "users",
-        label: "Users",
+        label: tr('Users'),
         href: "/users",
         requiredPermission: "user.view",
       },
       {
         id: "groups",
-        label: "Groups",
+        label: tr('Groups'),
         href: "/groups",
         requiredPermission: "role.view",
       },

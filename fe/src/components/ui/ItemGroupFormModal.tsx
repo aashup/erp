@@ -5,6 +5,7 @@ import type { ItemGroup } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 interface ItemGroupFormModalProps {
   open: boolean;
@@ -35,11 +36,11 @@ export function ItemGroupFormModal({ open, onClose, onCreated }: ItemGroupFormMo
     onSuccess: (res) => {
       const group = res.data.data as ItemGroup;
       queryClient.invalidateQueries({ queryKey: ['item-groups'] });
-      toast.success('Item group created');
+      toast.success(tr('Item group created'));
       onCreated?.(group);
       onClose();
     },
-    onError: () => toast.error('Failed to create item group'),
+    onError: () => toast.error(tr('Failed to create item group')),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -48,32 +49,32 @@ export function ItemGroupFormModal({ open, onClose, onCreated }: ItemGroupFormMo
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="New Item Group">
+    <Modal open={open} onClose={onClose} title={tr('New Item Group')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Name <span className="text-red-500">*</span>
+            {tr('Name')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            placeholder="e.g. Medicine, Grocery"
+            placeholder={tr('e.g. Medicine, Grocery')}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Parent Group
+            {tr('Parent Group')}
           </label>
           <select
             value={parentId ?? ''}
             onChange={(e) => setParentId(e.target.value || null)}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">None (Root level)</option>
+            <option value="">{tr('None (Root level)')}</option>
             {allGroups.map((g) => (
               <option key={g.id} value={g.id}>{g.name}</option>
             ))}
@@ -81,8 +82,8 @@ export function ItemGroupFormModal({ open, onClose, onCreated }: ItemGroupFormMo
         </div>
 
         <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={mutation.isPending} disabled={!name}>Create</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
+          <Button type="submit" loading={mutation.isPending} disabled={!name}>{tr('Create')}</Button>
         </div>
       </form>
     </Modal>

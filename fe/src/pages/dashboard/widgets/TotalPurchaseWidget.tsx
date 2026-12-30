@@ -7,6 +7,7 @@ import { formatCurrency, periodToDateRange } from "@/lib/utils";
 import { PeriodFilter, type Period } from "./PeriodFilter";
 import { useFYStore } from "@/store/fyStore";
 import { useDateStore } from "@/store/dateStore";
+import { tr } from "@/i18n";
 
 function Row({
   label,
@@ -57,7 +58,7 @@ export function TotalPurchaseWidget() {
             <ShoppingCart className="h-5 w-5" />
           </div>
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            Total Purchase
+            {tr('Total Purchase')}
           </h3>
         </div>
       </CardHeader>
@@ -73,18 +74,18 @@ export function TotalPurchaseWidget() {
               </p>
 
               <div className="mt-3 space-y-1.5 border-t border-gray-100 dark:border-gray-700 pt-3">
-                <Row label="Taxable" value={stats?.purchase_taxable ?? 0} colored="orange" />
+                <Row label={tr('Taxable')} value={stats?.purchase_taxable ?? 0} colored="orange" />
                 <div className="border-t border-dashed border-gray-200 dark:border-gray-700 my-1" />
                 {hasIgst ? (
-                  <Row label="IGST (ITC)" value={stats?.purchase_igst ?? 0} colored="red" />
+                  <Row label={tr('IGST (ITC)')} value={stats?.purchase_igst ?? 0} colored="red" />
                 ) : (
                   <>
-                    <Row label="CGST (ITC)" value={stats?.purchase_cgst ?? 0} colored="red" />
-                    <Row label="SGST (ITC)" value={stats?.purchase_sgst ?? 0} colored="red" />
+                    <Row label={tr('CGST (ITC)')} value={stats?.purchase_cgst ?? 0} colored="red" />
+                    <Row label={tr('SGST (ITC)')} value={stats?.purchase_sgst ?? 0} colored="red" />
                   </>
                 )}
                 <div className="border-t border-gray-100 dark:border-gray-700 pt-1">
-                  <Row label="Total ITC" value={totalGst} colored="red" />
+                  <Row label={tr('Total ITC')} value={totalGst} colored="red" />
                 </div>
               </div>
             </>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { ocrApi, type OcrScanResponse } from '@/api/ocr';
 import { ScanLine, Upload, X, ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 interface OcrUploadDialogProps {
   open: boolean;
@@ -38,7 +39,7 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
 
   const handleFile = useCallback((selected: File) => {
     if (selected.size > 10 * 1024 * 1024) {
-      toast.error('Image must be under 10 MB');
+      toast.error(tr('Image must be under 10 MB'));
       return;
     }
     setFile(selected);
@@ -82,7 +83,7 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
   });
 
   return (
-    <Modal open={open} onClose={onClose} title="Scan Purchase Invoice" size="lg">
+    <Modal open={open} onClose={onClose} title={tr('Scan Purchase Invoice')} size="lg">
       <div className="space-y-4">
         {!file ? (
           /* Drop zone */
@@ -100,10 +101,10 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
             <Upload className="h-10 w-10 text-gray-400 dark:text-gray-500" />
             <div className="text-center">
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Click to browse or drag &amp; drop
+                {tr('Click to browse or drag & drop')}
               </p>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                JPG, PNG, WEBP · Max 10 MB
+                {tr('JPG, PNG, WEBP · Max 10 MB')}
               </p>
             </div>
             <input
@@ -119,7 +120,7 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
           <div className="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
             <img
               src={preview!}
-              alt="Invoice preview"
+              alt={tr('Invoice preview')}
               className="max-h-64 w-full object-contain bg-gray-50 dark:bg-gray-900"
             />
             <button
@@ -139,7 +140,7 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
                 onClick={handleClear}
                 className="ml-auto text-xs text-blue-600 hover:underline dark:text-blue-400"
               >
-                Change
+                {tr('Change')}
               </button>
             </div>
           </div>
@@ -147,13 +148,13 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
 
         {scanMutation.isPending && (
           <p className="text-center text-xs text-gray-500 dark:text-gray-400">
-            Sending to AI… this may take up to a minute for large images.
+            {tr('Sending to AI… this may take up to a minute for large images.')}
           </p>
         )}
 
         <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button
             type="button"
@@ -162,7 +163,7 @@ export function OcrUploadDialog({ open, onClose }: OcrUploadDialogProps) {
             onClick={() => file && scanMutation.mutate(file)}
           >
             <ScanLine className="mr-2 h-4 w-4" />
-            Scan Invoice
+            {tr('Scan Invoice')}
           </Button>
         </div>
       </div>

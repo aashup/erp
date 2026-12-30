@@ -21,6 +21,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown, PackageCheck, WifiOff } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
 import { ReceiveItemsDialog } from './ReceiveItemsDialog';
+import { tr } from '@/i18n';
 
 const statusVariant: Record<string, 'default' | 'info' | 'success' | 'warning' | 'danger'> = {
   draft: 'default',
@@ -39,15 +40,15 @@ const allowedTransitions: Record<string, string[]> = {
 };
 
 const statusLabels: Record<string, string> = {
-  draft: 'Draft',
-  confirmed: 'Confirmed',
-  partially_received: 'Partially Received',
-  received: 'Received',
-  cancelled: 'Cancelled',
+  draft: tr('Draft'),
+  confirmed: tr('Confirmed'),
+  partially_received: tr('Partially Received'),
+  received: tr('Received'),
+  cancelled: tr('Cancelled'),
 };
 
 export default function PurchaseOrders() {
-  usePageTitle('Purchase Orders');
+  usePageTitle(tr('Purchase Orders'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
@@ -69,6 +70,7 @@ export default function PurchaseOrders() {
 
   const { data, isLoading } = useOfflineListQuery({
     table: db.purchaseOrders,
+    page,
     queryKey: ['purchase-orders', page, search, dateFrom, dateTo, vendorFilter, statusFilter, sortBy, sortOrder],
     apiFn: () => purchaseOrdersApi.list({
       page: String(page),
@@ -97,11 +99,11 @@ export default function PurchaseOrders() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { toast.error('Cannot delete while offline'); throw new Error('offline'); }
+      if (!isOnline) { toast.error(tr('Cannot delete while offline')); throw new Error('offline'); }
       await purchaseOrdersApi.delete(id);
       await db.purchaseOrders.delete(id);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['purchase-orders'] }); toast.success('Purchase order deleted'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['purchase-orders'] }); toast.success(tr('Purchase order deleted')); },
   });
 
   const statusMutation = useMutation({
@@ -109,7 +111,7 @@ export default function PurchaseOrders() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
       queryClient.invalidateQueries({ queryKey: ['purchase-invoices'] });
-      toast.success(res.data?.message ?? 'Status updated');
+      toast.success(res.data?.message ?? tr('Status updated'));
     },
   });
 
@@ -122,10 +124,10 @@ export default function PurchaseOrders() {
     if (newStatus === po.status) return;
     const label = statusLabels[newStatus] ?? newStatus;
     const confirmMsg = newStatus === 'confirmed'
-      ? `Confirm PO "${po.po_number}"? This will mark it ready for goods receiving.`
+      ? tr('Confirm PO "{po_number}"? This will mark it ready for goods receiving.', { po_number: po.po_number })
       : newStatus === 'cancelled'
-        ? `Cancel PO "${po.po_number}"? This cannot be undone.`
-        : `Change status of "${po.po_number}" to "${label}"?`;
+        ? tr('Cancel PO "{po_number}"? This cannot be undone.', { po_number: po.po_number })
+        : tr('Change status of "{po_number}" to "{label}"?', { po_number: po.po_number, label });
     if (confirm(confirmMsg)) {
       statusMutation.mutate({ id: po.id, status: newStatus });
     }
@@ -151,7 +153,7 @@ export default function PurchaseOrders() {
       id: 'po_number',
       header: () => (
         <button onClick={() => handleSort('po_number')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          PO # {renderSortIcon('po_number')}
+          {tr('PO #')} {renderSortIcon('po_number')}
         </button>
       ),
       accessorKey: 'po_number',
@@ -160,7 +162,7 @@ export default function PurchaseOrders() {
       id: 'vendor_name',
       header: () => (
         <button onClick={() => handleSort('vendor_name')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Vendor {renderSortIcon('vendor_name')}
+          {tr('Vendor')} {renderSortIcon('vendor_name')}
         </button>
       ),
       cell: ({ row }) => {
@@ -182,7 +184,7 @@ export default function PurchaseOrders() {
       id: 'po_date',
       header: () => (
         <button onClick={() => handleSort('po_date')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Date {renderSortIcon('po_date')}
+          {tr('Date')} {renderSortIcon('po_date')}
         </button>
       ),
       cell: ({ row }) => formatDate(row.original.po_date),
@@ -191,7 +193,7 @@ export default function PurchaseOrders() {
       id: 'grand_total',
       header: () => (
         <button onClick={() => handleSort('grand_total')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Total {renderSortIcon('grand_total')}
+          {tr('Total')} {renderSortIcon('grand_total')}
         </button>
       ),
       cell: ({ row }) => formatCurrency(row.original.grand_total),
@@ -200,7 +202,7 @@ export default function PurchaseOrders() {
       id: 'status',
       header: () => (
         <button onClick={() => handleSort('status')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Status {renderSortIcon('status')}
+          {tr('Status')} {renderSortIcon('status')}
         </button>
       ),
       cell: ({ row }) => {
@@ -237,7 +239,7 @@ export default function PurchaseOrders() {
               <button
                 onClick={() => fetchPoForReceive(po)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Receive Items"
+                title={tr('Receive Items')}
               >
                 <PackageCheck className="h-4 w-4 text-green-600 dark:text-green-400" />
               </button>
@@ -246,17 +248,17 @@ export default function PurchaseOrders() {
               <button
                 onClick={() => navigate(`/purchase/orders/${po.id}/edit`)}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-                title="Edit"
+                title={tr('Edit')}
               >
                 <Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" />
               </button>
             )}
             {isDraft && canDelete && (
               <button
-                onClick={() => { if (confirm('Delete this PO?')) deleteMutation.mutate(po.id); }}
+                onClick={() => { if (confirm(tr('Delete this PO?'))) deleteMutation.mutate(po.id); }}
                 disabled={!isOnline}
                 className="rounded p-1 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-gray-700"
-                title="Delete"
+                title={tr('Delete')}
               >
                 <Trash2 className="h-4 w-4 text-red-500" />
               </button>
@@ -270,18 +272,18 @@ export default function PurchaseOrders() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Purchase Orders</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Purchase Orders')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
           {canCreate && (
             <Button onClick={() => navigate('/purchase/orders/new')} disabled={!isOnline}>
-              <Plus className="mr-2 h-4 w-4" /> New PO
+              <Plus className="mr-2 h-4 w-4" /> {tr('New PO')}
             </Button>
           )}
         </div>
@@ -290,7 +292,7 @@ export default function PurchaseOrders() {
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached data. Create and delete actions are disabled.
+          {tr('You are offline — showing cached data. Create and delete actions are disabled.')}
         </div>
       )}
 
@@ -316,14 +318,14 @@ export default function PurchaseOrders() {
         {/* Search */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Search</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Search')}</label>
             {search && (
-              <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search PO..."
+            placeholder={tr('Search PO...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -333,18 +335,18 @@ export default function PurchaseOrders() {
         {/* Date Range */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Date Range</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Date Range')}</label>
             {(dateFrom || dateTo) && (
-              <button onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">From Date</label>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('From Date')}</label>
               <input type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">To Date</label>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('To Date')}</label>
               <input type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" />
             </div>
           </div>
@@ -353,15 +355,15 @@ export default function PurchaseOrders() {
         {/* Vendor Filter */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by Vendor</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Filter by Vendor')}</label>
             {vendorFilter && (
-              <button onClick={() => { setVendorFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setVendorFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <SlideSelect
             name="vendorFilter"
-            placeholder="All Vendors"
-            panelTitle="Filter by Vendor"
+            placeholder={tr('All Vendors')}
+            panelTitle={tr('Filter by Vendor')}
             value={vendorFilter}
             onChange={(val) => { setVendorFilter(val); setPage(1); }}
             queryKey={['parties-all']}
@@ -374,9 +376,9 @@ export default function PurchaseOrders() {
         {/* Status Filter */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by Status</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Filter by Status')}</label>
             {statusFilter && (
-              <button onClick={() => { setStatusFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">Clear</button>
+              <button onClick={() => { setStatusFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">{tr('Clear')}</button>
             )}
           </div>
           <select
@@ -384,12 +386,12 @@ export default function PurchaseOrders() {
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
           >
-            <option value="">All Status</option>
-            <option value="draft">Draft</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="partially_received">Partially Received</option>
-            <option value="received">Received</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="">{tr('All Status')}</option>
+            <option value="draft">{tr('Draft')}</option>
+            <option value="confirmed">{tr('Confirmed')}</option>
+            <option value="partially_received">{tr('Partially Received')}</option>
+            <option value="received">{tr('Received')}</option>
+            <option value="cancelled">{tr('Cancelled')}</option>
           </select>
         </div>
 
@@ -397,7 +399,7 @@ export default function PurchaseOrders() {
           onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setVendorFilter(''); setStatusFilter(''); setPage(1); }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

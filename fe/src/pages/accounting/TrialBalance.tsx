@@ -6,6 +6,7 @@ import { useFYStore } from '@/store/fyStore';
 import type { TrialBalanceRow } from '@/types';
 import { ChevronRight, ChevronDown, Filter, X, FolderOpen, FileText, ArrowLeft } from 'lucide-react';
 import { localDateToUtcRange } from '@/lib/utils';
+import { locale, tr } from '@/i18n';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -21,11 +22,11 @@ function fmt(n: number): string {
 const TYPE_ORDER = ['asset', 'liability', 'equity', 'income', 'expense'];
 
 const TYPE_LABELS: Record<string, string> = {
-  asset: 'Assets',
-  liability: 'Liabilities',
-  equity: 'Equity',
-  income: 'Income',
-  expense: 'Expenses',
+  asset: tr('Assets'),
+  liability: tr('Liabilities'),
+  equity: tr('Equity'),
+  income: tr('Income'),
+  expense: tr('Expenses'),
 };
 
 const TYPE_BG: Record<string, string> = {
@@ -325,7 +326,7 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
             <h3 className="font-semibold text-gray-900 dark:text-white">{ledgerName}</h3>
             {ledger?.group_name && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Under: {ledger.group_name}
+                {tr('Under:')} {ledger.group_name}
               </p>
             )}
           </div>
@@ -335,13 +336,13 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
         {ledger && (
           <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-5 py-2.5 dark:border-gray-700/50 dark:bg-gray-800/60">
             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-              Opening Balance
+              {tr('Opening Balance')}
             </span>
             <span className="font-mono text-sm font-semibold text-gray-800 dark:text-gray-200">
               {ledger.opening_debit > 0
-                ? `${fmt(ledger.opening_debit)} Dr`
+                ? tr('{opening_debit} Dr', { opening_debit: fmt(ledger.opening_debit) })
                 : ledger.opening_credit > 0
-                  ? `${fmt(ledger.opening_credit)} Cr`
+                  ? tr('{opening_credit} Cr', { opening_credit: fmt(ledger.opening_credit) })
                   : '-'}
             </span>
           </div>
@@ -355,32 +356,32 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
             </div>
           ) : transactions.length === 0 ? (
             <div className="py-16 text-center text-sm text-gray-400 dark:text-gray-500">
-              No transactions found for this ledger
+              {tr('No transactions found for this ledger')}
             </div>
           ) : (
             <table className="w-full text-xs">
               <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
                 <tr className="border-b border-gray-200 dark:border-gray-700">
                   <th className="px-4 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Date
+                    {tr('Date')}
                   </th>
                   <th className="px-3 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Voucher #
+                    {tr('Voucher #')}
                   </th>
                   <th className="px-3 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Type
+                    {tr('Type')}
                   </th>
                   <th className="px-3 py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Narration
+                    {tr('Narration')}
                   </th>
                   <th className="px-3 py-2.5 text-right font-semibold text-blue-600 dark:text-blue-400">
-                    Debit
+                    {tr('Debit')}
                   </th>
                   <th className="px-3 py-2.5 text-right font-semibold text-red-600 dark:text-red-400">
-                    Credit
+                    {tr('Credit')}
                   </th>
                   <th className="px-3 py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">
-                    Balance
+                    {tr('Balance')}
                   </th>
                 </tr>
               </thead>
@@ -391,7 +392,7 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
                     className="border-b border-gray-100 hover:bg-gray-50 dark:border-gray-700/40 dark:hover:bg-gray-800/50"
                   >
                     <td className="whitespace-nowrap px-4 py-2 text-gray-600 dark:text-gray-400">
-                      {new Date(txn.voucher_date).toLocaleDateString('en-IN', {
+                      {new Date(txn.voucher_date).toLocaleDateString(locale(), {
                         day: '2-digit',
                         month: 'short',
                         year: '2-digit',
@@ -426,7 +427,7 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
                       }`}
                     >
                       {txn.balance !== 0
-                        ? `${fmt(Math.abs(txn.balance))} ${txn.balance >= 0 ? 'Dr' : 'Cr'}`
+                        ? `${fmt(Math.abs(txn.balance))} ${txn.balance >= 0 ? tr('Dr') : tr('Cr')}`
                         : '-'}
                     </td>
                   </tr>
@@ -439,7 +440,7 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
         {/* Closing balance bar */}
         <div className="flex items-center justify-between border-t-2 border-gray-200 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-800/60">
           <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            Closing Balance
+            {tr('Closing Balance')}
           </span>
           <span
             className={`font-mono text-sm font-bold ${
@@ -449,8 +450,8 @@ function LedgerDrillDownPanel({ ledgerId, ledgerName, dateFrom, dateTo, onClose 
             }`}
           >
             {closingBalance !== 0
-              ? `${fmt(Math.abs(closingBalance))} ${closingBalance >= 0 ? 'Dr' : 'Cr'}`
-              : 'Nil'}
+              ? `${fmt(Math.abs(closingBalance))} ${closingBalance >= 0 ? tr('Dr') : tr('Cr')}`
+              : tr('Nil')}
           </span>
         </div>
       </div>
@@ -497,7 +498,7 @@ function FilterPanel({
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tr('Filters')}</h3>
             <button
               onClick={onClose}
               className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -509,14 +510,14 @@ function FilterPanel({
           <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Date Range
+                {tr('Date Range')}
               </label>
               <p className="mb-3 text-xs text-gray-400 dark:text-gray-500">
-                Leave empty to use the selected Financial Year.
+                {tr('Leave empty to use the selected Financial Year.')}
               </p>
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">From</label>
+                  <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{tr('From')}</label>
                   <input
                     type="date"
                     value={dateFrom}
@@ -525,7 +526,7 @@ function FilterPanel({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">To</label>
+                  <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{tr('To')}</label>
                   <input
                     type="date"
                     value={dateTo}
@@ -538,7 +539,7 @@ function FilterPanel({
 
             <div>
               <label className="mb-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Visibility
+                {tr('Visibility')}
               </label>
               <label className="flex cursor-pointer items-start gap-3">
                 <input
@@ -549,10 +550,10 @@ function FilterPanel({
                 />
                 <div>
                   <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                    Hide zero-balance accounts
+                    {tr('Hide zero-balance accounts')}
                   </p>
                   <p className="text-xs text-gray-400 dark:text-gray-500">
-                    Hide groups and ledgers with no activity
+                    {tr('Hide groups and ledgers with no activity')}
                   </p>
                 </div>
               </label>
@@ -564,13 +565,13 @@ function FilterPanel({
               onClick={onReset}
               className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
             >
-              Reset
+              {tr('Reset')}
             </button>
             <button
               onClick={onApply}
               className="flex-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
             >
-              Apply
+              {tr('Apply')}
             </button>
           </div>
         </div>
@@ -582,7 +583,7 @@ function FilterPanel({
 // ─── Main Component ────────────────────────────────────────────────────────────
 
 export default function TrialBalance() {
-  usePageTitle('Trial Balance');
+  usePageTitle(tr('Trial Balance'));
 
   const selectedFY = useFYStore((s) => s.selectedFY);
 
@@ -681,10 +682,10 @@ export default function TrialBalance() {
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Trial Balance</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Trial Balance')}</h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            {selectedFY ? <span className="font-medium text-gray-700 dark:text-gray-300">FY {selectedFY.label}</span> : null}
-            {selectedFY ? ' · ' : ''}Click groups to expand · Click ledgers to view transactions
+            {selectedFY ? <span className="font-medium text-gray-700 dark:text-gray-300">{tr('FY')} {selectedFY.label}</span> : null}
+            {selectedFY ? ' · ' : ''}{tr('Click groups to expand · Click ledgers to view transactions')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -692,13 +693,13 @@ export default function TrialBalance() {
             onClick={expandAll}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Expand All
+            {tr('Expand All')}
           </button>
           <button
             onClick={collapseAll}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
-            Collapse All
+            {tr('Collapse All')}
           </button>
           <button
             onClick={() => setFilterOpen(true)}
@@ -709,7 +710,7 @@ export default function TrialBalance() {
             }`}
           >
             <Filter className="h-3.5 w-3.5" />
-            Filters
+            {tr('Filters')}
             {hasFilter && (
               <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary-600 text-[9px] font-bold text-white">
                 !
@@ -722,7 +723,7 @@ export default function TrialBalance() {
       {/* Active date badge */}
       {(appliedDateFrom || appliedDateTo) && (
         <div className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs dark:border-indigo-800 dark:bg-indigo-900/20">
-          <span className="font-medium text-indigo-700 dark:text-indigo-300">Custom range:</span>
+          <span className="font-medium text-indigo-700 dark:text-indigo-300">{tr('Custom range:')}</span>
           <span className="text-indigo-600 dark:text-indigo-400">
             {appliedDateFrom || '...'} → {appliedDateTo || '...'}
           </span>
@@ -739,23 +740,23 @@ export default function TrialBalance() {
       ) : rows.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
           <p className="text-gray-500 dark:text-gray-400">
-            No accounts found. Set up your chart of accounts and post some transactions.
+            {tr('No accounts found. Set up your chart of accounts and post some transactions.')}
           </p>
         </div>
       ) : !hasVisibleRows ? (
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
           <p className="text-gray-700 dark:text-gray-300 font-medium">
-            All accounts have zero balance
-            {selectedFY ? ` for FY ${selectedFY.label}` : ' in the selected period'}.
+            {tr('All accounts have zero balance')}
+            {selectedFY ? tr(' for FY {label}', { label: selectedFY.label }) : tr(' in the selected period')}.
           </p>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            This may mean no transactions were posted in this period, or you are viewing the wrong Financial Year.
+            {tr('This may mean no transactions were posted in this period, or you are viewing the wrong Financial Year.')}
           </p>
           <button
             onClick={() => setHideZero(false)}
             className="mt-4 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
           >
-            Show all accounts
+            {tr('Show all accounts')}
           </button>
         </div>
       ) : (
@@ -766,51 +767,51 @@ export default function TrialBalance() {
               <thead>
                 <tr className="border-b-2 border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900">
                   <th className="px-3 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">
-                    Particulars
+                    {tr('Particulars')}
                   </th>
                   {/* Opening group header */}
                   <th
                     colSpan={2}
                     className="border-l border-gray-200 px-3 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
                   >
-                    Opening Balance
+                    {tr('Opening Balance')}
                   </th>
                   {/* Transaction group header */}
                   <th
                     colSpan={2}
                     className="border-l border-gray-200 px-3 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
                   >
-                    Transactions
+                    {tr('Transactions')}
                   </th>
                   {/* Closing group header */}
                   <th
                     colSpan={2}
                     className="border-l border-gray-200 px-3 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-700 dark:border-gray-700 dark:text-gray-200"
                   >
-                    Closing Balance
+                    {tr('Closing Balance')}
                   </th>
                 </tr>
                 <tr className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900">
                   <th className="px-3 pb-2.5 pt-0 text-left text-xs text-gray-400 dark:text-gray-500">
-                    Account
+                    {tr('Account')}
                   </th>
                   <th className="w-32 border-l border-gray-200 px-3 pb-2.5 pt-0 text-right text-xs font-medium text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                    Dr
+                    {tr('Dr')}
                   </th>
                   <th className="w-32 px-3 pb-2.5 pt-0 text-right text-xs font-medium text-gray-500 dark:text-gray-400">
-                    Cr
+                    {tr('Cr')}
                   </th>
                   <th className="w-32 border-l border-gray-200 px-3 pb-2.5 pt-0 text-right text-xs font-semibold text-blue-600 dark:border-gray-700 dark:text-blue-400">
-                    Dr
+                    {tr('Dr')}
                   </th>
                   <th className="w-32 px-3 pb-2.5 pt-0 text-right text-xs font-semibold text-red-600 dark:text-red-400">
-                    Cr
+                    {tr('Cr')}
                   </th>
                   <th className="w-36 border-l border-gray-200 px-3 pb-2.5 pt-0 text-right text-xs font-bold text-gray-700 dark:border-gray-700 dark:text-gray-200">
-                    Dr
+                    {tr('Dr')}
                   </th>
                   <th className="w-36 px-3 pb-2.5 pt-0 text-right text-xs font-bold text-gray-700 dark:text-gray-200">
-                    Cr
+                    {tr('Cr')}
                   </th>
                 </tr>
               </thead>
@@ -875,7 +876,7 @@ export default function TrialBalance() {
               <tfoot>
                 <tr className="border-t-2 border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-900">
                   <td className="px-3 py-3 text-sm font-bold text-gray-800 dark:text-gray-100">
-                    Grand Total
+                    {tr('Grand Total')}
                   </td>
                   <td className="border-l border-gray-300 px-3 py-3 text-right font-mono text-sm text-gray-600 dark:border-gray-600 dark:text-gray-400">
                     {fmt(grandTotals.opening_debit)}
@@ -913,8 +914,8 @@ export default function TrialBalance() {
                       }`}
                     >
                       {summary.difference === 0
-                        ? '✓ Trial Balance tallies — Total Debit = Total Credit'
-                        : `⚠ Difference: ${fmt(Math.abs(summary.difference))} (${summary.difference > 0 ? 'Dr' : 'Cr'} side exceeds)`}
+                        ? tr('✓ Trial Balance tallies — Total Debit = Total Credit')
+                        : tr('⚠ Difference: {value} ({value2} side exceeds)', { value: fmt(Math.abs(summary.difference)), value2: summary.difference > 0 ? tr('Dr') : tr('Cr') })}
                     </td>
                   </tr>
                 )}

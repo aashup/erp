@@ -10,7 +10,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useAuthStore } from '@/store/authStore';
 import { db } from '@/lib/db';
 import { ledgersApi, accountingGroupsApi } from '@/api/accounting';
-import { buildSyncRecord } from '@/lib/sync';
+import { saveMaster } from '@/lib/sync';
 import type { AccountingGroup, Ledger } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { Card } from '@/components/ui/Card';
@@ -24,11 +24,12 @@ import { Pagination } from '@/components/ui/Pagination';
 import toast from 'react-hot-toast';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown, WifiOff } from 'lucide-react';
 import { FilterPanel } from '@/components/ui/FilterPanel';
+import { tr } from '@/i18n';
 
 const ledgerSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().min(1, tr('Name is required')),
   alias: z.string().optional().nullable(),
-  group_id: z.string().min(1, 'Group is required'),
+  group_id: z.string().min(1, tr('Group is required')),
   opening_balance: z.preprocess((v) => (v === '' || v === undefined ? 0 : Number(v)), z.number().min(0)),
   opening_type: z.enum(['dr', 'cr']),
   opening_date: z.string().optional().nullable(),
@@ -53,7 +54,7 @@ const defaultValues: LedgerForm = {
 
 
 export default function Ledgers() {
-  usePageTitle('Ledgers');
+  usePageTitle(tr('Ledgers'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const isOnline = useOnlineStatus();
@@ -120,49 +121,26 @@ export default function Ledgers() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: Partial<Ledger>) => {
-      const record = buildSyncRecord<Ledger>(data, user!.company_id);
-      await db.ledgers.put(record);
-      if (isOnline) {
-        const res = await ledgersApi.create(data);
-        await db.ledgers.put({ ...res.data.data, sync_status: 'synced' });
-        return res;
-      }
-      return { data: { data: record } };
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['ledgers'] }); closeModal(); toast.success('Ledger created'); },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to create'),
+    mutationFn: (data: Partial<Ledger>) => saveMaster<Ledger>('ledgers', data, () => ledgersApi.create(data)),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['ledgers'] }); closeModal(); toast.success(tr('Ledger created')); },
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to create')),
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Ledger> }) => {
-      const existing = await db.ledgers.get(id);
-      const record = buildSyncRecord<Ledger>(
-        { ...existing, ...data },
-        user!.company_id,
-        id,
-        existing?.created_at,
-      );
-      await db.ledgers.put(record);
-      if (isOnline) {
-        const res = await ledgersApi.update(id, data);
-        await db.ledgers.put({ ...res.data.data, sync_status: 'synced' });
-        return res;
-      }
-      return { data: { data: record } };
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['ledgers'] }); closeModal(); toast.success('Ledger updated'); },
-    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to update'),
+    mutationFn: ({ id, data }: { id: string; data: Partial<Ledger> }) =>
+      saveMaster<Ledger>('ledgers', data, () => ledgersApi.update(id, data), id),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['ledgers'] }); closeModal(); toast.success(tr('Ledger updated')); },
+    onError: (err: any) => toast.error(err?.response?.data?.message || tr('Failed to update')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!isOnline) { toast.error('Cannot delete while offline'); throw new Error('offline'); }
+      if (!isOnline) { toast.error(tr('Cannot delete while offline')); throw new Error('offline'); }
       await ledgersApi.delete(id);
       await db.ledgers.delete(id);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['ledgers'] }); toast.success('Ledger deleted'); },
-    onError: (err: any) => { if (err.message !== 'offline') toast.error(err?.response?.data?.message || 'Failed to delete'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['ledgers'] }); toast.success(tr('Ledger deleted')); },
+    onError: (err: any) => { if (err.message !== 'offline') toast.error(err?.response?.data?.message || tr('Failed to delete')); },
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -214,10 +192,10 @@ export default function Ledgers() {
 
   const handleDelete = (ledger: Ledger) => {
     if (ledger.is_system) {
-      toast.error('System ledgers cannot be deleted');
+      toast.error(tr('System ledgers cannot be deleted'));
       return;
     }
-    if (confirm(`Delete ledger "${ledger.name}"?`)) {
+    if (confirm(tr('Delete ledger "{name}"?', { name: ledger.name }))) {
       deleteMutation.mutate(ledger.id);
     }
   };
@@ -243,7 +221,7 @@ export default function Ledgers() {
       accessorKey: 'name',
       header: () => (
         <button onClick={() => handleSort('name')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Name {renderSortIcon('name')}
+          {tr('Name')} {renderSortIcon('name')}
         </button>
       ),
       cell: ({ row }) => (
@@ -258,7 +236,7 @@ export default function Ledgers() {
       accessorKey: 'group',
       header: () => (
         <button onClick={() => handleSort('group')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Group {renderSortIcon('group')}
+          {tr('Group')} {renderSortIcon('group')}
         </button>
       ),
       cell: ({ row }) => (
@@ -270,7 +248,7 @@ export default function Ledgers() {
       accessorKey: 'opening_balance',
       header: () => (
         <button onClick={() => handleSort('opening_balance')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Opening Balance {renderSortIcon('opening_balance')}
+          {tr('Opening Balance')} {renderSortIcon('opening_balance')}
         </button>
       ),
       cell: ({ row }) => (
@@ -286,11 +264,11 @@ export default function Ledgers() {
       accessorKey: 'is_system',
       header: () => (
         <button onClick={() => handleSort('is_system')} className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400">
-          Type {renderSortIcon('is_system')}
+          {tr('Type')} {renderSortIcon('is_system')}
         </button>
       ),
       cell: ({ getValue }) => (
-        <Badge variant={getValue() ? 'info' : 'default'}>{getValue() ? 'System' : 'Manual'}</Badge>
+        <Badge variant={getValue() ? 'info' : 'default'}>{getValue() ? tr('System') : tr('Manual')}</Badge>
       )
     },
     ...(canEdit || canDelete ? [{
@@ -324,18 +302,18 @@ export default function Ledgers() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Ledgers</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Ledgers')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
           {canCreate && (
-            <Button onClick={openCreate} disabled={!isOnline}>
-              <Plus className="mr-2 h-4 w-4" /> New Ledger
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> {tr('New Ledger')}
             </Button>
           )}
         </div>
@@ -344,7 +322,7 @@ export default function Ledgers() {
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
           <WifiOff className="h-4 w-4 shrink-0" />
-          You are offline — showing cached ledgers. Create and edit actions are disabled.
+          {tr('You are offline — showing cached ledgers. Edits will sync when back online.')}
         </div>
       )}
       <Card>
@@ -353,18 +331,18 @@ export default function Ledgers() {
       </Card>
 
       {/* Create / Edit Modal */}
-      <Modal open={showModal} onClose={closeModal} title={editItem ? 'Edit Ledger' : 'New Ledger'} size="lg">
+      <Modal open={showModal} onClose={closeModal} title={editItem ? tr('Edit Ledger') : tr('New Ledger')} size="lg">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <Input id="name" label="Ledger Name" error={errors.name?.message} {...register('name')} />
-            <Input id="alias" label="Alias" {...register('alias')} />
+            <Input id="name" label={tr('Ledger Name')} error={errors.name?.message} {...register('name')} />
+            <Input id="alias" label={tr('Alias')} {...register('alias')} />
           </div>
 
           <SlideSelect
             name="group_id"
-            label="Under Group"
-            placeholder="Select group..."
-            panelTitle="Select Group"
+            label={tr('Under Group')}
+            placeholder={tr('Select group...')}
+            panelTitle={tr('Select Group')}
             value={watch('group_id')}
             onChange={(val) => setValue('group_id', val, { shouldValidate: true })}
             error={errors.group_id?.message}
@@ -375,44 +353,44 @@ export default function Ledgers() {
           />
 
           <div className="grid grid-cols-3 gap-4">
-            <Input id="opening_balance" label="Opening Balance" type="number" step="0.01" min="0" error={errors.opening_balance?.message} {...register('opening_balance')} />
+            <Input id="opening_balance" label={tr('Opening Balance')} type="number" step="0.01" min="0" error={errors.opening_balance?.message} {...register('opening_balance')} />
             <SlideSelect
               name="opening_type"
-              label="Dr / Cr"
-              placeholder="Select..."
-              panelTitle="Debit / Credit"
+              label={tr('Dr / Cr')}
+              placeholder={tr('Select...')}
+              panelTitle={tr('Debit / Credit')}
               options={[
-                { value: 'dr', label: 'Debit (Dr)' },
-                { value: 'cr', label: 'Credit (Cr)' },
+                { value: 'dr', label: tr('Debit (Dr)') },
+                { value: 'cr', label: tr('Credit (Cr)') },
               ]}
               value={watch('opening_type')}
               onChange={(val) => setValue('opening_type', val as 'dr' | 'cr', { shouldValidate: true })}
             />
-            <Input id="opening_date" label="Opening Date" type="date" {...register('opening_date')} />
+            <Input id="opening_date" label={tr('Opening Date')} type="date" {...register('opening_date')} />
           </div>
 
           <div className="border-t dark:border-gray-700 pt-4">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Behavior Flags</h3>
+            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{tr('Behavior Flags')}</h3>
             <div className="grid grid-cols-3 gap-4">
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" {...register('is_bill_wise')} />
-                Bill-wise
+                {tr('Bill-wise')}
               </label>
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" {...register('is_cost_center_applicable')} />
-                Cost Center
+                {tr('Cost Center')}
               </label>
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" {...register('allow_manual_entry')} />
-                Allow Manual Entry
+                {tr('Allow Manual Entry')}
               </label>
             </div>
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={closeModal}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={closeModal}>{tr('Cancel')}</Button>
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-              {editItem ? 'Update' : 'Create'}
+              {editItem ? tr('Update') : tr('Create')}
             </Button>
           </div>
         </form>
@@ -427,17 +405,17 @@ export default function Ledgers() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Search
+              {tr('Search')}
             </label>
             {search && (
               <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search ledger..."
+            placeholder={tr('Search ledger...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -448,18 +426,18 @@ export default function Ledgers() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Filter by Group
+              {tr('Filter by Group')}
             </label>
             {groupFilter && (
               <button onClick={() => { setGroupFilter(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <SlideSelect
             name="groupFilter"
-            placeholder="All Groups"
-            panelTitle="Filter by Group"
+            placeholder={tr('All Groups')}
+            panelTitle={tr('Filter by Group')}
             value={groupFilter}
             onChange={(val) => { setGroupFilter(val); setPage(1); }}
             queryKey={['accounting-groups-all']}
@@ -477,7 +455,7 @@ export default function Ledgers() {
           }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
     </div>

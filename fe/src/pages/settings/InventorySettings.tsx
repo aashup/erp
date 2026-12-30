@@ -2,32 +2,33 @@ import { useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { ArrowLeftRight, PackageOpen } from 'lucide-react';
+import { tr } from '@/i18n';
 
 const items = [
   {
-    name: 'Stock Transfer',
-    description: 'Transfer stock between godowns / warehouses',
+    name: tr('Stock Transfer'),
+    description: tr('Transfer stock between godowns / warehouses'),
     href: '/inventory/stock-transfer',
     icon: ArrowLeftRight,
   },
   {
-    name: 'Opening Stock',
-    description: 'Set opening stock for items across godowns',
+    name: tr('Opening Stock'),
+    description: tr('Set opening stock for items across godowns'),
     href: '/inventory/opening-stock',
     icon: PackageOpen,
   },
 ];
 
 export default function InventorySettings() {
-  usePageTitle('Inventory Settings');
+  usePageTitle(tr('Inventory Settings'));
   const navigate = useNavigate();
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Inventory</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Inventory')}</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Manage stock transfers and opening stock entries
+          {tr('Manage stock transfers and opening stock entries')}
         </p>
       </div>
 

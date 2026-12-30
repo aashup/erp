@@ -10,16 +10,20 @@ import { bootstrapAllData } from '@/lib/sync';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
+import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
+import { ServerAddress } from '@/components/layout/ServerAddress';
+import { isUnreachable } from '@/lib/connection';
+import { tr } from '@/i18n';
 
 const schema = z.object({
-  email: z.string().email('Invalid email'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email(tr('Invalid email')),
+  password: z.string().min(1, tr('Password is required')),
 });
 
 type FormData = z.infer<typeof schema>;
 
 export default function Login() {
-  usePageTitle('Login');
+  usePageTitle(tr('Login'));
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
   const [error, setError] = useState('');
@@ -58,7 +62,9 @@ export default function Login() {
       navigate('/');
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } };
-      setError(axiosErr.response?.data?.message ?? 'Login failed');
+      setError(isUnreachable(err)
+        ? tr('Cannot reach the server. The first sign-in needs a connection.')
+        : axiosErr.response?.data?.message ?? tr('Login failed'));
     }
   };
 
@@ -68,7 +74,7 @@ export default function Login() {
     <Card>
       <CardContent className="pt-6">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white text-center">Sign In</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white text-center">{tr('Sign In')}</h2>
 
           {error && (
             <div className="rounded-lg bg-red-50 dark:bg-red-900/30 p-3 text-sm text-red-700 dark:text-red-400">{error}</div>
@@ -76,7 +82,7 @@ export default function Login() {
 
           <Input
             id="email"
-            label="Email"
+            label={tr('Email')}
             type="email"
             placeholder="you@company.com"
             error={errors.email?.message}
@@ -85,24 +91,28 @@ export default function Login() {
 
           <Input
             id="password"
-            label="Password"
+            label={tr('Password')}
             type="password"
-            placeholder="Enter password"
+            placeholder={tr('Enter password')}
             error={errors.password?.message}
             {...register('password')}
           />
 
           <Button type="submit" className="w-full" loading={busy}>
-            {isSyncing ? 'Syncing your data…' : 'Sign In'}
+            {isSyncing ? tr('Syncing your data…') : tr('Sign In')}
           </Button>
 
           <p className="text-center text-sm text-gray-500 dark:text-gray-400">
-            Don't have an account?{' '}
+            {tr('Don\'t have an account?')}{' '}
             <Link to="/register" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
-              Register
+              {tr('Register')}
             </Link>
           </p>
         </form>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3 dark:border-gray-700">
+          <LanguageSwitch />
+          <ServerAddress />
+        </div>
       </CardContent>
     </Card>
   );

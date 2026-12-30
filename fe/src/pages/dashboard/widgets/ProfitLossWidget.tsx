@@ -7,6 +7,7 @@ import { formatCurrency, periodToDateRange } from "@/lib/utils";
 import { PeriodFilter, type Period } from "./PeriodFilter";
 import { useFYStore } from "@/store/fyStore";
 import { useDateStore } from "@/store/dateStore";
+import { tr } from "@/i18n";
 
 export function ProfitLossWidget() {
   const [period, setPeriod] = useState<Period>("this_year");
@@ -34,7 +35,7 @@ export function ProfitLossWidget() {
             <IndianRupee className="h-5 w-5" />
           </div>
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            Profit & Loss
+            {tr('Profit & Loss')}
           </h3>
         </div>
       </CardHeader>
@@ -53,23 +54,23 @@ export function ProfitLossWidget() {
               </p>
               <div className="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400">
                 <div className="flex justify-between">
-                  <span>Income:</span>
+                  <span>{tr('Income:')}</span>
                   <span className="text-emerald-600 dark:text-emerald-400">
                     +{formatCurrency(summary?.total_income ?? 0)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Closing Stock:</span>
+                  <span>{tr('Closing Stock:')}</span>
                   <span>+{formatCurrency(summary?.closing_stock ?? 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Expense:</span>
+                  <span>{tr('Expense:')}</span>
                   <span className="text-red-600 dark:text-red-400">
                     -{formatCurrency(summary?.total_expense ?? 0)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Opening Stock:</span>
+                  <span>{tr('Opening Stock:')}</span>
                   <span>-{formatCurrency(summary?.opening_stock ?? 0)}</span>
                 </div>
               </div>

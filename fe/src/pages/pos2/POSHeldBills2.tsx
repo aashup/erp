@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useAuthStore } from '@/store/authStore';
 import { db } from '@/lib/db';
+import { tr } from '@/i18n';
 
 interface Props {
   open: boolean;
@@ -50,15 +51,15 @@ export default function POSHeldBills2({ open, onClose, onResume, refreshKey }: P
     if (local && local.sync_status !== 'synced') {
       await db.salesInvoices.delete(id);
       setBills((prev) => prev.filter((b) => b.id !== id));
-      toast.success('Held bill removed');
+      toast.success(tr('Held bill removed'));
       return;
     }
     try {
       await posApi.deleteHeld(id);
       setBills((prev) => prev.filter((b) => b.id !== id));
-      toast.success('Held bill removed');
+      toast.success(tr('Held bill removed'));
     } catch {
-      toast.error('Failed to remove held bill');
+      toast.error(tr('Failed to remove held bill'));
     }
   }
 
@@ -71,7 +72,7 @@ export default function POSHeldBills2({ open, onClose, onResume, refreshKey }: P
         <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-amber-500" />
-            <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200">Held Bills</h2>
+            <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200">{tr('Held Bills')}</h2>
             {bills.length > 0 && (
               <span className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded-full font-medium">
                 {bills.length}
@@ -92,7 +93,7 @@ export default function POSHeldBills2({ open, onClose, onResume, refreshKey }: P
           {!loading && bills.length === 0 && (
             <div className="flex flex-col items-center justify-center h-32 text-gray-400">
               <Clock className="h-8 w-8 mb-2 opacity-40" />
-              <p className="text-sm">No held bills</p>
+              <p className="text-sm">{tr('No held bills')}</p>
             </div>
           )}
           {bills.map((bill) => (
@@ -104,12 +105,12 @@ export default function POSHeldBills2({ open, onClose, onResume, refreshKey }: P
                 <div>
                   <p className="text-xs font-mono text-gray-500 dark:text-gray-400">{bill.invoice_number}</p>
                   <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                    {bill.party?.name ?? 'Walk-in Customer'}
+                    {bill.party?.name ?? tr('Walk-in Customer')}
                   </p>
                   <p className="text-xs text-gray-400">{formatDate(bill.invoice_date as unknown as string)}</p>
                   {(bill.lines?.length ?? 0) > 0 && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {bill.lines!.length} item{bill.lines!.length !== 1 ? 's' : ''}
+                      {bill.lines!.length} {bill.lines!.length !== 1 ? tr('items') : tr('item')}
                     </p>
                   )}
                 </div>
@@ -125,7 +126,7 @@ export default function POSHeldBills2({ open, onClose, onResume, refreshKey }: P
                   className="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-1.5 transition-colors"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  Resume
+                  {tr('Resume')}
                 </button>
                 <button
                   onClick={() => handleDelete(bill.id)}

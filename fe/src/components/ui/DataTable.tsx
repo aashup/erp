@@ -7,6 +7,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table';
+import { tr } from '@/i18n';
 
 interface DataTableProps<T> {
   data: T[];
@@ -67,7 +68,7 @@ export function DataTable<T>({ data, columns, loading, onRowClick }: DataTablePr
           {table.getRowModel().rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                No data found
+                {tr('No data found')}
               </td>
             </tr>
           ) : (

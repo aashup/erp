@@ -11,10 +11,11 @@ import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
 import { Plus, Eye, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import { tr } from '@/i18n';
 
 const MONTHS = [
-  'January','February','March','April','May','June',
-  'July','August','September','October','November','December',
+  tr('January'),tr('February'),tr('March'),tr('April'),tr('May'),tr('June'),
+  tr('July'),tr('August'),tr('September'),tr('October'),tr('November'),tr('December'),
 ];
 
 const statusVariant: Record<string, 'warning' | 'info' | 'success'> = {
@@ -24,7 +25,7 @@ const statusVariant: Record<string, 'warning' | 'info' | 'success'> = {
 };
 
 export default function PayrollRuns() {
-  usePageTitle('Payroll Runs');
+  usePageTitle(tr('Payroll Runs'));
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
@@ -45,26 +46,26 @@ export default function PayrollRuns() {
 
   const columns: ColumnDef<PayrollRun, unknown>[] = [
     {
-      id: 'period', header: 'Period',
+      id: 'period', header: tr('Period'),
       cell: ({ row }) => `${MONTHS[row.original.month - 1]} ${row.original.year}`,
     },
     {
-      id: 'status', accessorKey: 'status', header: 'Status',
+      id: 'status', accessorKey: 'status', header: tr('Status'),
       cell: ({ getValue }) => {
         const s = getValue() as string;
         return <Badge variant={statusVariant[s] ?? 'default'}>{s.charAt(0).toUpperCase() + s.slice(1)}</Badge>;
       },
     },
     {
-      id: 'total_net', header: 'Net Payable',
+      id: 'total_net', header: tr('Net Payable'),
       cell: ({ row }) => formatCurrency(row.original.total_net),
     },
     {
-      id: 'total_gross', header: 'Gross',
+      id: 'total_gross', header: tr('Gross'),
       cell: ({ row }) => formatCurrency(row.original.total_gross),
     },
     {
-      id: 'working_days', accessorKey: 'working_days', header: 'Working Days',
+      id: 'working_days', accessorKey: 'working_days', header: tr('Working Days'),
     },
     {
       id: 'actions', header: '',
@@ -73,13 +74,13 @@ export default function PayrollRuns() {
           <button
             onClick={() => navigate(`/payroll/runs/${row.original.id}`)}
             className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
-            title="View"
+            title={tr('View')}
           >
             <Eye className="h-4 w-4 text-gray-500 dark:text-gray-400" />
           </button>
           {canDelete && row.original.status === 'draft' && (
             <button
-              onClick={() => { if (confirm('Delete this draft payroll run?')) deleteMutation.mutate(row.original.id); }}
+              onClick={() => { if (confirm(tr('Delete this draft payroll run?'))) deleteMutation.mutate(row.original.id); }}
               className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               <Trash2 className="h-4 w-4 text-red-500" />
@@ -93,16 +94,16 @@ export default function PayrollRuns() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Payroll Runs</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Payroll Runs')}</h1>
         {canCreate && (
           <Button onClick={() => navigate('/payroll/runs/new')}>
-            <Plus className="mr-2 h-4 w-4" /> Generate Payroll
+            <Plus className="mr-2 h-4 w-4" /> {tr('Generate Payroll')}
           </Button>
         )}
       </div>
 
       <Card>
-        <CardHeader><p className="text-sm text-gray-500 dark:text-gray-400">Monthly payroll processing history</p></CardHeader>
+        <CardHeader><p className="text-sm text-gray-500 dark:text-gray-400">{tr('Monthly payroll processing history')}</p></CardHeader>
         <DataTable columns={columns} data={data?.data ?? []} loading={isLoading} />
       </Card>
 

@@ -22,6 +22,7 @@ import { TYPE_CONFIG, type VoucherTab } from './types';
 import { journalSchema, type JournalForm } from './schemas';
 import { VoucherFormHeader } from './VoucherFormHeader';
 import { useDateStore } from '@/store/dateStore';
+import { tr } from '@/i18n';
 
 interface JournalVoucherFormProps {
   voucherType: VoucherTab;
@@ -39,12 +40,12 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
     if (!fyBounds) return journalSchema;
     return journalSchema.superRefine((data, ctx) => {
       if (data.voucher_date && (data.voucher_date < fyBounds.start || data.voucher_date > fyBounds.end)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Date must be within FY ${fyBounds.label}`, path: ['voucher_date'] });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: tr('Date must be within FY {label}', { label: fyBounds.label }), path: ['voucher_date'] });
       }
     });
   }, [fyBounds?.start, fyBounds?.end, fyBounds?.label]);
 
-  usePageTitle(`New ${config.label} Voucher`);
+  usePageTitle(tr('New {label} Voucher', { label: config.label }));
 
   const { data: ledgersData } = useQuery({
     queryKey: ['ledgers-all'],
@@ -83,7 +84,7 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['vouchers'] });
       const voucherNumber = response.data.data.voucher_number;
-      toast.success(`${config.label} ${voucherNumber} created successfully`);
+      toast.success(tr('{label} {voucherNumber} created successfully', { label: config.label, voucherNumber }));
       navigate(`/accounting/vouchers/${voucherType}`);
     },
   });
@@ -106,21 +107,21 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
 
       <Card>
         <CardHeader>
-          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Entry Details</h2>
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Entry Details')}</h2>
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Input
                 id="voucher_date"
-                label="Voucher Date"
+                label={tr('Voucher Date')}
                 type="date"
                 error={form.formState.errors.voucher_date?.message}
                 {...form.register('voucher_date')}
               />
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Voucher Type
+                  {tr('Voucher Type')}
                 </label>
                 <div className="flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 py-2 px-3">
                   <config.icon className={`h-4 w-4 ${config.iconColor}`} />
@@ -131,7 +132,7 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                 </div>
               </div>
               <div className="sm:col-span-2">
-                <Input id="narration" label="Narration" {...form.register('narration')} />
+                <Input id="narration" label={tr('Narration')} {...form.register('narration')} />
               </div>
             </div>
 
@@ -139,7 +140,7 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
             <div className="border-t dark:border-gray-700 pt-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  Ledger Entries <span className="text-gray-400 font-normal">(Debit = Credit)</span>
+                  {tr('Ledger Entries')} <span className="text-gray-400 font-normal">{tr('(Debit = Credit)')}</span>
                 </h3>
                 <Button
                   type="button"
@@ -154,7 +155,7 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                     })
                   }
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Add Line
+                  <Plus className="mr-1 h-3 w-3" /> {tr('Add Line')}
                 </Button>
               </div>
 
@@ -164,10 +165,10 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
 
               {/* Column headers */}
               <div className="hidden sm:grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 px-1 mb-2">
-                <div className="col-span-5">Ledger</div>
-                <div className="col-span-2">Debit (₹)</div>
-                <div className="col-span-2">Credit (₹)</div>
-                <div className="col-span-2">Narration</div>
+                <div className="col-span-5">{tr('Ledger')}</div>
+                <div className="col-span-2">{tr('Debit (₹)')}</div>
+                <div className="col-span-2">{tr('Credit (₹)')}</div>
+                <div className="col-span-2">{tr('Narration')}</div>
                 <div className="col-span-1"></div>
               </div>
 
@@ -177,8 +178,8 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                     <div className="col-span-12 sm:col-span-5">
                       <SlideSelect
                         name={`lines.${index}.ledger_id`}
-                        placeholder="Select ledger"
-                        panelTitle="Select Ledger"
+                        placeholder={tr('Select ledger')}
+                        panelTitle={tr('Select Ledger')}
                         options={ledgerOptions}
                         value={form.watch(`lines.${index}.ledger_id`)}
                         onChange={(val) =>
@@ -193,7 +194,7 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="Debit"
+                        placeholder={tr('Debit')}
                         className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 px-3 text-sm focus:border-primary-500 focus:outline-none"
                         {...form.register(`lines.${index}.debit`)}
                       />
@@ -203,14 +204,14 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="Credit"
+                        placeholder={tr('Credit')}
                         className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 px-3 text-sm focus:border-primary-500 focus:outline-none"
                         {...form.register(`lines.${index}.credit`)}
                       />
                     </div>
                     <div className="col-span-10 sm:col-span-2">
                       <input
-                        placeholder="Note"
+                        placeholder={tr('Note')}
                         className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 py-2 px-3 text-sm focus:border-primary-500 focus:outline-none"
                         {...form.register(`lines.${index}.narration`)}
                       />
@@ -233,7 +234,7 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
               {/* Totals row */}
               <div className="mt-5 border-t dark:border-gray-700 pt-4 grid grid-cols-12 gap-2 text-sm font-semibold">
                 <div className="col-span-5 text-right text-gray-500 dark:text-gray-400 flex items-center justify-end">
-                  Totals:
+                  {tr('Totals:')}
                 </div>
                 <div className={`col-span-2 ${isBalanced ? 'text-green-600' : 'text-red-600'}`}>
                   {formatCurrency(totalDebit)}
@@ -243,9 +244,9 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                 </div>
                 <div className="col-span-3 flex items-center">
                   {isBalanced ? (
-                    <Badge variant="success">Balanced</Badge>
+                    <Badge variant="success">{tr('Balanced')}</Badge>
                   ) : (
-                    <Badge variant="danger">Diff: {formatCurrency(Math.abs(totalDebit - totalCredit))}</Badge>
+                    <Badge variant="danger">{tr('Diff:')} {formatCurrency(Math.abs(totalDebit - totalCredit))}</Badge>
                   )}
                 </div>
               </div>
@@ -257,10 +258,10 @@ export function JournalVoucherForm({ voucherType }: JournalVoucherFormProps) {
                 variant="secondary"
                 onClick={() => navigate(`/accounting/vouchers/${voucherType}`)}
               >
-                Cancel
+                {tr('Cancel')}
               </Button>
               <Button type="submit" loading={mutation.isPending} disabled={!isBalanced}>
-                Create {config.label}
+                {tr('Create')} {config.label}
               </Button>
             </div>
           </form>

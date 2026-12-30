@@ -2,12 +2,13 @@ import { Link } from "react-router-dom";
 import { TrendingUp, TrendingDown, Package, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { tr } from "@/i18n";
 
 const QUICK_ACTIONS: { name: string; href: string; Icon: LucideIcon }[] = [
-  { name: "New Sales Invoice", href: "/sales/invoices", Icon: TrendingUp },
-  { name: "New Purchase Order", href: "/purchase/orders", Icon: TrendingDown },
-  { name: "Add Item", href: "/inventory/items", Icon: Package },
-  { name: "Add Party", href: "/parties", Icon: Users },
+  { name: tr('New Sales Invoice'), href: "/sales/invoices", Icon: TrendingUp },
+  { name: tr('New Purchase Order'), href: "/purchase/orders", Icon: TrendingDown },
+  { name: tr('Add Item'), href: "/inventory/items", Icon: Package },
+  { name: tr('Add Party'), href: "/parties", Icon: Users },
 ];
 
 export function QuickActionsWidget() {
@@ -15,7 +16,7 @@ export function QuickActionsWidget() {
     <Card>
       <CardHeader>
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Quick Actions
+          {tr('Quick Actions')}
         </h3>
       </CardHeader>
       <CardContent>

@@ -16,10 +16,11 @@ import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { FilterPanel } from '@/components/ui/FilterPanel';
 import { Plus, Filter, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { tr } from '@/i18n';
 
 const schema = z.object({
-  name: z.string().min(1, 'Role name is required'),
-  permissions: z.array(z.string()).min(1, 'Select at least one permission'),
+  name: z.string().min(1, tr('Role name is required')),
+  permissions: z.array(z.string()).min(1, tr('Select at least one permission')),
 });
 
 type RoleForm = z.infer<typeof schema>;
@@ -27,7 +28,7 @@ type RoleForm = z.infer<typeof schema>;
 const SYSTEM_ROLES = ['admin', 'manager', 'accountant', 'salesman'];
 
 export default function Groups() {
-  usePageTitle('Groups');
+  usePageTitle(tr('Groups'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canCreate = hasPermission('role.create');
@@ -132,7 +133,7 @@ export default function Groups() {
           onClick={() => handleSort('name')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
         >
-          Role Name
+          {tr('Role Name')}
           {renderSortIcon('name')}
         </button>
       ),
@@ -140,10 +141,10 @@ export default function Groups() {
     },
     {
       id: 'permissions',
-      header: 'Permissions',
+      header: tr('Permissions'),
       cell: ({ row }) => {
         const count = row.original.permissions?.length ?? 0;
-        return <span className="text-sm text-gray-600 dark:text-gray-400">{count} permission{count !== 1 ? 's' : ''}</span>;
+        return <span className="text-sm text-gray-600 dark:text-gray-400">{count} {count !== 1 ? tr('permissions') : tr('permission')}</span>;
       },
     },
     ...(canEdit || canDelete ? [{
@@ -160,7 +161,7 @@ export default function Groups() {
             )}
             {canDelete && !isSystem && (
               <button
-                onClick={() => { if (confirm('Delete this role?')) deleteMutation.mutate(row.original.uuid); }}
+                onClick={() => { if (confirm(tr('Delete this role?'))) deleteMutation.mutate(row.original.uuid); }}
                 className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
               >
                 <Trash2 className="h-4 w-4 text-red-500" />
@@ -187,16 +188,16 @@ export default function Groups() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Groups & Roles</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Groups & Roles')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilterPanel(!showFilterPanel)}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
           >
             <Filter className="h-4 w-4" />
-            Filters
+            {tr('Filters')}
           </button>
-          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Add Role</Button>}
+          {canCreate && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> {tr('Add Role')}</Button>}
         </div>
       </div>
 
@@ -209,16 +210,16 @@ export default function Groups() {
       <FilterPanel open={showFilterPanel} onClose={() => setShowFilterPanel(false)}>
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Search</label>
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Search')}</label>
             {search && (
               <button onClick={() => { setSearch(''); setPage(1); }} className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400">
-                Clear
+                {tr('Clear')}
               </button>
             )}
           </div>
           <input
             type="text"
-            placeholder="Search by role name..."
+            placeholder={tr('Search by role name...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -228,16 +229,16 @@ export default function Groups() {
           onClick={() => { setSearch(''); setPage(1); }}
           className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
         >
-          Clear All Filters
+          {tr('Clear All Filters')}
         </button>
       </FilterPanel>
 
       {/* Create / Edit Modal */}
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editRole ? 'Edit Role' : 'New Role'} size="xl">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title={editRole ? tr('Edit Role') : tr('New Role')} size="xl">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             id="name"
-            label="Role Name"
+            label={tr('Role Name')}
             error={errors.name?.message}
             {...register('name')}
             disabled={!!(editRole && SYSTEM_ROLES.includes(editRole.name))}
@@ -245,21 +246,21 @@ export default function Groups() {
 
           {/* Permissions */}
           <div className="border-t pt-4 dark:border-gray-700">
-            <h3 className="mb-4 text-sm font-semibold text-gray-900 dark:text-gray-100">Permissions</h3>
+            <h3 className="mb-4 text-sm font-semibold text-gray-900 dark:text-gray-100">{tr('Permissions')}</h3>
 
             {permissionsError ? (
               <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-900/20">
-                <p className="flex-1 text-sm text-red-700 dark:text-red-400">Failed to load permissions.</p>
+                <p className="flex-1 text-sm text-red-700 dark:text-red-400">{tr('Failed to load permissions.')}</p>
                 <button
                   type="button"
                   onClick={() => refetchPermissions()}
                   className="rounded border border-red-300 px-3 py-1 text-xs text-red-700 hover:bg-red-100 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/40"
                 >
-                  Retry
+                  {tr('Retry')}
                 </button>
               </div>
             ) : permissionsLoading ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Loading permissions…</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{tr('Loading permissions…')}</p>
             ) : Object.keys(groupedPermissions).length > 0 ? (
               <div className="space-y-4">
                 {/* Select All / Deselect All */}
@@ -272,14 +273,14 @@ export default function Groups() {
                     }}
                     className="rounded border border-gray-300 px-3 py-1 text-xs hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
                   >
-                    Select All
+                    {tr('Select All')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setValue('permissions', [], { shouldValidate: true })}
                     className="rounded border border-gray-300 px-3 py-1 text-xs hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
                   >
-                    Deselect All
+                    {tr('Deselect All')}
                   </button>
                 </div>
 
@@ -316,14 +317,14 @@ export default function Groups() {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400">No permissions found.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{tr('No permissions found.')}</p>
             )}
           </div>
 
           <div className="flex justify-end gap-3 border-t pt-4 dark:border-gray-700">
-            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>{tr('Cancel')}</Button>
             <Button type="submit" loading={createMutation.isPending || updateMutation.isPending}>
-              {editRole ? 'Update' : 'Create'}
+              {editRole ? tr('Update') : tr('Create')}
             </Button>
           </div>
         </form>

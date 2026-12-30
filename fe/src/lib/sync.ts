@@ -1,6 +1,10 @@
+import type { AxiosRequestConfig } from 'axios';
 import { db } from './db';
-import api from './axios';
-import type { PendingInvoice, PurchaseInvoice, SalesInvoice } from '@/types';
+import api, { errorMessage } from './axios';
+import { isOnline, isUnreachable } from './connection';
+import { desktop } from './desktop';
+import { currentUser, dropOldAnswers } from './offlineAnswers';
+import type { ApiResponse, PendingInvoice, POSPendingCheckout, SalesInvoice } from '@/types';
 
 type SyncTable =
   | 'items'
@@ -23,7 +27,9 @@ type SyncTable =
   | 'salesInvoiceLines'
   | 'poLines'
   | 'soLines'
-  | 'voucherLines';
+  | 'voucherLines'
+  | 'itemAlternateUnits'
+  | 'stockBalances';
 
 const tableToApiName: Record<SyncTable, string> = {
   items:                'items',
@@ -47,6 +53,8 @@ const tableToApiName: Record<SyncTable, string> = {
   poLines:              'po_lines',
   soLines:              'so_lines',
   voucherLines:         'voucher_lines',
+  itemAlternateUnits:   'item_alternate_units',
+  stockBalances:        'stock_balances',
 };
 
 /**
@@ -62,6 +70,7 @@ const PULL_ONLY: ReadonlySet<string> = new Set<SyncTable>([
   'vouchers',
   'voucherLines',
   'paymentReceipts',
+  'stockBalances',
 ]);
 
 const pushTables = Object.entries(tableToApiName).filter(([name]) => !PULL_ONLY.has(name));
@@ -76,10 +85,13 @@ function setLastSyncedAt(timestamp: string) {
 
 export async function pushPendingChanges(): Promise<number> {
   const changes: { table: string; records: unknown[] }[] = [];
+  const companyId = currentUser()?.company_id;
 
   for (const [tableName, apiName] of pushTables) {
     const table = db.table(tableName);
-    const pending = await table.where('sync_status').equals('pending').toArray();
+    // Records of another company wait until one of its users signs in here
+    const pending = (await table.where('sync_status').equals('pending').toArray())
+      .filter((r) => !r.company_id || r.company_id === companyId);
 
     if (pending.length > 0) {
       changes.push({ table: apiName, records: pending });
@@ -88,11 +100,9 @@ export async function pushPendingChanges(): Promise<number> {
 
   if (changes.length === 0) return 0;
 
-  const res = await api.post('/sync/push', { changes });
+  const res = await api.post('/sync/push', { changes }, { silent: true });
   const syncedCount = res.data.synced_count as number;
-  const failedIds = new Set<string>(
-    ((res.data.failed as { id: string }[]) ?? []).map((f) => f.id)
-  );
+  const failed = new Map(((res.data.failed as { id: string; error: string }[]) ?? []).map((f) => [f.id, f.error]));
 
   // Mark pushed records as synced (or conflict if the server rejected them)
   for (const change of changes) {
@@ -103,11 +113,12 @@ export async function pushPendingChanges(): Promise<number> {
 
     const table = db.table(localTable);
     for (const record of change.records as { id: string }[]) {
-      if (failedIds.has(record.id)) {
-        await table.update(record.id, { sync_status: 'conflict' });
+      if (failed.has(record.id)) {
+        await table.update(record.id, { sync_status: 'conflict', sync_error: failed.get(record.id) });
       } else {
         await table.update(record.id, {
           sync_status: 'synced',
+          sync_error: undefined,
           synced_at: new Date().toISOString(),
         });
       }
@@ -135,7 +146,7 @@ export async function pullServerChanges(): Promise<number> {
     if (cursor) params.cursor = cursor;
     else if (lastSyncedAt) params.last_synced_at = lastSyncedAt;
 
-    page = (await api.get<PullPage>('/sync/pull', { params })).data;
+    page = (await api.get<PullPage>('/sync/pull', { params, silent: true })).data;
 
     for (const [apiName, records] of Object.entries(page.data)) {
       const localTable = Object.entries(tableToApiName).find(
@@ -169,13 +180,38 @@ export async function pullServerChanges(): Promise<number> {
   return totalPulled;
 }
 
-export async function syncAll(): Promise<{ pushed: number; pulled: number }> {
-  // Masters first: a queued bill may be for a customer that was also created offline
-  let pushed = await pushPendingChanges();
-  pushed += await syncPendingPOSCheckouts();
-  pushed += await syncPendingInvoices();
-  const pulled = await pullServerChanges();
-  return { pushed, pulled };
+let running: Promise<{ pushed: number; pulled: number }> | null = null;
+
+/** Send everything that waits, then download changes. Calls made while one is running share it. */
+export function syncAll(): Promise<{ pushed: number; pulled: number }> {
+  running ??= (async () => {
+    try {
+      // Masters first: a queued bill may be for a customer that was also created offline
+      let pushed = await pushPendingChanges();
+      pushed += await sendWaitingDocuments();
+      const pulled = await pullServerChanges();
+      await prepareOffline();
+      return { pushed, pulled };
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+/** Fetch what billing and printing need, so they work offline even if never opened before. */
+async function prepareOffline(): Promise<void> {
+  const quietly = <T>(url: string, params: Record<string, string> = {}) =>
+    api.get<{ data?: T }>(url, { params, silent: true }).then((r) => r.data.data, () => undefined);
+
+  const templates = await quietly<unknown[]>('/thermal-templates', { per_page: '100' });
+  if (templates) localStorage.setItem('pos_thermal_templates', JSON.stringify(templates));
+  if (!desktop) return;
+  await Promise.all([
+    quietly('/company-settings'),
+    quietly('/financial-years', { per_page: '50' }),
+    dropOldAnswers(),
+  ]);
 }
 
 /**
@@ -188,13 +224,17 @@ export async function bootstrapAllData(): Promise<number> {
 }
 
 /**
- * Wipe all local Dexie tables and clear sync timestamp.
- * Call on logout so the next user starts with a clean slate.
+ * Remove downloaded data and clear the sync timestamp. Call on logout so the next user starts
+ * with a clean slate. What the server doesn't have yet stays, and is sent when a user of the
+ * same company signs in here again.
  */
 export async function clearLocalData(): Promise<void> {
-  await Promise.all(
-    Object.keys(tableToApiName).map((tableName) => db.table(tableName).clear())
-  );
+  await Promise.all([
+    ...Object.keys(tableToApiName).map((tableName) =>
+      db.table(tableName).filter((r) => r.sync_status !== 'pending' && r.sync_status !== 'conflict').delete()
+    ),
+    db.responses.clear(),
+  ]);
   localStorage.removeItem('last_synced_at');
 }
 
@@ -222,97 +262,211 @@ export function buildSyncRecord<T>(
   } as T;
 }
 
-export function getPendingCount(): Promise<number> {
-  const counts = [
-    ...pushTables.map(([tableName]) =>
-      db.table(tableName).where('sync_status').equals('pending').count()
-    ),
-    db.posPendingCheckouts.count(),
-    db.pendingInvoices.count(),
-  ];
-  return Promise.all(counts).then((c) => c.reduce((a, b) => a + b, 0));
-}
-
 /**
- * Replay pending offline POS checkouts via /pos/checkout.
- * The queue id is sent as the invoice id, so replaying a checkout that already reached
- * the server returns the saved bill instead of creating a second one.
+ * Save a master record (party, godown…): on the server if it can be reached, otherwise here for
+ * the next sync. Refusals (422 etc.) are thrown.
  */
-export async function syncPendingPOSCheckouts(): Promise<number> {
-  const pending = await db.posPendingCheckouts.orderBy('created_at').toArray();
-  let synced = 0;
-  for (const item of pending) {
+export async function saveMaster<T extends { id: string }>(
+  tableName: 'parties' | 'branches' | 'godowns' | 'ledgers',
+  data: Partial<T>,
+  send: () => Promise<{ data: ApiResponse<T> }>,
+  id?: string,
+): Promise<{ record: T; queued: boolean }> {
+  const table = db.table(tableName);
+  const existing = id ? await table.get(id) : undefined;
+
+  // The server doesn't know a record that is still waiting, so changes to it must wait too
+  if (isOnline() && existing?.sync_status !== 'pending') {
     try {
-      const res = await api.post<{ data: SalesInvoice }>('/pos/checkout', { ...item.payload, id: item.id });
-      // Same id, so this overwrites the local placeholder
-      await db.salesInvoices.put({ ...res.data.data, sync_status: 'synced' });
-      await db.posPendingCheckouts.delete(item.id);
-      synced++;
-    } catch {
-      // Keep in queue — will retry on next sync
+      const record: T = { ...(await send()).data.data, sync_status: 'synced' };
+      await table.put(record);
+      return { record, queued: false };
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
     }
   }
-  return synced;
+  const record = buildSyncRecord<T>({ is_active: true, ...existing, ...data }, currentUser()!.company_id, id, existing?.created_at);
+  await table.put(record);
+  return { record, queued: true };
+}
+
+const DOCUMENTS = {
+  sales:    { url: '/sales-invoices',    table: 'salesInvoices' },
+  purchase: { url: '/purchase-invoices', table: 'purchaseInvoices' },
+  receipt:  { url: '/payment-receipts',  table: 'paymentReceipts' },
+} as const;
+
+/** These are safe to send again, so don't let a dead connection hold up the user for long. */
+const SEND: AxiosRequestConfig = { silent: true, timeout: 20_000 };
+
+function sendDocument({ kind, op, id, payload }: Pick<PendingInvoice, 'kind' | 'op' | 'id' | 'payload'>, options = SEND) {
+  const { url } = DOCUMENTS[kind];
+  return op === 'create'
+    ? api.post<ApiResponse<{ id: string }>>(url, { ...payload, id }, options)
+    : api.put<ApiResponse<{ id: string }>>(`${url}/${id}`, payload, options);
 }
 
 /**
- * Save an invoice locally and queue it for the real invoice endpoint.
+ * Save an invoice or receipt: on the server if it can be reached, otherwise here until it can.
+ * Create `id` once per form, not per press: the server saves an id only once, so sending it
+ * again after a lost answer cannot make a second document. Refusals (422 etc.) are thrown.
  */
-export async function queueInvoice(
+export async function saveDocument(
   kind: PendingInvoice['kind'],
   op: PendingInvoice['op'],
   id: string,
-  companyId: string,
   payload: Record<string, unknown>,
-): Promise<SalesInvoice | PurchaseInvoice> {
-  const header = { ...payload };
-  delete header.lines; // the local list shows headers only; lines stay in the queued payload
-  const table = db.table(kind === 'sales' ? 'salesInvoices' : 'purchaseInvoices');
+): Promise<'saved' | 'queued'> {
+  const waiting = await db.pendingInvoices.get(id);
+  if (isOnline() && !waiting) {
+    try {
+      const res = await sendDocument({ kind, op, id, payload }, { timeout: SEND.timeout });
+      await db.table(DOCUMENTS[kind].table).put({ ...res.data.data, sync_status: 'synced' });
+      return 'saved';
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+    }
+  }
 
-  return db.transaction('rw', table, db.pendingInvoices, async () => {
+  const companyId = currentUser()!.company_id;
+  const { lines, ...header } = payload; // the local list shows headers only; lines stay in the queued payload
+  const table = db.table(DOCUMENTS[kind].table);
+  await db.transaction('rw', table, db.pendingInvoices, async () => {
     const existing = await table.get(id);
-    const queued = await db.pendingInvoices.get(id);
-    const record = buildSyncRecord<SalesInvoice | PurchaseInvoice>(
-      { ...existing, ...header },
-      companyId,
-      id,
-      existing?.created_at,
-    );
-
-    await table.put(record);
+    const number = kind === 'receipt' || payload.invoice_number ? {} : { invoice_number: existing?.invoice_number ?? 'OFFLINE' };
+    const totals = kind === 'receipt' ? {} : invoiceTotals(lines as InvoiceLine[]);
+    await table.put(buildSyncRecord({ status: 'confirmed', ...existing, ...header, ...totals, ...number }, companyId, id, existing?.created_at));
     await db.pendingInvoices.put({
       id,
       company_id: companyId,
       kind,
-      op: queued?.op ?? op, // editing an invoice that was never sent is still a create
+      op: waiting?.op ?? op, // editing an invoice that was never sent is still a create
       payload,
-      created_at: queued?.created_at ?? new Date().toISOString(),
+      created_at: waiting?.created_at ?? new Date().toISOString(),
     });
-    return record;
   });
+  return 'queued';
+}
+
+interface InvoiceLine {
+  quantity: number;
+  conversion_factor?: number;
+  rate: number;
+  discount_percent?: number;
+  gst_rate?: number;
+}
+
+/** For the list while the invoice waits. The server works out the real amounts. */
+function invoiceTotals(lines: InvoiceLine[] = []) {
+  const total = lines.reduce((sum, l) =>
+    sum + l.quantity * (l.conversion_factor ?? 1) * l.rate * (1 - (l.discount_percent ?? 0) / 100) * (1 + (l.gst_rate ?? 0) / 100), 0);
+  const grand_total = Math.round(total * 100) / 100;
+  return { grand_total, balance_due: grand_total };
+}
+
+/** Save a POS bill. `localInvoice` is shown and printed if the server cannot be reached. */
+export async function saveCheckout(
+  payload: POSPendingCheckout['payload'] & { id: string },
+  localInvoice: SalesInvoice,
+): Promise<{ invoice: SalesInvoice; queued: boolean }> {
+  if (isOnline()) {
+    try {
+      const { data } = await api.post<ApiResponse<SalesInvoice>>('/pos/checkout', payload, { timeout: SEND.timeout });
+      // The server's own sync_status column says 'pending', which here would mean not sent yet
+      const invoice: SalesInvoice = { ...data.data, sync_status: 'synced' };
+      await db.salesInvoices.put(invoice);
+      return { invoice, queued: false };
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+    }
+  }
+  await db.transaction('rw', db.salesInvoices, db.posPendingCheckouts, async () => {
+    await db.salesInvoices.put(localInvoice);
+    await db.posPendingCheckouts.put({
+      id: payload.id, company_id: localInvoice.company_id, payload, created_at: new Date().toISOString(),
+    });
+  });
+  return { invoice: localInvoice, queued: true };
+}
+
+/** A document the server doesn't have yet. */
+export type WaitingDocument =
+  | ({ queue: 'posPendingCheckouts'; kind: 'pos' } & POSPendingCheckout)
+  | ({ queue: 'pendingInvoices' } & PendingInvoice);
+
+/** This company's waiting documents, oldest first. */
+export async function waitingDocuments(): Promise<WaitingDocument[]> {
+  const own = { company_id: currentUser()?.company_id ?? '' };
+  const [bills, documents] = await Promise.all([
+    db.posPendingCheckouts.where(own).toArray(), db.pendingInvoices.where(own).toArray(),
+  ]);
+  return [
+    ...bills.map((b) => ({ ...b, queue: 'posPendingCheckouts' as const, kind: 'pos' as const })),
+    ...documents.map((d) => ({ ...d, queue: 'pendingInvoices' as const })),
+  ].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
 /**
- * Send invoices saved offline to /sales-invoices or /purchase-invoices, which assign the
- * number and post stock and accounting entries.
+ * Send waiting documents to their own endpoints, which assign the number and post stock and
+ * accounting entries. One the server refuses is kept with the reason until the user decides.
  */
-export async function syncPendingInvoices(): Promise<number> {
-  const pending = await db.pendingInvoices.orderBy('created_at').toArray();
-  let synced = 0;
-  for (const item of pending) {
+export async function sendWaitingDocuments(): Promise<number> {
+  let sent = 0;
+  for (const doc of await waitingDocuments()) {
+    if (doc.error) continue;
     try {
-      const url = `/${item.kind}-invoices`;
-      const res = item.op === 'create'
-        ? await api.post<{ data: SalesInvoice | PurchaseInvoice }>(url, { ...item.payload, id: item.id })
-        : await api.put<{ data: SalesInvoice | PurchaseInvoice }>(`${url}/${item.id}`, item.payload);
-      await db
-        .table(item.kind === 'sales' ? 'salesInvoices' : 'purchaseInvoices')
-        .put({ ...res.data.data, sync_status: 'synced' });
-      await db.pendingInvoices.delete(item.id);
-      synced++;
-    } catch {
-      // Keep in queue — will retry on next sync
+      const res = doc.kind === 'pos'
+        ? await api.post<ApiResponse<{ id: string }>>('/pos/checkout', { ...doc.payload, id: doc.id }, SEND)
+        : await sendDocument(doc);
+      // Same id, so this overwrites the local placeholder
+      await db.table(doc.kind === 'pos' ? 'salesInvoices' : DOCUMENTS[doc.kind].table).put({ ...res.data.data, sync_status: 'synced' });
+      await db.table(doc.queue).delete(doc.id);
+      sent++;
+    } catch (error) {
+      const status = (error as { response?: { status?: number } }).response?.status ?? 0;
+      if (isUnreachable(error) || [401, 408, 429].includes(status)) break; // try again later
+      if (status >= 400 && status < 500) await db.table(doc.queue).update(doc.id, { error: errorMessage(error) });
     }
   }
-  return synced;
+  return sent;
+}
+
+export const retryDocument = (doc: WaitingDocument) => db.table(doc.queue).update(doc.id, { error: undefined });
+
+/** Permanently drops a document that exists only on this computer. Always confirm first. */
+export async function discardDocument(doc: WaitingDocument): Promise<void> {
+  await db.table(doc.queue).delete(doc.id);
+  const table = db.table(doc.kind === 'pos' ? 'salesInvoices' : DOCUMENTS[doc.kind].table);
+  if (doc.kind !== 'pos' && doc.op === 'update') {
+    // The server still has the invoice as it was; ask for it again
+    await table.update(doc.id, { sync_status: 'synced' });
+    localStorage.removeItem('last_synced_at');
+  } else {
+    await table.delete(doc.id);
+  }
+}
+
+/** A master record changed offline: waiting, refused by the server, or also changed on the server. */
+export interface UnsentRecord { table: string; id: string; name: string; waiting: boolean; error?: string }
+
+export async function unsentRecords(): Promise<UnsentRecord[]> {
+  const companyId = currentUser()?.company_id;
+  const perTable = await Promise.all(pushTables.map(async ([table]) =>
+    (await db.table(table).where('sync_status').anyOf('pending', 'conflict').toArray())
+      .filter((r) => !r.company_id || r.company_id === companyId)
+      .map((r): UnsentRecord => ({ table, id: r.id, name: r.name ?? r.batch_number ?? r.id, waiting: r.sync_status === 'pending', error: r.sync_error }))));
+  return perTable.flat();
+}
+
+export const retryRecord = (r: UnsentRecord) => db.table(r.table).update(r.id, { sync_status: 'pending', sync_error: undefined });
+
+/** Drops the local version. If the server has the record, the full pull brings its version back. */
+export async function discardRecord(r: UnsentRecord): Promise<void> {
+  await db.table(r.table).delete(r.id);
+  localStorage.removeItem('last_synced_at');
+}
+
+export async function getPendingCount(): Promise<number> {
+  const [documents, records] = await Promise.all([waitingDocuments(), unsentRecords()]);
+  return documents.length + records.length;
 }

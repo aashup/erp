@@ -5,6 +5,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useFYStore } from '@/store/fyStore';
 import { reportsApi, type AuditTrailEntry } from '@/api/accounting';
 import { formatDate, localDateToUtcRange } from '@/lib/utils';
+import { locale, tr } from '@/i18n';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -85,7 +86,7 @@ function AuditDiffPanel({ entry, onClose }: { entry: AuditTrailEntry; onClose: (
                   EVENT_BADGE[event] ?? EVENT_BADGE.updated
                 }`}
               >
-                {event || 'event'}
+                {event || tr('event')}
               </span>
               <span
                 className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
@@ -99,7 +100,7 @@ function AuditDiffPanel({ entry, onClose }: { entry: AuditTrailEntry; onClose: (
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {entry.causer ? entry.causer.name : 'System'} ·{' '}
+              {entry.causer ? entry.causer.name : tr('System')} ·{' '}
               {new Date(entry.created_at).toLocaleString('en-IN')}
             </p>
           </div>
@@ -107,22 +108,22 @@ function AuditDiffPanel({ entry, onClose }: { entry: AuditTrailEntry; onClose: (
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {allKeys.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">No property data captured.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{tr('No property data captured.')}</p>
           ) : (
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800">
                 <tr className="border-b border-gray-200 dark:border-gray-700">
                   <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-400">
-                    Field
+                    {tr('Field')}
                   </th>
                   {showBefore && (
                     <th className="px-3 py-2 text-left font-semibold text-red-600 dark:text-red-400">
-                      Before
+                      {tr('Before')}
                     </th>
                   )}
                   {showAfter && (
                     <th className="px-3 py-2 text-left font-semibold text-green-600 dark:text-green-400">
-                      After
+                      {tr('After')}
                     </th>
                   )}
                 </tr>
@@ -220,7 +221,7 @@ function FilterPanelInner({
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Filters</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{tr('Filters')}</h3>
             <button
               onClick={onClose}
               className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -232,7 +233,7 @@ function FilterPanelInner({
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Date Range
+                {tr('Date Range')}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -252,14 +253,14 @@ function FilterPanelInner({
 
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                User
+                {tr('User')}
               </label>
               <select
                 value={draft.causerId}
                 onChange={(e) => setDraft({ ...draft, causerId: e.target.value })}
                 className={inputCls}
               >
-                <option value="">All users</option>
+                <option value="">{tr('All users')}</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name} ({u.email})
@@ -270,14 +271,14 @@ function FilterPanelInner({
 
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Module
+                {tr('Module')}
               </label>
               <select
                 value={draft.subjectType}
                 onChange={(e) => setDraft({ ...draft, subjectType: e.target.value })}
                 className={inputCls}
               >
-                <option value="">All modules</option>
+                <option value="">{tr('All modules')}</option>
                 {subjectTypes.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.label}
@@ -288,14 +289,14 @@ function FilterPanelInner({
 
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Action
+                {tr('Action')}
               </label>
               <select
                 value={draft.event}
                 onChange={(e) => setDraft({ ...draft, event: e.target.value })}
                 className={inputCls}
               >
-                <option value="">All actions</option>
+                <option value="">{tr('All actions')}</option>
                 {events.map((e) => (
                   <option key={e} value={e}>
                     {e.charAt(0).toUpperCase() + e.slice(1)}
@@ -306,11 +307,11 @@ function FilterPanelInner({
 
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Search
+                {tr('Search')}
               </label>
               <input
                 type="text"
-                placeholder="Description or values…"
+                placeholder={tr('Description or values…')}
                 value={draft.search}
                 onChange={(e) => setDraft({ ...draft, search: e.target.value })}
                 className={inputCls}
@@ -323,13 +324,13 @@ function FilterPanelInner({
               onClick={onReset}
               className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
             >
-              Reset
+              {tr('Reset')}
             </button>
             <button
               onClick={onApply}
               className="flex-1 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
             >
-              Apply
+              {tr('Apply')}
             </button>
           </div>
         </div>
@@ -341,7 +342,7 @@ function FilterPanelInner({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function AuditTrail() {
-  usePageTitle('Audit Trail');
+  usePageTitle(tr('Audit Trail'));
   const selectedFY = useFYStore((s) => s.selectedFY);
 
   const [filterOpen, setFilterOpen] = useState(false);
@@ -407,10 +408,10 @@ export default function AuditTrail() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Audit Trail</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Audit Trail')}</h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            Every create, update, and delete across the system.
-            {meta ? ` · ${meta.total} total entries` : ''}
+            {tr('Every create, update, and delete across the system.')}
+            {meta ? tr(' · {total} total entries', { total: meta.total }) : ''}
           </p>
         </div>
         <button
@@ -425,7 +426,7 @@ export default function AuditTrail() {
           }`}
         >
           <Filter className="h-3.5 w-3.5" />
-          Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          {tr('Filters')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
         </button>
       </div>
 
@@ -439,17 +440,17 @@ export default function AuditTrail() {
           ) : null}
           {applied.causerId && (
             <span className="text-indigo-700 dark:text-indigo-300">
-              User:{' '}
+              {tr('User:')}{' '}
               {filtersQuery.data?.users.find((u) => u.id === applied.causerId)?.name ?? '—'}
             </span>
           )}
           {applied.subjectType && (
             <span className="text-indigo-700 dark:text-indigo-300">
-              Module: {moduleLabel(applied.subjectType)}
+              {tr('Module:')} {moduleLabel(applied.subjectType)}
             </span>
           )}
           {applied.event && (
-            <span className="text-indigo-700 dark:text-indigo-300">Action: {applied.event}</span>
+            <span className="text-indigo-700 dark:text-indigo-300">{tr('Action:')} {applied.event}</span>
           )}
           {applied.search && (
             <span className="text-indigo-700 dark:text-indigo-300">"{applied.search}"</span>
@@ -467,7 +468,7 @@ export default function AuditTrail() {
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
-          <p className="text-gray-500 dark:text-gray-400">No audit entries match your filters.</p>
+          <p className="text-gray-500 dark:text-gray-400">{tr('No audit entries match your filters.')}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
@@ -476,22 +477,22 @@ export default function AuditTrail() {
               <thead>
                 <tr className="border-b-2 border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900">
                   <th className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    Date / Time
+                    {tr('Date / Time')}
                   </th>
                   <th className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    User
+                    {tr('User')}
                   </th>
                   <th className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    Module
+                    {tr('Module')}
                   </th>
                   <th className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    Action
+                    {tr('Action')}
                   </th>
                   <th className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    Record
+                    {tr('Record')}
                   </th>
                   <th className="px-3 py-2.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    Description
+                    {tr('Description')}
                   </th>
                 </tr>
               </thead>
@@ -505,7 +506,7 @@ export default function AuditTrail() {
                     <td className="whitespace-nowrap px-3 py-2 text-gray-600 dark:text-gray-400">
                       <div>{formatDate(row.created_at)}</div>
                       <div className="text-[10px] text-gray-400">
-                        {new Date(row.created_at).toLocaleTimeString('en-IN', {
+                        {new Date(row.created_at).toLocaleTimeString(locale(), {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
@@ -518,7 +519,7 @@ export default function AuditTrail() {
                           <div className="text-[10px] text-gray-400">{row.causer.email}</div>
                         </div>
                       ) : (
-                        <span className="text-gray-400">System</span>
+                        <span className="text-gray-400">{tr('System')}</span>
                       )}
                     </td>
                     <td className="px-3 py-2">
@@ -555,7 +556,7 @@ export default function AuditTrail() {
           {meta && meta.last_page > 1 && (
             <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm dark:border-gray-700">
               <span className="text-gray-500 dark:text-gray-400">
-                Page {meta.current_page} of {meta.last_page} · {meta.total} entries
+                {tr('Page')} {meta.current_page} {tr('of')} {meta.last_page} · {meta.total} {tr('entries')}
               </span>
               <div className="flex gap-2">
                 <button
@@ -563,14 +564,14 @@ export default function AuditTrail() {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1 text-xs disabled:opacity-40 dark:border-gray-600"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                  <ChevronLeft className="h-3.5 w-3.5" /> {tr('Prev')}
                 </button>
                 <button
                   disabled={meta.current_page >= meta.last_page}
                   onClick={() => setPage((p) => p + 1)}
                   className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1 text-xs disabled:opacity-40 dark:border-gray-600"
                 >
-                  Next <ChevronRight className="h-3.5 w-3.5" />
+                  {tr('Next')} <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>

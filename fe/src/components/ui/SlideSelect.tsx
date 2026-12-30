@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Plus, Search, X } from 'lucide-react';
 import type { PaginatedResponse } from '@/types';
+import { tr } from '@/i18n';
 
 export interface SlideSelectOption {
   value: string;
@@ -40,11 +41,11 @@ interface SlideSelectProps {
 
 export function SlideSelect({
   label,
-  placeholder = 'Select...',
+  placeholder = tr('Select...'),
   error,
   disabled,
   className,
-  panelTitle = 'Select',
+  panelTitle = tr('Select'),
   options,
   queryKey,
   queryFn,
@@ -53,7 +54,7 @@ export function SlideSelect({
   displayValue,
   onChange,
   onAddNew,
-  addNewLabel = 'Add New',
+  addNewLabel = tr('Add New'),
 }: SlideSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -353,14 +354,14 @@ export function SlideSelect({
                 {isError && (
                   <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
                     <p className="text-sm text-red-500 dark:text-red-400 mb-3">
-                      Failed to load data
+                      {tr('Failed to load data')}
                     </p>
                     <button
                       type="button"
                       onClick={() => refetch()}
                       className="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 font-medium"
                     >
-                      Retry
+                      {tr('Retry')}
                     </button>
                   </div>
                 )}
@@ -368,7 +369,7 @@ export function SlideSelect({
                 {!isLoading && !isError && currentOptions.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-12 px-4">
                     <Search className="h-8 w-8 text-gray-300 dark:text-gray-600 mb-2" />
-                    <p className="text-sm text-gray-500 dark:text-gray-400">No results found</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{tr('No results found')}</p>
                   </div>
                 )}
 

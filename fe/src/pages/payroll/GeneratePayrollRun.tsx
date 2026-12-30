@@ -7,24 +7,25 @@ import type { Employee } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { ArrowLeft, Users } from "lucide-react";
 import toast from "react-hot-toast";
+import { tr } from "@/i18n";
 
 const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  tr('January'),
+  tr('February'),
+  tr('March'),
+  tr('April'),
+  tr('May'),
+  tr('June'),
+  tr('July'),
+  tr('August'),
+  tr('September'),
+  tr('October'),
+  tr('November'),
+  tr('December'),
 ];
 
 export default function GeneratePayrollRun() {
-  usePageTitle("Generate Payroll Run");
+  usePageTitle(tr('Generate Payroll Run'));
   const navigate = useNavigate();
   const today = new Date();
 
@@ -105,10 +106,10 @@ export default function GeneratePayrollRun() {
       return run.id;
     },
     onSuccess: (runId) => {
-      toast.success("Payroll run generated");
+      toast.success(tr('Payroll run generated'));
       navigate(`/payroll/runs/${runId}`);
     },
-    onError: () => toast.error("Failed to generate payroll run"),
+    onError: () => toast.error(tr('Failed to generate payroll run')),
   });
 
   // ── Selection helpers ─────────────────────────────────────────────────────
@@ -157,11 +158,10 @@ export default function GeneratePayrollRun() {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Generate Payroll Run
+            {tr('Generate Payroll Run')}
           </h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            Set the period, working days, and present days per employee before
-            generating.
+            {tr('Set the period, working days, and present days per employee before generating.')}
           </p>
         </div>
       </div>
@@ -169,12 +169,12 @@ export default function GeneratePayrollRun() {
       {/* Run parameters */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          Run Parameters
+          {tr('Run Parameters')}
         </h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Month
+              {tr('Month')}
             </label>
             <select
               value={month}
@@ -190,7 +190,7 @@ export default function GeneratePayrollRun() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Year
+              {tr('Year')}
             </label>
             <input
               type="number"
@@ -203,7 +203,7 @@ export default function GeneratePayrollRun() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Working Days
+              {tr('Working Days')}
             </label>
             <input
               type="number"
@@ -216,13 +216,13 @@ export default function GeneratePayrollRun() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Notes (optional)
+              {tr('Notes (optional)')}
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. April 2026"
+              placeholder={tr('e.g. April 2026')}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 placeholder:text-gray-400"
             />
           </div>
@@ -243,13 +243,13 @@ export default function GeneratePayrollRun() {
               onChange={toggleAll}
               className="h-4 w-4 rounded border-gray-300 accent-blue-600"
             />
-            Select All
+            {tr('Select All')}
           </label>
 
           {someSelected && (
             <div className="flex items-center gap-2 border-l border-gray-200 pl-3 dark:border-gray-700">
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                {selected.size} selected — set present days:
+                {selected.size} {tr('selected — set present days:')}
               </span>
               <input
                 type="number"
@@ -265,14 +265,14 @@ export default function GeneratePayrollRun() {
                 onClick={applyBulk}
                 className="rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
               >
-                Apply
+                {tr('Apply')}
               </button>
             </div>
           )}
 
           <span className="ml-auto flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
             <Users className="h-3.5 w-3.5" />
-            {employees.length} employees
+            {employees.length} {tr('employees')}
           </span>
         </div>
 
@@ -288,7 +288,7 @@ export default function GeneratePayrollRun() {
           </div>
         ) : employees.length === 0 ? (
           <p className="py-10 text-center text-sm text-gray-400 dark:text-gray-500">
-            No employees found.
+            {tr('No employees found.')}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -297,16 +297,16 @@ export default function GeneratePayrollRun() {
                 <tr className="border-b border-gray-100 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/50">
                   <th className="w-10 px-4 py-2.5"></th>
                   <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-400">
-                    Employee
+                    {tr('Employee')}
                   </th>
                   <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-400">
-                    Department
+                    {tr('Department')}
                   </th>
                   <th className="px-4 py-2.5 text-left font-medium text-gray-600 dark:text-gray-400">
-                    Designation
+                    {tr('Designation')}
                   </th>
                   <th className="w-40 px-4 py-2.5 text-center font-medium text-gray-600 dark:text-gray-400">
-                    Present / {workingDays} days
+                    {tr('Present /')} {workingDays} {tr('days')}
                   </th>
                 </tr>
               </thead>
@@ -384,19 +384,18 @@ export default function GeneratePayrollRun() {
       {/* Footer actions */}
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-900">
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Only employees with active salary structures will be included in the
-          run.
+          {tr('Only employees with active salary structures will be included in the run.')}
         </p>
         <div className="flex gap-3">
           <Button variant="secondary" onClick={() => navigate("/payroll/runs")}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button
             onClick={() => generateMutation.mutate()}
             loading={generateMutation.isPending}
             disabled={generateMutation.isPending}
           >
-            Generate Run
+            {tr('Generate Run')}
           </Button>
         </div>
       </div>

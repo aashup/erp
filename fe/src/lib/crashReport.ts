@@ -3,6 +3,8 @@
  * has them, so a crash while offline is not lost. They hold the error and the page address, never
  * what the user typed.
  */
+import { isOnline, onConnectionChange } from './connection';
+
 type Kind = 'render' | 'error' | 'promise';
 
 interface CrashReport {
@@ -89,6 +91,6 @@ export function startCrashReporting(): void {
     // A failed API call is not a crash: the user has already seen a message
     if (!event.reason?.isAxiosError) reportCrash(event.reason, 'promise');
   });
-  window.addEventListener('online', () => void sendCrashReports());
+  onConnectionChange(() => { if (isOnline()) void sendCrashReports(); });
   void sendCrashReports();
 }

@@ -15,20 +15,21 @@ import { Input } from '@/components/ui/Input';
 import { SlideSelect } from '@/components/ui/SlideSelect';
 import { DataTable } from '@/components/ui/DataTable';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import { locale, tr } from '@/i18n';
 
 const adjustmentSchema = z.object({
-  item_id: z.string().min(1, 'Item is required'),
-  godown_id: z.string().min(1, 'Godown is required'),
+  item_id: z.string().min(1, tr('Item is required')),
+  godown_id: z.string().min(1, tr('Godown is required')),
   adjustment_type: z.enum(['add', 'reduce']),
-  quantity: z.coerce.number().positive('Quantity must be positive'),
-  rate: z.coerce.number().min(0, 'Rate must be >= 0'),
-  narration: z.string().min(3, 'Reason is required (min 3 characters)'),
+  quantity: z.coerce.number().positive(tr('Quantity must be positive')),
+  rate: z.coerce.number().min(0, tr('Rate must be >= 0')),
+  narration: z.string().min(3, tr('Reason is required (min 3 characters)')),
 });
 
 type AdjustmentForm = z.infer<typeof adjustmentSchema>;
 
 export default function StockAdjustment() {
-  usePageTitle('Stock Adjustment');
+  usePageTitle(tr('Stock Adjustment'));
   const queryClient = useQueryClient();
   const [page] = useState(1);
   const [sortBy, setSortBy] = useState('created_at');
@@ -66,7 +67,7 @@ export default function StockAdjustment() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock-ledger'] });
       queryClient.invalidateQueries({ queryKey: ['stock-summary'] });
-      toast.success('Stock adjustment recorded');
+      toast.success(tr('Stock adjustment recorded'));
       reset();
     },
   });
@@ -101,13 +102,13 @@ export default function StockAdjustment() {
         <button
           onClick={() => handleSort('created_at')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by date"
+          title={tr('Click to sort by date')}
         >
-          Date
+          {tr('Date')}
           {renderSortIcon('created_at')}
         </button>
       ),
-      cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString('en-IN'),
+      cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString(locale()),
     },
     {
       id: 'item_name',
@@ -115,9 +116,9 @@ export default function StockAdjustment() {
         <button
           onClick={() => handleSort('item_name')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by item"
+          title={tr('Click to sort by item')}
         >
-          Item
+          {tr('Item')}
           {renderSortIcon('item_name')}
         </button>
       ),
@@ -129,9 +130,9 @@ export default function StockAdjustment() {
         <button
           onClick={() => handleSort('godown_name')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by godown"
+          title={tr('Click to sort by godown')}
         >
-          Godown
+          {tr('Godown')}
           {renderSortIcon('godown_name')}
         </button>
       ),
@@ -143,9 +144,9 @@ export default function StockAdjustment() {
         <button
           onClick={() => handleSort('quantity')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by quantity"
+          title={tr('Click to sort by quantity')}
         >
-          Qty
+          {tr('Qty')}
           {renderSortIcon('quantity')}
         </button>
       ),
@@ -160,9 +161,9 @@ export default function StockAdjustment() {
         <button
           onClick={() => handleSort('rate')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by rate"
+          title={tr('Click to sort by rate')}
         >
-          Rate
+          {tr('Rate')}
           {renderSortIcon('rate')}
         </button>
       ),
@@ -174,9 +175,9 @@ export default function StockAdjustment() {
         <button
           onClick={() => handleSort('narration')}
           className="flex items-center gap-1 hover:text-primary-600 dark:hover:text-primary-400"
-          title="Click to sort by reason"
+          title={tr('Click to sort by reason')}
         >
-          Reason
+          {tr('Reason')}
           {renderSortIcon('narration')}
         </button>
       ),
@@ -186,33 +187,33 @@ export default function StockAdjustment() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Stock Adjustment</h1>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tr('Stock Adjustment')}</h1>
 
       <Card>
         <CardHeader>
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Physical Stock Adjustment / Write-off</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{tr('Physical Stock Adjustment / Write-off')}</h2>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit((d) => mutation.mutate(d))} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <SlideSelect name="item_id" label="Item" placeholder="Select item" panelTitle="Select Item" options={itemOptions} value={watch('item_id')} onChange={(val) => setValue('item_id', val, { shouldValidate: true })} error={errors.item_id?.message} />
-              <SlideSelect name="godown_id" label="Godown" placeholder="Select godown" panelTitle="Select Godown" options={godownOptions} value={watch('godown_id')} onChange={(val) => setValue('godown_id', val, { shouldValidate: true })} error={errors.godown_id?.message} />
+              <SlideSelect name="item_id" label={tr('Item')} placeholder={tr('Select item')} panelTitle={tr('Select Item')} options={itemOptions} value={watch('item_id')} onChange={(val) => setValue('item_id', val, { shouldValidate: true })} error={errors.item_id?.message} />
+              <SlideSelect name="godown_id" label={tr('Godown')} placeholder={tr('Select godown')} panelTitle={tr('Select Godown')} options={godownOptions} value={watch('godown_id')} onChange={(val) => setValue('godown_id', val, { shouldValidate: true })} error={errors.godown_id?.message} />
               <SlideSelect
                 name="adjustment_type"
-                label="Adjustment Type"
-                placeholder="Select type"
-                panelTitle="Adjustment Type"
-                options={[{ value: 'add', label: 'Add Stock' }, { value: 'reduce', label: 'Reduce / Write-off' }]}
+                label={tr('Adjustment Type')}
+                placeholder={tr('Select type')}
+                panelTitle={tr('Adjustment Type')}
+                options={[{ value: 'add', label: tr('Add Stock') }, { value: 'reduce', label: tr('Reduce / Write-off') }]}
                 value={watch('adjustment_type')}
                 onChange={(val) => setValue('adjustment_type', val as 'add' | 'reduce', { shouldValidate: true })}
                 error={errors.adjustment_type?.message}
               />
-              <Input id="quantity" label="Quantity" type="number" step="0.001" error={errors.quantity?.message} {...register('quantity')} />
-              <Input id="rate" label="Rate (₹)" type="number" step="0.01" error={errors.rate?.message} {...register('rate')} />
+              <Input id="quantity" label={tr('Quantity')} type="number" step="0.001" error={errors.quantity?.message} {...register('quantity')} />
+              <Input id="rate" label={tr('Rate (₹)')} type="number" step="0.01" error={errors.rate?.message} {...register('rate')} />
             </div>
-            <Input id="narration" label="Reason (required)" error={errors.narration?.message} {...register('narration')} />
+            <Input id="narration" label={tr('Reason (required)')} error={errors.narration?.message} {...register('narration')} />
             <div className="flex justify-end pt-4 border-t dark:border-gray-700">
-              <Button type="submit" loading={mutation.isPending}>Record Adjustment</Button>
+              <Button type="submit" loading={mutation.isPending}>{tr('Record Adjustment')}</Button>
             </div>
           </form>
         </CardContent>
@@ -220,7 +221,7 @@ export default function StockAdjustment() {
 
       <Card>
         <CardHeader>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Recent Adjustments</h3>
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Recent Adjustments')}</h3>
         </CardHeader>
         <DataTable columns={columns} data={recentAdjustments?.data ?? []} loading={isLoading} />
       </Card>

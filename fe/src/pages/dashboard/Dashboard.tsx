@@ -20,9 +20,10 @@ import { QuickActions } from "./widgets/QuickActions";
 import { AlertsSync } from "./widgets/AlertsSync";
 import { LowStockAlerts } from "./widgets/LowStockAlerts";
 import { RecentInvoices } from "./widgets/RecentInvoices";
+import { tr } from "@/i18n";
 
 export default function Dashboard() {
-  usePageTitle("Dashboard");
+  usePageTitle(tr('Dashboard'));
   const { user } = useAuthStore();
   const { pendingCount, lastSync, isSyncing } = useSync();
   const selectedFY = useFYStore((s) => s.selectedFY);
@@ -57,10 +58,10 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Welcome, {user?.name}
+          {tr('Welcome,')} {user?.name}
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Here's what's happening with your business today.
+          {tr('Here\'s what\'s happening with your business today.')}
         </p>
       </div>
 

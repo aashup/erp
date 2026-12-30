@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { tr } from '@/i18n';
 
 function zeroPad(n: number, width: number): string {
   return String(n).padStart(width, '0');
@@ -16,7 +17,7 @@ function buildCodes(prefix: string, start: number, postfix: string, qty: number)
 const COLS_OPTIONS = [2, 3, 4, 6];
 
 export default function PrintQR() {
-  usePageTitle('Print QR Codes');
+  usePageTitle(tr('Print QR Codes'));
   const navigate = useNavigate();
 
   const [prefix, setPrefix] = useState('');
@@ -95,12 +96,12 @@ export default function PrintQR() {
           className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {tr('Back')}
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Print QR Codes</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tr('Print QR Codes')}</h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            Generate QR code tags for item labelling
+            {tr('Generate QR code tags for item labelling')}
           </p>
         </div>
       </div>
@@ -109,17 +110,17 @@ export default function PrintQR() {
       <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Prefix</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Prefix')}</label>
             <input
               type="text"
               value={prefix}
               onChange={(e) => setPrefix(e.target.value)}
-              placeholder="e.g. ITEM-"
+              placeholder={tr('e.g. ITEM-')}
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Start Number</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Start Number')}</label>
             <input
               type="number"
               value={start}
@@ -129,7 +130,7 @@ export default function PrintQR() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Postfix</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Postfix')}</label>
             <input
               type="text"
               value={postfix}
@@ -140,7 +141,7 @@ export default function PrintQR() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Quantity <span className="text-gray-400">(1–500)</span>
+              {tr('Quantity')} <span className="text-gray-400">(1–500)</span>
             </label>
             <input
               type="number"
@@ -153,7 +154,7 @@ export default function PrintQR() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              QR Size: <span className="font-semibold text-primary-600">{size}px</span>
+              {tr('QR Size:')} <span className="font-semibold text-primary-600">{size}px</span>
             </label>
             <input
               type="range"
@@ -168,7 +169,7 @@ export default function PrintQR() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Labels per Row</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{tr('Labels per Row')}</label>
             <div className="flex gap-2">
               {COLS_OPTIONS.map((c) => (
                 <button
@@ -192,7 +193,7 @@ export default function PrintQR() {
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-gray-800 dark:text-white">
-            Preview ({codes.length} label{codes.length !== 1 ? 's' : ''})
+            {tr('Preview (')}{codes.length} {codes.length !== 1 ? tr('labels') : tr('label')})
           </h2>
         </div>
 
@@ -218,7 +219,7 @@ export default function PrintQR() {
           className="flex items-center gap-2 rounded-md bg-primary-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-primary-700 active:bg-primary-800"
         >
           <Printer className="h-4 w-4" />
-          Print {codes.length} Label{codes.length !== 1 ? 's' : ''}
+          {tr('Print')} {codes.length} {codes.length !== 1 ? tr('Labels') : tr('Label')}
         </button>
       </div>
     </div>

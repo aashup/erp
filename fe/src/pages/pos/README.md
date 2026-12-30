@@ -26,9 +26,9 @@ Full-screen Point of Sale at `/pos`. It renders outside `AppLayout` and is wrapp
   1. Builds a full local invoice with lines via `buildSyncRecord`.
   2. Writes it to `db.salesInvoices` as a placeholder.
   3. Enqueues the checkout payload in `db.posPendingCheckouts` under the same id.
-  4. `syncPendingPOSCheckouts()` later replays it through `/pos/checkout`.
+  4. `sendWaitingDocuments()` later replays it through `/pos/checkout`.
 - **Hold:** online it calls `posApi.hold`; offline it saves a local draft invoice in Dexie.
 - **Print (thermal):**
   - **Online:** fetch the invoice and thermal templates, and cache the templates in `localStorage.pos_thermal_templates`. If a default template exists for the paper size, render it client-side with `thermalTemplateRenderer.render`. Otherwise fetch the server's built-in thermal HTML (`/sales-invoices/{id}/html?template=thermal`). Print through `openThermalPrintWindow`.
   - **Offline:** only the last in-memory invoice can be printed, using a cached template or `buildFallbackReceipt`.
-- **WhatsApp:** opens `wa.me` with an invoice summary and a public link `${origin}/api/v1/public/invoices/{share_token}`. In Electron the origin is `file://`, so that link breaks.
+- **WhatsApp:** opens `wa.me` with an invoice summary and a public link `${origin}/api/v1/public/invoices/{share_token}`. In the desktop app the origin is the chosen server's address.

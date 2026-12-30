@@ -15,20 +15,21 @@ import { SlideSelect } from "@/components/ui/SlideSelect";
 import { ItemGroupFormModal } from "@/components/ui/ItemGroupFormModal";
 import { UnitFormModal } from "@/components/ui/UnitFormModal";
 import { ArrowLeft, Plus, X, Info } from "lucide-react";
+import { tr } from "@/i18n";
 
 const alternateUnitSchema = z.object({
-  unit: z.string().min(1, "Unit required"),
-  conversion_factor: z.coerce.number().min(0.0001, "Must be > 0"),
+  unit: z.string().min(1, tr('Unit required')),
+  conversion_factor: z.coerce.number().min(0.0001, tr('Must be > 0')),
   selling_price: z.coerce.number().nullable().optional(),
   is_default_purchase: z.boolean().optional().default(false),
   is_default_sale: z.boolean().optional().default(false),
 });
 
 const itemSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().min(1, tr('Name is required')),
   sku: z.string().optional(),
   hsn_code: z.string().optional(),
-  unit: z.string().min(1, "Unit is required"),
+  unit: z.string().min(1, tr('Unit is required')),
   item_group_id: z.string().optional(),
   igst: z.coerce.number().min(0),
   sgst: z.coerce.number().min(0),
@@ -49,7 +50,7 @@ type ItemForm = z.infer<typeof itemSchema>;
 export default function ItemFormPage() {
   const { itemId } = useParams<{ itemId: string }>();
   const isEdit = !!itemId;
-  usePageTitle(isEdit ? "Edit Item" : "New Item");
+  usePageTitle(isEdit ? tr('Edit Item') : tr('New Item'));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showAddGroup, setShowAddGroup] = useState(false);
@@ -144,7 +145,7 @@ export default function ItemFormPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["items"] });
       queryClient.invalidateQueries({ queryKey: ["items-all"] });
-      toast.success("Item created");
+      toast.success(tr('Item created'));
       navigate("/inventory/items");
     },
   });
@@ -155,7 +156,7 @@ export default function ItemFormPage() {
       queryClient.invalidateQueries({ queryKey: ["items"] });
       queryClient.invalidateQueries({ queryKey: ["items-all"] });
       queryClient.invalidateQueries({ queryKey: ["item", itemId] });
-      toast.success("Item updated");
+      toast.success(tr('Item updated'));
       navigate("/inventory/items");
     },
   });
@@ -167,7 +168,7 @@ export default function ItemFormPage() {
 
   const formUnitOptions =
     isEdit && itemData && !unitOptions.some((u) => u.value === itemData.unit)
-      ? [...unitOptions, { value: itemData.unit, label: `${itemData.unit} (current)` }]
+      ? [...unitOptions, { value: itemData.unit, label: tr('{unit} (current)', { unit: itemData.unit }) }]
       : unitOptions;
 
   const altUnitOptions = formUnitOptions.filter((u) => u.value !== currentBaseUnit);
@@ -183,7 +184,7 @@ export default function ItemFormPage() {
   if (isEdit && isItemLoading) {
     return (
       <div className="flex items-center justify-center py-16 text-gray-500 dark:text-gray-400">
-        Loading item...
+        {tr('Loading item...')}
       </div>
     );
   }
@@ -198,7 +199,7 @@ export default function ItemFormPage() {
           <ArrowLeft className="h-5 w-5 text-gray-500 dark:text-gray-400" />
         </button>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          {isEdit ? "Edit Item" : "New Item"}
+          {isEdit ? tr('Edit Item') : tr('New Item')}
         </h1>
       </div>
 
@@ -206,46 +207,46 @@ export default function ItemFormPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 p-6">
           {isUnitsLoading ? (
             <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-              Loading item units...
+              {tr('Loading item units...')}
             </div>
           ) : formUnitOptions.length === 0 ? (
             <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
-              Configure item units in Settings before creating or editing items.
+              {tr('Configure item units in Settings before creating or editing items.')}
             </div>
           ) : null}
 
           <div className="grid grid-cols-2 gap-4">
             <Input
               id="name"
-              label="Name"
+              label={tr('Name')}
               error={errors.name?.message}
               {...register("name")}
             />
             <Input
               id="sku"
-              label="SKU"
+              label={tr('SKU')}
               error={errors.sku?.message}
               {...register("sku")}
             />
-            <Input id="hsn_code" label="HSN Code" {...register("hsn_code")} />
+            <Input id="hsn_code" label={tr('HSN Code')} {...register("hsn_code")} />
             <SlideSelect
               name="unit"
-              label="Base Unit (Stock Unit)"
-              placeholder="Select unit"
-              panelTitle="Select Unit"
+              label={tr('Base Unit (Stock Unit)')}
+              placeholder={tr('Select unit')}
+              panelTitle={tr('Select Unit')}
               options={formUnitOptions}
               value={watch("unit")}
               onChange={(val) => setValue("unit", val, { shouldValidate: true })}
               error={errors.unit?.message}
               disabled={isUnitsLoading || formUnitOptions.length === 0}
               onAddNew={() => setShowAddUnit(true)}
-              addNewLabel="Add New Unit"
+              addNewLabel={tr('Add New Unit')}
             />
             <SlideSelect
               name="item_group_id"
-              label="Item Group"
-              placeholder="Select group"
-              panelTitle="Select Item Group"
+              label={tr('Item Group')}
+              placeholder={tr('Select group')}
+              panelTitle={tr('Select Item Group')}
               options={(itemGroupsData ?? []).map((g: ItemGroup) => ({
                 value: g.id,
                 label: g.name,
@@ -253,11 +254,11 @@ export default function ItemFormPage() {
               value={watch("item_group_id")}
               onChange={(val) => setValue("item_group_id", val)}
               onAddNew={() => setShowAddGroup(true)}
-              addNewLabel="Add New Group"
+              addNewLabel={tr('Add New Group')}
             />
             <Input
               id="igst"
-              label="IGST (%)"
+              label={tr('IGST (%)')}
               type="number"
               step="0.01"
               error={errors.igst?.message}
@@ -265,8 +266,8 @@ export default function ItemFormPage() {
             />
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                SGST (%){" "}
-                <span className="text-xs text-gray-500">(Auto-calculated)</span>
+                {tr('SGST (%)')}{" "}
+                <span className="text-xs text-gray-500">{tr('(Auto-calculated)')}</span>
               </label>
               <input
                 type="number"
@@ -278,8 +279,8 @@ export default function ItemFormPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                CGST (%){" "}
-                <span className="text-xs text-gray-500">(Auto-calculated)</span>
+                {tr('CGST (%)')}{" "}
+                <span className="text-xs text-gray-500">{tr('(Auto-calculated)')}</span>
               </label>
               <input
                 type="number"
@@ -291,7 +292,7 @@ export default function ItemFormPage() {
             </div>
             <Input
               id="mrp"
-              label="MRP"
+              label={tr('MRP')}
               type="number"
               step="0.01"
               error={errors.mrp?.message}
@@ -299,7 +300,7 @@ export default function ItemFormPage() {
             />
             <Input
               id="purchase_price"
-              label="Purchase Price"
+              label={tr('Purchase Price')}
               type="number"
               step="0.01"
               error={errors.purchase_price?.message}
@@ -307,7 +308,7 @@ export default function ItemFormPage() {
             />
             <Input
               id="selling_price"
-              label="Selling Price"
+              label={tr('Selling Price')}
               type="number"
               step="0.01"
               error={errors.selling_price?.message}
@@ -315,7 +316,7 @@ export default function ItemFormPage() {
             />
             <Input
               id="reorder_level"
-              label="Reorder Level"
+              label={tr('Reorder Level')}
               type="number"
               error={errors.reorder_level?.message}
               {...register("reorder_level", { valueAsNumber: true })}
@@ -333,7 +334,7 @@ export default function ItemFormPage() {
               htmlFor="is_batch_tracked"
               className="text-sm text-gray-700 dark:text-gray-300"
             >
-              Track batches & expiry
+              {tr('Track batches & expiry')}
             </label>
           </div>
 
@@ -341,19 +342,19 @@ export default function ItemFormPage() {
             <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-900/20">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
               <div className="text-sm text-blue-800 dark:text-blue-300">
-                <p className="font-medium">Batch tracking enabled</p>
+                <p className="font-medium">{tr('Batch tracking enabled')}</p>
                 <p className="mt-0.5 text-blue-700 dark:text-blue-400">
-                  During stock entries (purchase, opening stock, adjustments) you'll be required to specify:
+                  {tr('During stock entries (purchase, opening stock, adjustments) you\'ll be required to specify:')}
                 </p>
                 <ul className="mt-1 list-inside list-disc space-y-0.5 text-blue-700 dark:text-blue-400">
-                  <li>Batch Number</li>
-                  <li>Manufacturing Date</li>
-                  <li>Expiry Date</li>
-                  <li>Batch-specific pricing (optional)</li>
+                  <li>{tr('Batch Number')}</li>
+                  <li>{tr('Manufacturing Date')}</li>
+                  <li>{tr('Expiry Date')}</li>
+                  <li>{tr('Batch-specific pricing (optional)')}</li>
                 </ul>
                 {isEdit && (
                   <p className="mt-2 text-blue-600 dark:text-blue-400">
-                    After saving, use the <strong>Batches</strong> button in the items list to add and manage batches.
+                    {tr('After saving, use the')} <strong>{tr('Batches')}</strong> {tr('button in the items list to add and manage batches.')}
                   </p>
                 )}
               </div>
@@ -365,10 +366,10 @@ export default function ItemFormPage() {
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  Alternate Units
+                  {tr('Alternate Units')}
                 </p>
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                  Rate is always per base unit ({currentBaseUnit || "—"}). Alternate units are for entry convenience.
+                  {tr('Rate is always per base unit (')}{currentBaseUnit || "—"}{tr('). Alternate units are for entry convenience.')}
                 </p>
               </div>
               <Button
@@ -386,22 +387,22 @@ export default function ItemFormPage() {
                 }
                 disabled={altUnitOptions.length === 0}
               >
-                <Plus className="mr-1 h-3 w-3" /> Add Unit
+                <Plus className="mr-1 h-3 w-3" /> {tr('Add Unit')}
               </Button>
             </div>
 
             {auFields.length === 0 ? (
               <p className="text-xs text-gray-400 dark:text-gray-500 py-2">
-                No alternate units. The base unit ({currentBaseUnit || "—"}) is always available.
+                {tr('No alternate units. The base unit (')}{currentBaseUnit || "—"}{tr(') is always available.')}
               </p>
             ) : (
               <div className="space-y-2">
                 <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 px-1">
-                  <div className="col-span-2">Unit</div>
-                  <div className="col-span-3">Conversion (1 unit = N base)</div>
-                  <div className="col-span-2">Selling Price (₹)</div>
-                  <div className="col-span-2 text-center">Default Buy</div>
-                  <div className="col-span-2 text-center">Default Sell</div>
+                  <div className="col-span-2">{tr('Unit')}</div>
+                  <div className="col-span-3">{tr('Conversion (1 unit = N base)')}</div>
+                  <div className="col-span-2">{tr('Selling Price (₹)')}</div>
+                  <div className="col-span-2 text-center">{tr('Default Buy')}</div>
+                  <div className="col-span-2 text-center">{tr('Default Sell')}</div>
                   <div className="col-span-1" />
                 </div>
                 {auFields.map((auField, auIndex) => {
@@ -411,8 +412,8 @@ export default function ItemFormPage() {
                       <div className="col-span-2">
                         <SlideSelect
                           name={`alternate_units.${auIndex}.unit`}
-                          placeholder="Select unit"
-                          panelTitle="Select Unit"
+                          placeholder={tr('Select unit')}
+                          panelTitle={tr('Select Unit')}
                           options={altUnitOptions}
                           value={watch(`alternate_units.${auIndex}.unit`) ?? ""}
                           onChange={(val) =>
@@ -423,7 +424,7 @@ export default function ItemFormPage() {
                       </div>
                       <div className="col-span-3 flex items-center gap-1">
                         <span className="text-xs text-gray-500 whitespace-nowrap">
-                          1 {selectedAuUnit || "unit"} =
+                          1 {selectedAuUnit || tr('unit')} =
                         </span>
                         <input
                           type="number"
@@ -433,7 +434,7 @@ export default function ItemFormPage() {
                           {...register(`alternate_units.${auIndex}.conversion_factor`, { valueAsNumber: true })}
                         />
                         <span className="text-xs text-gray-500 whitespace-nowrap">
-                          {currentBaseUnit || "base"}
+                          {currentBaseUnit || tr('base')}
                         </span>
                       </div>
                       <div className="col-span-2">
@@ -441,7 +442,7 @@ export default function ItemFormPage() {
                           type="number"
                           min="0"
                           step="0.01"
-                          placeholder="Optional"
+                          placeholder={tr('Optional')}
                           className="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 px-2 py-1.5 text-sm"
                           {...register(`alternate_units.${auIndex}.selling_price`, { valueAsNumber: true })}
                         />
@@ -478,14 +479,14 @@ export default function ItemFormPage() {
 
           <div className="flex justify-end gap-3 pt-4 border-t dark:border-gray-700">
             <Button type="button" variant="secondary" onClick={() => navigate("/inventory/items")}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               type="submit"
               loading={createMutation.isPending || updateMutation.isPending}
               disabled={isUnitsLoading || formUnitOptions.length === 0}
             >
-              {isEdit ? "Update" : "Create"}
+              {isEdit ? tr('Update') : tr('Create')}
             </Button>
           </div>
         </form>

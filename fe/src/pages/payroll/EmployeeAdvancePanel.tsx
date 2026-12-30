@@ -9,6 +9,7 @@ import { formatCurrency, formatDate, todayLocalDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { useDateStore } from '@/store/dateStore';
 import toast from 'react-hot-toast';
+import { tr } from '@/i18n';
 
 interface Props {
   employee: Employee | null;
@@ -54,9 +55,9 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
       setAmount('');
       setDescription('');
       setAdvanceDate(todayLocalDate());
-      toast.success('Advance paid and voucher posted');
+      toast.success(tr('Advance paid and voucher posted'));
     },
-    onError: () => toast.error('Failed to post advance'),
+    onError: () => toast.error(tr('Failed to post advance')),
   });
 
   const handlePay = () => {
@@ -80,7 +81,7 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
           <Wallet className="h-5 w-5 text-amber-500" />
           <div className="flex-1">
             <h3 className="font-semibold text-gray-900 dark:text-white">{employee.name}</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Advance Account</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{tr('Advance Account')}</p>
           </div>
           <button
             onClick={onClose}
@@ -92,7 +93,7 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
 
         {/* Outstanding balance */}
         <div className={`flex items-center justify-between border-b px-5 py-3 ${outstanding > 0 ? 'border-amber-100 bg-amber-50 dark:border-amber-800/40 dark:bg-amber-900/20' : 'border-gray-100 bg-gray-50 dark:border-gray-700/50 dark:bg-gray-800/60'}`}>
-          <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Outstanding Advance</span>
+          <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{tr('Outstanding Advance')}</span>
           <span className={`font-mono text-base font-bold ${outstanding > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'}`}>
             {balanceLoading ? '…' : formatCurrency(outstanding)}
           </span>
@@ -102,11 +103,11 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
           {/* Pay Advance form */}
           {canEdit && (
             <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Pay Advance</p>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{tr('Pay Advance')}</p>
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">Amount (₹) *</label>
+                    <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('Amount (₹) *')}</label>
                     <input
                       type="number"
                       min="1"
@@ -118,7 +119,7 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">Date *</label>
+                    <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('Date *')}</label>
                     <input
                       type="date"
                       value={advanceDate}
@@ -128,7 +129,7 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">Pay From *</label>
+                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('Pay From *')}</label>
                   <select
                     value={paymentLedgerId}
                     onChange={(e) => setPaymentLedgerId(e.target.value)}
@@ -140,17 +141,17 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
                       </option>
                     ))}
                     {(!cashBankLedgers || cashBankLedgers.length === 0) && (
-                      <option value="" disabled>No cash/bank ledgers found</option>
+                      <option value="" disabled>{tr('No cash/bank ledgers found')}</option>
                     )}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">Description</label>
+                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">{tr('Description')}</label>
                   <input
                     type="text"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Optional note"
+                    placeholder={tr('Optional note')}
                     className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                   />
                 </div>
@@ -161,7 +162,7 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
                   className="w-full"
                 >
                   <Wallet className="mr-2 h-4 w-4" />
-                  Pay Advance
+                  {tr('Pay Advance')}
                 </Button>
               </div>
             </div>
@@ -169,13 +170,13 @@ export default function EmployeeAdvancePanel({ employee, onClose }: Props) {
 
           {/* Advance history */}
           <div className="px-5 py-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">History</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{tr('History')}</p>
             {balanceLoading ? (
               <div className="flex justify-center py-8">
                 <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary-500 border-t-transparent" />
               </div>
             ) : vouchers.length === 0 ? (
-              <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">No advances recorded yet</p>
+              <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">{tr('No advances recorded yet')}</p>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-700/60">
                 {vouchers.map((v) => (

@@ -7,6 +7,7 @@ import { formatCurrency, periodToDateRange } from "@/lib/utils";
 import { PeriodFilter, type Period } from "./PeriodFilter";
 import { useFYStore } from "@/store/fyStore";
 import { useDateStore } from "@/store/dateStore";
+import { tr } from "@/i18n";
 
 function Row({
   label,
@@ -60,7 +61,7 @@ export function NetRevenueWidget() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500 text-white">
             <Receipt className="h-5 w-5" />
           </div>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Net Revenue</h3>
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{tr('Net Revenue')}</h3>
         </div>
       </CardHeader>
       <CardContent>
@@ -74,23 +75,23 @@ export function NetRevenueWidget() {
                 {formatCurrency(stats?.net_revenue ?? 0)}
               </p>
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                Sales amount excluding GST
+                {tr('Sales amount excluding GST')}
               </p>
 
               <div className="mt-3 space-y-1.5 border-t border-gray-100 dark:border-gray-700 pt-3">
-                <Row label="Total Sales" value={stats?.total_sales ?? 0} sign="+" />
+                <Row label={tr('Total Sales')} value={stats?.total_sales ?? 0} sign="+" />
                 <div className="border-t border-dashed border-gray-200 dark:border-gray-700 my-1" />
                 {hasIgst ? (
-                  <Row label="Less IGST" value={stats?.sales_igst ?? 0} sign="-" />
+                  <Row label={tr('Less IGST')} value={stats?.sales_igst ?? 0} sign="-" />
                 ) : (
                   <>
-                    <Row label="Less CGST" value={stats?.sales_cgst ?? 0} sign="-" />
-                    <Row label="Less SGST" value={stats?.sales_sgst ?? 0} sign="-" />
+                    <Row label={tr('Less CGST')} value={stats?.sales_cgst ?? 0} sign="-" />
+                    <Row label={tr('Less SGST')} value={stats?.sales_sgst ?? 0} sign="-" />
                   </>
                 )}
-                <Row label="Total GST" value={totalGst} sign="-" />
+                <Row label={tr('Total GST')} value={totalGst} sign="-" />
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-1">
-                  <Row label="Net Revenue" value={stats?.net_revenue ?? 0} sign="+" bold />
+                  <Row label={tr('Net Revenue')} value={stats?.net_revenue ?? 0} sign="+" bold />
                 </div>
               </div>
             </>

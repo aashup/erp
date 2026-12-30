@@ -10,16 +10,17 @@ import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
 import { Pagination } from '@/components/ui/Pagination';
+import { locale, tr } from '@/i18n';
 
 const typeLabel: Record<string, string> = {
-  purchase: 'Purchase',
-  purchase_return: 'Purchase Return',
-  sale: 'Sale',
-  sale_return: 'Sale Return',
-  transfer_in: 'Transfer In',
-  transfer_out: 'Transfer Out',
-  adjustment: 'Adjustment',
-  opening: 'Opening',
+  purchase: tr('Purchase'),
+  purchase_return: tr('Purchase Return'),
+  sale: tr('Sale'),
+  sale_return: tr('Sale Return'),
+  transfer_in: tr('Transfer In'),
+  transfer_out: tr('Transfer Out'),
+  adjustment: tr('Adjustment'),
+  opening: tr('Opening'),
 };
 
 const typeVariant: Record<string, 'info' | 'success' | 'warning' | 'danger' | 'default'> = {
@@ -34,7 +35,7 @@ const typeVariant: Record<string, 'info' | 'success' | 'warning' | 'danger' | 'd
 };
 
 export default function ItemMovements() {
-  usePageTitle('Item Movements');
+  usePageTitle(tr('Item Movements'));
   const { itemId: paramItemId } = useParams<{ itemId: string }>();
   const [selectedItem, setSelectedItem] = useState(paramItemId ?? '');
   const [godownFilter, setGodownFilter] = useState('');
@@ -83,29 +84,29 @@ export default function ItemMovements() {
   const closing = totalIn - totalOut;
 
   const columns: ColumnDef<StockLedgerEntry & { runningBalance: number }, unknown>[] = [
-    { accessorKey: 'created_at', header: 'Date', cell: ({ getValue }) => new Date(getValue() as string).toLocaleDateString('en-IN') },
+    { accessorKey: 'created_at', header: tr('Date'), cell: ({ getValue }) => new Date(getValue() as string).toLocaleDateString(locale()) },
     {
-      accessorKey: 'type', header: 'Type',
+      accessorKey: 'type', header: tr('Type'),
       cell: ({ getValue }) => {
         const t = getValue() as string;
         return <Badge variant={typeVariant[t] ?? 'default'}>{typeLabel[t] ?? t}</Badge>;
       },
     },
-    { header: 'Godown', cell: ({ row }) => row.original.godown?.name ?? '—' },
+    { header: tr('Godown'), cell: ({ row }) => row.original.godown?.name ?? '—' },
     {
-      accessorKey: 'quantity', header: 'Qty',
+      accessorKey: 'quantity', header: tr('Qty'),
       cell: ({ getValue }) => {
         const v = Number(getValue());
         return <span className={v >= 0 ? 'text-green-600 dark:text-green-400 font-medium' : 'text-red-600 dark:text-red-400 font-medium'}>{v > 0 ? '+' : ''}{v}</span>;
       },
     },
-    { accessorKey: 'rate', header: 'Rate', cell: ({ getValue }) => formatCurrency(getValue() as number) },
-    { accessorKey: 'value', header: 'Value', cell: ({ getValue }) => formatCurrency(getValue() as number) },
+    { accessorKey: 'rate', header: tr('Rate'), cell: ({ getValue }) => formatCurrency(getValue() as number) },
+    { accessorKey: 'value', header: tr('Value'), cell: ({ getValue }) => formatCurrency(getValue() as number) },
     {
-      accessorKey: 'runningBalance', header: 'Balance',
+      accessorKey: 'runningBalance', header: tr('Balance'),
       cell: ({ getValue }) => <span className="font-semibold">{Number(getValue()).toFixed(2)}</span>,
     },
-    { accessorKey: 'narration', header: 'Narration', cell: ({ getValue }) => <span className="max-w-[150px] truncate block">{(getValue() as string) ?? '—'}</span> },
+    { accessorKey: 'narration', header: tr('Narration'), cell: ({ getValue }) => <span className="max-w-[150px] truncate block">{(getValue() as string) ?? '—'}</span> },
   ];
 
   const selectClass = "rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 px-3 py-2 text-sm";
@@ -114,7 +115,7 @@ export default function ItemMovements() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        Item Movements {currentItem ? `— ${currentItem.name}` : ''}
+        {tr('Item Movements')} {currentItem ? `— ${currentItem.name}` : ''}
       </h1>
 
       <Card>
@@ -122,12 +123,12 @@ export default function ItemMovements() {
           <div className="flex flex-wrap gap-3">
             {!paramItemId && (
               <select className={selectClass} value={selectedItem} onChange={(e) => { setSelectedItem(e.target.value); setPage(1); }}>
-                <option value="">Select Item</option>
+                <option value="">{tr('Select Item')}</option>
                 {(itemsData?.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.name} ({i.sku ?? ''})</option>)}
               </select>
             )}
             <select className={selectClass} value={godownFilter} onChange={(e) => { setGodownFilter(e.target.value); setPage(1); }}>
-              <option value="">All Godowns</option>
+              <option value="">{tr('All Godowns')}</option>
               {(godownsData?.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
             <input type="date" className={inputClass} value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1); }} />
@@ -138,15 +139,15 @@ export default function ItemMovements() {
         {activeItemId && data && (data.data ?? []).length > 0 && (
           <CardContent>
             <div className="flex gap-6 text-sm">
-              <div><span className="text-gray-500 dark:text-gray-400">Total In: </span><span className="font-semibold text-green-600 dark:text-green-400">+{totalIn.toFixed(2)}</span></div>
-              <div><span className="text-gray-500 dark:text-gray-400">Total Out: </span><span className="font-semibold text-red-600 dark:text-red-400">-{totalOut.toFixed(2)}</span></div>
-              <div><span className="text-gray-500 dark:text-gray-400">Closing: </span><span className="font-bold text-gray-900 dark:text-gray-100">{closing.toFixed(2)}</span></div>
+              <div><span className="text-gray-500 dark:text-gray-400">{tr('Total In:')} </span><span className="font-semibold text-green-600 dark:text-green-400">+{totalIn.toFixed(2)}</span></div>
+              <div><span className="text-gray-500 dark:text-gray-400">{tr('Total Out:')} </span><span className="font-semibold text-red-600 dark:text-red-400">-{totalOut.toFixed(2)}</span></div>
+              <div><span className="text-gray-500 dark:text-gray-400">{tr('Closing:')} </span><span className="font-bold text-gray-900 dark:text-gray-100">{closing.toFixed(2)}</span></div>
             </div>
           </CardContent>
         )}
 
         {!activeItemId ? (
-          <div className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">Select an item to view movements</div>
+          <div className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">{tr('Select an item to view movements')}</div>
         ) : (
           <>
             <DataTable columns={columns} data={movementsWithBalance} loading={isLoading} />

@@ -847,10 +847,12 @@ export interface RegisterResponse {
 export interface PendingInvoice {
   id: string;         // the invoice's own UUID; the server saves it under the same id
   company_id: string;
-  kind: 'sales' | 'purchase';
+  kind: 'sales' | 'purchase' | 'receipt';
   op: 'create' | 'update';
   payload: Record<string, unknown>;
   created_at: string;
+  /** Why the server refused it. It then waits for the user on the Unsent page. */
+  error?: string;
 }
 
 export interface POSPendingCheckout {
@@ -858,4 +860,6 @@ export interface POSPendingCheckout {
   company_id: string;
   payload: import('@/api/pos').POSCheckoutPayload;
   created_at: string;
+  /** Why the server refused it. It then waits for the user on the Unsent page. */
+  error?: string;
 }
