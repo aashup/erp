@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- A shop may run its ERP server on its own network, over plain http -->
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>To reach your ERP server when it runs on your own network.</string>
+  <!-- Lets macOS show its own buttons and panels in Hindi too -->
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>hi</string>
+  </array>
+</dict>
+</plist>

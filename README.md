@@ -8,6 +8,7 @@ A Marg / Tally-style ERP for retailers, wholesalers, pharma distributors and kir
 |---|---|---|
 | [`api/`](api/) | Laravel 13 (PHP 8.3) REST API (Sanctum auth, MySQL). Business logic, accounting auto-posting, PDF and thermal invoice rendering. All routes live under `/api/v1`. | [api/README.md](api/README.md) |
 | [`fe/`](fe/) | React 19 + Vite + TypeScript web app, also packaged as an Electron desktop app. Uses Tailwind v4, React Query, Zustand and Dexie (IndexedDB) for offline use. | [fe/README.md](fe/README.md) |
+| [`osapp/`](osapp/) | Mac and Windows desktop app (Tauri v2) that shows the web app from `fe/`. | [osapp/README.md](osapp/README.md) |
 | [`mobile/`](mobile/) | React Native (Expo) app. **Early scaffold:** only a permission-filtered menu exists so far. | [mobile/README.md](mobile/README.md) |
 
 Each meaningful sub-folder has its own `README.md`. Start from the links above and follow the folder maps.

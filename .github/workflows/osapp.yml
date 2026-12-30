@@ -1,0 +1,42 @@
+# Builds the Mac and Windows installers of osapp/. Start it by hand: Actions → Desktop app → Run workflow.
+name: Desktop app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            script: build:mac-universal
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            files: osapp/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - os: windows-latest
+            script: build:win
+            targets: x86_64-pc-windows-msvc
+            files: osapp/src-tauri/target/release/bundle/nsis/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.targets }} && rustup default stable
+        shell: bash
+      - run: npm --prefix fe ci --legacy-peer-deps
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm --prefix osapp ci
+      - run: npm --prefix osapp test
+      - run: npm --prefix osapp run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erp-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
