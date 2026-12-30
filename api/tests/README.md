@@ -16,7 +16,7 @@ PHPUnit test suites. Coverage so far is offline sync and retry-safe creation; th
 | [`Feature/UserAccessTest.php`](Feature/UserAccessTest.php) | New users can sign in with their role's permissions; who may change the company and numbering |
 | [`Feature/NumberingPerCompanyTest.php`](Feature/NumberingPerCompanyTest.php) | Two companies can use the same document number; one company cannot use it twice |
 | [`Unit/ExampleTest.php`](Unit/ExampleTest.php) | `assertTrue(true)` |
-| [`Feature/ExampleTest.php`](Feature/ExampleTest.php) | `GET /` expects 200. `routes/web.php` only defines routes under `/api`, so this test likely fails as written |
+| [`Feature/ExampleTest.php`](Feature/ExampleTest.php) | `GET /up` answers 200. The desktop apps use it to see whether the server can be reached |
 
 ## Running
 
