@@ -8,7 +8,7 @@ import { readTallyXml } from '@/components/settings/tallyFile';
 import { Button, Card, DateField, FieldShell, Input, KeyValue, Message, Screen, Segmented, Txt, confirm, toNumber } from '@/components/ui';
 import { usePermissions } from '@/hooks/usePermissions';
 import api from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, todayLocalDate } from '@/lib/utils';
 
 type What = 'groups' | 'ledgers' | 'stock-items' | 'vouchers';
@@ -38,6 +38,7 @@ export default function TallyImport() {
 }
 
 function Connection() {
+  const colors = useColors();
   const canSave = usePermissions().hasPermission('branch.edit');
   const settings = useQuery({ queryKey: ['company-settings'], queryFn: async () => (await companySettingsApi.get()).data.data });
   const [typed, setTyped] = useState<string | null>(null);
@@ -119,6 +120,7 @@ function Importer({ what, method }: { what: Exclude<What, 'groups'>; method: Met
 }
 
 function Result({ result: r }: { result: ImportResult }) {
+  const colors = useColors();
   return (
     <Card title="Import finished">
       <KeyValue label="Added" value={r.created} /><KeyValue label="Skipped (already there)" value={r.skipped} /><KeyValue label="Failed" value={r.failed} />

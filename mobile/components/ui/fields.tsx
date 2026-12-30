@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { formatDate } from '@/lib/utils';
 import { KeyboardArea } from './KeyboardArea';
 import { FieldErrors } from './FieldErrors';
@@ -13,6 +13,8 @@ import { FieldShell, FormFooter, IconButton, Input, Message, Row, Txt } from './
 export function Sheet({ visible, title, onClose, children, scroll = true, footer }: {
   visible: boolean; title: string; onClose: () => void; children: ReactNode; scroll?: boolean; footer?: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -38,6 +40,8 @@ export function Select({ label, value, options, onChange, placeholder = 'Select'
   /** Extra content under the list, e.g. an "Add customer" button. Call close() when done. */
   renderFooter?: (close: () => void) => ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const selected = options.find((o) => o.value === value);
@@ -68,6 +72,8 @@ export function Select({ label, value, options, onChange, placeholder = 'Select'
 }
 
 function OptionRow({ option, selected, onPress }: { option: Option; selected?: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.option}>
       <View style={{ flex: 1 }}><Txt>{option.label}</Txt>{option.subtitle ? <Txt muted size={13}>{option.subtitle}</Txt> : null}</View>
@@ -83,6 +89,8 @@ const toLocalDate = (d: Date) =>
 export function DateField({ label, value, onChange, error, required, allowClear }: {
   label?: string; value: string; onChange: (value: string) => void; error?: string; required?: boolean; allowClear?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const date = value ? new Date(`${value}T00:00:00`) : new Date();
   const press = () => {
@@ -95,13 +103,13 @@ export function DateField({ label, value, onChange, error, required, allowClear 
         <Txt style={{ flex: 1 }} color={value ? colors.text : colors.placeholder}>{value ? formatDate(`${value}T00:00:00`) : 'Select date'}</Txt>
         {allowClear && value ? <IconButton icon="x" label="Clear date" onPress={() => onChange('')} /> : <Feather name="calendar" size={18} color={colors.muted} />}
       </Pressable>
-      {open ? <DateTimePicker value={date} mode="date" display="inline" themeVariant="light" onChange={(_, d) => { if (d) { onChange(toLocalDate(d)); setOpen(false); } }} /> : null}
+      {open ? <DateTimePicker value={date} mode="date" display="inline" onChange={(_, d) => { if (d) { onChange(toLocalDate(d)); setOpen(false); } }} /> : null}
     </FieldShell>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   field: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card },
   option: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.card },
   sheetHeader: { paddingLeft: 16, paddingRight: 8, minHeight: 52, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
-});
+}));

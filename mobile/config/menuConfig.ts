@@ -267,6 +267,11 @@ export const MENU_CONFIG: MenuItem[] = [
         requiredPermission: "branch.view",
       },
       {
+        id: "theme",
+        label: "Theme",
+        href: "/settings/theme", // each user's own choice, so it needs no permission
+      },
+      {
         id: "invoice-settings",
         label: "Invoice",
         href: "/settings/invoice",

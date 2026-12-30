@@ -6,7 +6,7 @@ import { ItemAndBatch, stockError } from '@/components/inventory/stockEntry';
 import { Button, CanAccess, Card, IconButton, Input, NumberInput, Row, Screen, Select, Txt, toNumber } from '@/components/ui';
 import { useGodowns } from '@/hooks/useMasters';
 import { isOffline } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 
 interface Line { key: number; item_id: string; batch_id: string; godown_id: string; quantity: string; rate: string; narration: string; failed?: string }
@@ -17,6 +17,7 @@ const problem = (l: Line) => (!l.item_id ? 'Choose an item' : !l.godown_id ? 'Ch
   : !(toNumber(l.quantity) > 0) ? 'Enter a quantity above 0' : !l.rate.trim() ? 'Enter a rate, or 0' : null);
 
 export default function OpeningStock() {
+  const colors = useColors();
   const [lines, setLines] = useState<Line[]>(() => [emptyLine()]);
   const [tried, setTried] = useState(false);
   const { data: godowns = [] } = useGodowns();

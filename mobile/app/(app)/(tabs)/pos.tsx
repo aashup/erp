@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router, Tabs } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { posApi } from '@/api/pos';
@@ -20,13 +20,14 @@ import { errorMessage, isOffline } from '@/lib/axios';
 import { isInterState } from '@/lib/invoice';
 import { newId, saveDocument } from '@/lib/outbox';
 import { addToCart, billPayload, cartTotals, findByCode, lineAmounts, shortage, WALK_IN, type CartLine, type PaymentBody } from '@/lib/pos';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import type { Item, Party, SalesInvoice } from '@/types';
 
 export default function PosPage() {
+  const colors = useColors();
   const { hasPermission } = usePermissions();
   const saved = usePosCart((s) => s.saved);
   const clear = usePosCart((s) => s.clear);
@@ -52,6 +53,8 @@ export default function PosPage() {
 }
 
 function Billing() {
+  const colors = useColors();
+  const styles = useStyles();
   const queryClient = useQueryClient();
   const { sync } = useSync();
   const { hasPermission } = usePermissions();
@@ -207,6 +210,6 @@ function Billing() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   footer: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border },
-});
+}));

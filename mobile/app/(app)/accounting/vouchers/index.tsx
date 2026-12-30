@@ -4,13 +4,14 @@ import { vouchersApi } from '@/api/accounting';
 import { sum, VOUCHER_LABEL } from '@/components/accounting/logic';
 import { RangeBar, useReportRange } from '@/components/accounting/Report';
 import { Badge, CanAccess, Card, IconButton, ListScreen, Row, Select, Txt } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { Voucher } from '@/types';
 
 const TYPE_OPTIONS = Object.entries(VOUCHER_LABEL).map(([value, label]) => ({ value, label }));
 
 export default function Vouchers() {
+  const colors = useColors();
   const range = useReportRange();
   const [type, setType] = useState('');
   // This list, unlike the reports, takes plain dates

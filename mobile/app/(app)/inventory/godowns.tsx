@@ -6,11 +6,12 @@ import { AddButton } from '@/components/inventory/AddButton';
 import { FormSheet } from '@/components/inventory/FormSheet';
 import { useRefreshMasters } from '@/components/inventory/masters';
 import { Badge, CanAccess, Card, IconButton, Input, ListScreen, Row, Toggle, Txt, confirm } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { Godown } from '@/types';
 
 export default function Godowns() {
+  const colors = useColors();
   const refresh = useRefreshMasters();
   const [editing, setEditing] = useState<Godown | 'new' | null>(null);
   const remove = useMutation({

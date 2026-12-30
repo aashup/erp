@@ -4,7 +4,7 @@ import { reportsApi } from '@/api/accounting';
 import { Button, Card, DateField, Input, KeyValue, NumberInput, Row, Select, Sheet, Txt, toNumber } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
 import { newId, saveDocument } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, formatCurrency, formatDate, todayLocalDate } from '@/lib/utils';
 import type { PaymentReceipt, SalesInvoice } from '@/types';
@@ -17,6 +17,7 @@ const REFERENCE: Record<string, string> = { bank: 'Transaction reference', chequ
 
 /** Money received against one invoice. Mount it only while open, so each receipt gets its own id. */
 export function ReceiptSheet({ invoice, due, onClose }: { invoice: SalesInvoice; due: number; onClose: () => void }) {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const [id] = useState(newId);
   const [mode, setMode] = useState('cash');

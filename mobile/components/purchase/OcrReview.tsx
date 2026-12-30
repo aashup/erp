@@ -7,7 +7,7 @@ import { Button, CanAccess, Card, DateField, IconButton, Input, KeyValue, Number
 import { useGodowns, useItems, useParties } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { applyItem, emptyLine, invoiceTotals, linesError, linesPayload, type DraftLine } from '@/lib/invoice';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, formatCurrency, toNumber } from '@/lib/utils';
 import type { Item, Party } from '@/types';
@@ -22,6 +22,7 @@ const readDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.t
 
 /** Mount only when items and vendors are loaded: matches are made once, then belong to the user. */
 export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRestart: () => void }) {
+  const colors = useColors();
   const data = result.extracted_data;
   const { data: savedItems = [] } = useItems();
   const { data: vendors = [] } = useParties('vendor');
@@ -159,6 +160,7 @@ export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRe
 }
 
 function ItemSheet({ ocr, onClose, onCreated }: { ocr: OcrExtractedItem; onClose: () => void; onCreated: (item: Item) => void }) {
+  const colors = useColors();
   const refreshMasters = useRefreshMasters();
   const { data: units = [] } = useUnits();
   const [f, setF] = useState({ name: ocr.item_name ?? '', hsn_code: ocr.hsn_code ?? '', unit: '', purchase_price: text(ocr.rate), selling_price: '0', gst: text(ocr.gst_rate) });

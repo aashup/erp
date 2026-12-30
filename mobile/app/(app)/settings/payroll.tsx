@@ -6,7 +6,7 @@ import { FIXED_EARNINGS, evenPercentages, percentTotal, useDepartments, useDesig
 import { ErrorText, useSave } from '@/components/settings/form';
 import { Button, Card, KeyValue, Loading, NumberInput, Row, Screen, Txt, toNumber } from '@/components/ui';
 import { usePermissions } from '@/hooks/usePermissions';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 
 export default function PayrollSettings() {
   const departments = useDepartments();
@@ -26,6 +26,7 @@ export default function PayrollSettings() {
 
 /** How a total salary is divided into earnings when setting an employee's salary. */
 function Split() {
+  const colors = useColors();
   const { hasPermission } = usePermissions();
   const canEdit = hasPermission('payroll.edit') || hasPermission('branch.edit');
   const heads = useSalaryHeads();

@@ -1,7 +1,7 @@
 import { Button, Card, KeyValue, Row, Badge, Message, Screen, Txt, confirm } from '@/components/ui';
 import { useSync } from '@/hooks/useSync';
 import { discardEntry, retryRejected, useOutboxStore, type OutboxKind } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate, formatTime } from '@/lib/utils';
 
 const KIND: Record<OutboxKind, string> = {
@@ -9,6 +9,7 @@ const KIND: Record<OutboxKind, string> = {
 };
 
 export default function SyncPage() {
+  const colors = useColors();
   const { sync, running, lastSyncedAt, error } = useSync();
   const entries = useOutboxStore((s) => s.entries);
   return (

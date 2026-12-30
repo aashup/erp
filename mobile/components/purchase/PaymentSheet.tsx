@@ -5,7 +5,7 @@ import { Button, Card, DateField, Input, KeyValue, NumberInput, Row, Select, She
 import { usePermissions } from '@/hooks/usePermissions';
 import { errorMessage } from '@/lib/axios';
 import { newId, saveDocument } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, formatCurrency, formatDate, fyDateBounds, toNumber, todayLocalDate } from '@/lib/utils';
 import { useFYStore } from '@/store/fyStore';
@@ -25,6 +25,7 @@ const paymentNumber = () => `PAY-${todayLocalDate().replace(/-/g, '')}-${Math.fl
 
 /** @param due what is left to pay, less payments still waiting on this phone */
 export function PaymentSheet({ invoice, due, onClose }: { invoice: PurchaseInvoice; due: number; onClose: () => void }) {
+  const colors = useColors();
   const [id] = useState(newId);
   const [receiptNumber] = useState(paymentNumber);
   const [f, setF] = useState({ amount: String(due), date: todayLocalDate(), mode: 'cash', reference: '', notes: `Payment for invoice ${invoice.invoice_number}` });

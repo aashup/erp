@@ -5,11 +5,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { Txt } from '@/components/ui';
 import { useSync } from '@/hooks/useSync';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 
 /** A failed save, shown in the form. A toast alone would be hidden behind an open Sheet. */
 export function ErrorText({ error }: { error: unknown }) {
+  const colors = useColors();
   if (!error) return null;
   return <Txt color={colors.danger} style={{ marginBottom: 12 }}>{typeof error === 'string' ? error : errorMessage(error)}</Txt>;
 }

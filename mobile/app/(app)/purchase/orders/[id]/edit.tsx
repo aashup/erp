@@ -6,7 +6,7 @@ import { qty, useRefresh } from '@/components/purchase/shared';
 import { VendorSelect } from '@/components/purchase/VendorSelect';
 import { Button, Card, DateField, Input, KeyValue, Message, Screen, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { apiDateToLocalDate, formatCurrency, formatDate } from '@/lib/utils';
 import type { PurchaseOrder } from '@/types';
@@ -24,6 +24,7 @@ export default function EditPurchaseOrder() {
 
 /** The API changes only the vendor, delivery date and notes of a saved order, so only those are offered. */
 function Form({ order }: { order: PurchaseOrder }) {
+  const colors = useColors();
   const refresh = useRefresh();
   const [f, setF] = useState({
     party_id: order.party_id, notes: order.notes ?? '',

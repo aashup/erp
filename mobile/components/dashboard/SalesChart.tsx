@@ -4,12 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/api/dashboard';
 import { Button, Card, KeyValue, Loading, Row, Segmented, Txt, toNumber } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import { useFYStore } from '@/store/fyStore';
 
-// Checked for colour blindness and for contrast on the white card
-const SERIES = { sales: { label: 'Sales', color: '#2563eb' }, purchase: { label: 'Purchase', color: '#ea580c' } };
+const SERIES = { sales: { label: 'Sales', color: 'chartSales' }, purchase: { label: 'Purchase', color: 'chartPurchase' } } as const;
 type Series = keyof typeof SERIES;
 const HEIGHT = 150;
 
@@ -26,6 +25,7 @@ export function scaleTop(max: number): number {
 }
 
 export function SalesChart({ showPurchase }: { showPurchase: boolean }) {
+  const colors = useColors();
   const [months, setMonths] = useState<'6' | '12'>('6');
   const [picked, setPicked] = useState<number | null>(null);
   const [table, setTable] = useState(false);
@@ -54,7 +54,7 @@ export function SalesChart({ showPurchase }: { showPurchase: boolean }) {
               <View style={{ flexDirection: 'row', gap: 16, marginBottom: 8 }}>
                 {shown.map((s) => (
                   <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: SERIES[s].color }} /><Txt size={13}>{SERIES[s].label}</Txt>
+                    <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: colors[SERIES[s].color] }} /><Txt size={13}>{SERIES[s].label}</Txt>
                   </View>
                 ))}
               </View>
@@ -74,7 +74,7 @@ export function SalesChart({ showPurchase }: { showPurchase: boolean }) {
                       style={{ flex: 1, borderRadius: 4, backgroundColor: i === selected ? `${colors.primary}14` : undefined }}>
                       <View style={{ height: HEIGHT, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
                         {shown.map((s) => (
-                          <View key={s} testID={`bar-${s}-${i}`} style={{ flex: 1, maxWidth: 14, height: Math.max(0, at(s, i) / top) * HEIGHT, backgroundColor: SERIES[s].color, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+                          <View key={s} testID={`bar-${s}-${i}`} style={{ flex: 1, maxWidth: 14, height: Math.max(0, at(s, i) / top) * HEIGHT, backgroundColor: colors[SERIES[s].color], borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
                         ))}
                       </View>
                       <Txt muted size={11} numberOfLines={1} style={{ textAlign: 'center', paddingVertical: 6 }}>{label.slice(0, months === '12' ? 1 : 3)}</Txt>

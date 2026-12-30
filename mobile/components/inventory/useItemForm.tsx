@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { itemsApi } from '@/api/inventory';
 import { Button, Card, IconButton, Input, KeyValue, NumberInput, Row, Select, Toggle, Txt, toNumber } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { Item } from '@/types';
 import { AddInline } from './FormSheet';
@@ -30,6 +30,7 @@ const initial = (item?: Item) => ({
 export const halfRate = (igst: number) => Number((igst / 2).toFixed(2));
 
 export function useItemForm(item: Item | undefined, onSaved: () => void): { fields: ReactNode; submit: () => void; saving: boolean } {
+  const colors = useColors();
   const [form, setForm] = useState(() => initial(item));
   const [tried, setTried] = useState(false);
   const { data: units = [] } = useUnits();

@@ -1,13 +1,13 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { FYSelector } from '@/components/FYSelector';
-import { Button, DateField, IconButton, Loading, Message, Row, Sheet, Txt } from '@/components/ui';
+import { Button, DateField, IconButton, Loading, Message, Refresher, Row, Sheet, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
 import { printHtml } from '@/lib/print';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatDate, localDateToUtcRange } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -39,6 +39,7 @@ export type ReportRange = ReturnType<typeof useReportRange>;
 
 /** Financial year, dates and print. `filters` are extra controls for the filter sheet. */
 export function RangeBar({ range, filters, print }: { range: ReportRange; filters?: ReactNode; print?: () => PrintDoc | null }) {
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Dates>({ from: '', to: '' });
   const [error, setError] = useState('');
@@ -88,6 +89,7 @@ export function ReportList<T>({ title, query, bar, header, footer, rows, keyOf, 
   title: string; query: Pick<UseQueryResult, 'isPending' | 'isError' | 'error' | 'isRefetching' | 'refetch' | 'data'> | null; bar: ReactNode;
   header?: ReactNode; footer?: ReactNode; rows: T[]; keyOf: (row: T, index: number) => string; renderRow: (row: T) => ReactElement | null; empty: ReactElement;
 }) {
+  const colors = useColors();
   const failed = query?.isError && !query.data;
   const ready = !query || !!query.data;
   return (
@@ -95,7 +97,7 @@ export function ReportList<T>({ title, query, bar, header, footer, rows, keyOf, 
       <Stack.Screen options={{ title }} />
       <FlatList data={ready ? rows : []} keyExtractor={keyOf} renderItem={({ item }) => renderRow(item)} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, flexGrow: 1 }}
-        refreshControl={query ? <RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} /> : undefined}
+        refreshControl={query ? <Refresher refreshing={query.isRefetching} onRefresh={() => query.refetch()} /> : undefined}
         ListHeaderComponent={<>{bar}{ready ? header : null}</>} ListFooterComponent={ready ? <>{footer}</> : null}
         ListEmptyComponent={ready ? empty : failed
           ? <Message title="Could not load" detail={errorMessage(query.error)} action="Try again" onAction={() => query.refetch()} /> : <Loading />} />
@@ -128,6 +130,7 @@ export function ExpandButtons({ onExpand, onCollapse }: { onExpand: () => void; 
 export function TreeItem<R extends TreeRow>({ item, expanded, onPress, amounts, detail, badges, actions }: {
   item: FlatNode<R>; expanded: boolean; onPress: () => void; amounts?: string[]; detail?: string; badges?: ReactNode; actions?: ReactNode;
 }) {
+  const colors = useColors();
   const { row } = item.node;
   return (
     <Row style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border, paddingRight: 8 }}>
@@ -146,6 +149,7 @@ export function TreeItem<R extends TreeRow>({ item, expanded, onPress, amounts, 
 }
 
 export function SectionTitle({ title, amounts }: { title: string; amounts?: string[] }) {
+  const colors = useColors();
   return (
     <Row style={{ backgroundColor: colors.primaryLight, paddingHorizontal: 10, paddingVertical: 10, marginTop: 12 }}>
       <Txt bold color={colors.primaryDark} style={{ flex: 1 }}>{title}</Txt>
@@ -156,6 +160,7 @@ export function SectionTitle({ title, amounts }: { title: string; amounts?: stri
 
 /** A line that is not a ledger: stock, profit or a total. */
 export function PlainRow({ label, amount, bold }: { label: string; amount: number; bold?: boolean }) {
+  const colors = useColors();
   return (
     <Row style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border, padding: 10 }}>
       <Txt bold={bold} style={{ flex: 1 }}>{label}</Txt><Txt bold={bold} right>{signed(amount)}</Txt>

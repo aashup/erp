@@ -1,15 +1,16 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 import { useDebounce } from '@/hooks/useDebounce';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useFYStore } from '@/store/fyStore';
 import type { PaginatedResponse } from '@/types';
 import { KeyboardArea, useBottomSpace } from './KeyboardArea';
 import { FieldErrors } from './FieldErrors';
+import { Refresher } from './Refresher';
 import { FormFooter, Input, Loading, Message } from './primitives';
 
 /** A scrolling page. `footer` stays visible above the keyboard: use it for Save buttons. */
@@ -17,6 +18,7 @@ export function Screen({ title, children, footer, headerRight, loading, error, o
   title: string; children?: ReactNode; footer?: ReactNode; headerRight?: () => ReactNode;
   loading?: boolean; error?: unknown; onRefresh?: () => void; refreshing?: boolean;
 }) {
+  const colors = useColors();
   const bottomSpace = useBottomSpace();
   return (
     <FieldErrors>
@@ -25,7 +27,7 @@ export function Screen({ title, children, footer, headerRight, loading, error, o
         {loading ? <Loading /> : error
           ? <Message title="Could not load" detail={errorMessage(error)} action={onRefresh ? 'Try again' : undefined} onAction={onRefresh} />
           : <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled"
-              refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>{children}</ScrollView>}
+              refreshControl={onRefresh ? <Refresher refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>{children}</ScrollView>}
         {footer && !loading && !error ? <FormFooter style={{ paddingBottom: 12 + bottomSpace }}>{footer}</FormFooter> : null}
       </KeyboardArea>
     </FieldErrors>
@@ -41,6 +43,7 @@ export function ListScreen<T extends { id: string }>({ title, queryKey, fetch, p
   params?: Record<string, string>; renderItem: (item: T) => ReactElement; header?: ReactElement;
   headerRight?: () => ReactNode; searchable?: boolean; searchPlaceholder?: string; emptyText?: string;
 }) {
+  const colors = useColors();
   const fyId = useFYStore((s) => s.selectedFY?.id);
   const [text, setText] = useState('');
   const search = useDebounce(text.trim(), 300);
@@ -74,7 +77,7 @@ export function ListScreen<T extends { id: string }>({ title, queryKey, fetch, p
         ? <Message title="Could not load" detail={errorMessage(query.error)} action="Try again" onAction={() => query.refetch()} />
         : <FlatList data={rows} keyExtractor={(r) => r.id} renderItem={({ item }) => renderItem(item)}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
-            refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => query.refetch()} />}
+            refreshControl={<Refresher refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => query.refetch()} />}
             onEndReachedThreshold={0.4} onEndReached={() => { if (query.hasNextPage && !query.isFetching) query.fetchNextPage(); }}
             ListEmptyComponent={<Message title={search ? `No results for “${search}”` : emptyText} />}
             ListFooterComponent={query.isFetchingNextPage ? <Loading /> : null} />}

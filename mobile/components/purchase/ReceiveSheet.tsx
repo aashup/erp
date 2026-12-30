@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { purchaseOrdersApi } from '@/api/purchase';
 import { Button, Card, DateField, Input, NumberInput, Sheet, Txt } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, toNumber } from '@/lib/utils';
 import type { PoLine, PurchaseInvoice, PurchaseOrder } from '@/types';
@@ -14,6 +14,7 @@ const pendingOf = (l: PoLine) => Math.max(0, round(Number(l.quantity) - Number(l
 export function ReceiveSheet({ order, onClose, onReceived }: {
   order: PurchaseOrder; onClose: () => void; onReceived: (invoice: PurchaseInvoice) => void;
 }) {
+  const colors = useColors();
   const pending = (order.lines ?? []).filter((l) => pendingOf(l) > 0);
   const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries(pending.map((l) => [l.id, String(pendingOf(l))])));
   const [date, setDate] = useState('');

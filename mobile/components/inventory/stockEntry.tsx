@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Select, Txt } from '@/components/ui';
 import { useBatches, useItems } from '@/hooks/useMasters';
 import { errorMessage, isOffline } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatDate } from '@/lib/utils';
 import { useRefreshMasters, useStockBalances } from './masters';
@@ -16,7 +16,10 @@ export function useStockEntry(save: () => Promise<unknown>, success: string, onD
   return useMutation({ mutationFn: save, onSuccess: () => { toast.success(success); onDone(); refresh(); } });
 }
 
-export const StockError = ({ error }: { error: unknown }) => (error ? <Txt color={colors.danger} style={{ marginBottom: 12 }}>{stockError(error)}</Txt> : null);
+export const StockError = ({ error }: { error: unknown }) => {
+  const colors = useColors();
+  return (error ? <Txt color={colors.danger} style={{ marginBottom: 12 }}>{stockError(error)}</Txt> : null);
+};
 
 /** Item, then its batch if the item has batches. */
 export function ItemAndBatch({ itemId, batchId, onChange, itemError }: {

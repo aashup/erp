@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Input, KeyValue, Segmented, Select, Sheet, Toggle, Txt } from '@/components/ui';
 import api, { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { AccountingGroup } from '@/types';
 import { TYPES } from './logic';
@@ -11,6 +11,7 @@ export const NATURE = [{ value: 'dr' as const, label: 'Debit (Dr)' }, { value: '
 
 /** Create a group, or edit `group`. Code, type and parent are fixed once created, as on the web. */
 export function GroupSheet({ group, groups, onClose }: { group: AccountingGroup | null; groups: AccountingGroup[]; onClose: () => void }) {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const [name, setName] = useState(group?.name ?? '');
   const [code, setCode] = useState('');

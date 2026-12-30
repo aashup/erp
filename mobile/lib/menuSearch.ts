@@ -8,7 +8,7 @@ const KEYWORDS: Record<string, string> = {
   'audit-trail': 'history log', 'payroll-employees': 'staff salary', 'payroll-runs': 'salary payslip',
   'base-settings': 'gstin address logo', 'invoice-settings': 'printer paper template a4', 'thermal-templates': 'printer bill receipt',
   godowns: 'warehouse', 'financial-years': 'fy numbering lock', 'payroll-settings': 'department designation', utility: 'label barcode qr print',
-  users: 'password staff', groups: 'role permission', profile: 'password photo account', sync: 'offline unsent waiting',
+  theme: 'dark mode light colour color appearance', users: 'password staff', groups: 'role permission', profile: 'password photo account', sync: 'offline unsent waiting',
 };
 
 /** Menu groups with only the pages that contain every typed word in their name, group name or keywords. */

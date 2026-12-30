@@ -4,7 +4,7 @@ import { ErrorText, blankToNull, pickImage, useForm, useSave } from '@/component
 import { Button, Card, Input, KeyValue, Screen, Txt, confirm } from '@/components/ui';
 import { useSync } from '@/hooks/useSync';
 import api from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 import type { ApiResponse, User } from '@/types';
 
@@ -16,6 +16,7 @@ function keepUser(data: User) {
 const NO_PASSWORDS = { current_password: '', password: '', password_confirmation: '' };
 
 export default function Profile() {
+  const colors = useColors();
   const { user, logout } = useAuthStore();
   const queryClient = useQueryClient();
   const { pending, rejected } = useSync();

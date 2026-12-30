@@ -8,7 +8,7 @@ import { useFYBounds } from '@/hooks/useFinancialYear';
 import { useItems, useParties } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { invoiceTotals, isInterState, linesError, linesPayload } from '@/lib/invoice';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { apiDateToLocalDate, dateToUtcIso, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -20,6 +20,7 @@ import { VendorSelect } from './VendorSelect';
 
 /** New invoice, or a draft being edited. */
 export function InvoiceForm({ invoice }: { invoice?: PurchaseInvoice }) {
+  const colors = useColors();
   const company = useAuthStore((s) => s.user?.company);
   const { data: items = [] } = useItems();
   const { data: vendors = [] } = useParties('vendor');

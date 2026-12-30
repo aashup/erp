@@ -3,13 +3,14 @@ import { router } from 'expo-router';
 import { paymentReceiptsApi } from '@/api/accounting';
 import { Badge, CanAccess, Card, IconButton, ListScreen, Row, Segmented, Txt } from '@/components/ui';
 import { useOutboxStore } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { PaymentReceipt } from '@/types';
 
 type Filter = 'all' | PaymentReceipt['type'];
 
 export default function Payments() {
+  const colors = useColors();
   const [type, setType] = useState<Filter>('all');
   const unsent = useOutboxStore((s) => s.entries).filter((e) => e.kind === 'payment-receipt' && (type === 'all' || e.payload.type === type));
   return (

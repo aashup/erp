@@ -4,10 +4,11 @@ import { useReportRange } from '@/components/accounting/Report';
 import { TwoSided } from '@/components/accounting/TwoSided';
 import { Card, KeyValue, Txt } from '@/components/ui';
 import { signed } from '@/components/accounting/logic';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 
 export default function ProfitAndLoss() {
+  const colors = useColors();
   const range = useReportRange();
   const query = useQuery({ queryKey: ['accounting', 'profit-and-loss', ...range.key], queryFn: async () => (await reportsApi.profitAndLoss(range.params)).data });
   const rows = query.data?.data ?? [];

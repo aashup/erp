@@ -4,7 +4,7 @@ import { usersApi, type UserInput } from '@/api/users';
 import { Text } from 'react-native';
 import { Button, Card, Input, KeyValue, Screen, Select, Toggle, Txt } from '@/components/ui';
 import api from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 import type { Branch, PaginatedResponse, User } from '@/types';
 import { ErrorText, blankToNull, useForm, useSave, useLeave } from './form';
@@ -17,6 +17,7 @@ export const useBranches = (enabled = true) => useQuery({
 });
 
 export function UserForm({ user }: { user?: User }) {
+  const colors = useColors();
   const leave = useLeave('/users');
   const { user: me, updateUser } = useAuthStore();
   const isMe = !!user && user.id === me?.id;

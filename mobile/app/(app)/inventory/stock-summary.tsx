@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { stockLedgerApi } from '@/api/inventory';
-import { Badge, Card, ListScreen, Loading, Message, Row, Segmented, Select, Txt, type Tone } from '@/components/ui';
+import { Badge, Card, ListScreen, Loading, Message, Refresher, Row, Segmented, Select, Txt, type Tone } from '@/components/ui';
 import { useGodowns } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import type { StockSummaryRow } from '@/types';
 
 type View_ = 'stock' | 'reorder';
@@ -25,6 +25,7 @@ export function stockStatus(stock: number, reorderLevel: number): { label: strin
 }
 
 export default function StockSummary() {
+  const colors = useColors();
   const router = useRouter();
   const [view, setView] = useState<View_>('stock');
   const [godown, setGodown] = useState('');
@@ -43,7 +44,7 @@ export default function StockSummary() {
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>{tabs}</View>
         {alerts.isPending ? <Loading /> : !alerts.data ? <Message title="Could not load" detail={errorMessage(alerts.error)} action="Try again" onAction={alerts.refetch} /> : (
           <FlatList data={alerts.data} keyExtractor={(a) => a.item_id} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 }}
-            refreshControl={<RefreshControl refreshing={alerts.isRefetching} onRefresh={alerts.refetch} />}
+            refreshControl={<Refresher refreshing={alerts.isRefetching} onRefresh={alerts.refetch} />}
             ListEmptyComponent={<Message title="Nothing to reorder" detail="Every item is at or above its reorder level." />}
             renderItem={({ item: a }) => (
               <Card onPress={() => open(a.item_id)}>

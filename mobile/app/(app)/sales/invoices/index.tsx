@@ -7,7 +7,7 @@ import { salesInvoicesApi } from '@/api/sales';
 import { StatusBadge, useSalesFilters } from '@/components/sales/shared';
 import { Badge, Button, CanAccess, Card, IconButton, ListScreen, Row, Txt, confirm } from '@/components/ui';
 import { useOutboxStore } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { SalesInvoice } from '@/types';
@@ -36,6 +36,7 @@ function Unsent() {
 }
 
 export default function InvoicesPage() {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const filters = useSalesFilters(['draft', 'confirmed', 'cancelled'], SORTS);
   const [selected, setSelected] = useState<string[] | null>(null);

@@ -6,10 +6,11 @@ import { useRouter } from 'expo-router';
 import { authApi } from '@/api/auth';
 import { Button, Input, KeyboardArea, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 
 export default function Login() {
+  const colors = useColors();
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
   const [email, setEmail] = useState('');

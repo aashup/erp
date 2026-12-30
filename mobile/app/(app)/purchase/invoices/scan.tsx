@@ -8,7 +8,7 @@ import { Button, Card, Message, Row, Screen, Txt } from '@/components/ui';
 import { useItems, useParties } from '@/hooks/useMasters';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { errorMessage, isOffline } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const OPTIONS: ImagePicker.ImagePickerOptions = {
@@ -18,6 +18,7 @@ const OPTIONS: ImagePicker.ImagePickerOptions = {
 };
 
 export default function ScanPurchaseInvoice() {
+  const colors = useColors();
   const online = useOnlineStatus();
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [problem, setProblem] = useState('');

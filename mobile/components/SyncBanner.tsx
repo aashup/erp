@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useSync } from '@/hooks/useSync';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { Txt } from './ui';
 
 /** One line at the bottom, shown only when something needs saying. Opens the sync page. */
 export function SyncBanner() {
+  const colors = useColors();
   const router = useRouter();
   const online = useOnlineStatus();
   const { pending, rejected } = useSync();

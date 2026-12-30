@@ -5,7 +5,7 @@ import { useRefreshMasters } from '@/components/inventory/masters';
 import { Button, CanAccess, Card, DateField, Input, NumberInput, Select, Sheet, Txt } from '@/components/ui';
 import { useBatches, useItems } from '@/hooks/useMasters';
 import type { DraftLine } from '@/lib/invoice';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatDate, toNumber } from '@/lib/utils';
 import type { Batch, Item } from '@/types';
@@ -47,6 +47,7 @@ export function BatchFields({ lines, onChange }: { lines: DraftLine[]; onChange:
 }
 
 function BatchSheet({ item, onClose, onCreated }: { item: Item; onClose: () => void; onCreated: (batch: Batch) => void }) {
+  const colors = useColors();
   const refreshMasters = useRefreshMasters();
   const [f, setF] = useState({ batch_number: '', manufacturing_date: '', expiry_date: '', purchase_price: '', selling_price: '' });
   const [error, setError] = useState('');

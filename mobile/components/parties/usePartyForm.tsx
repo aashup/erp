@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { partiesApi } from '@/api/parties';
 import { FieldShell, Input, NumberInput, Segmented, Select, Toggle, Txt, toNumber } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { Party } from '@/types';
 import { STATE_OPTIONS, stateName } from './states';
@@ -28,6 +28,7 @@ const initial = (party: Party | undefined, type: PartyType) => ({
 export function usePartyForm({ party, type = 'customer', types = ['customer', 'vendor', 'both'], onSaved }: {
   party?: Party; type?: PartyType; types?: PartyType[]; onSaved: (party: Party) => void | Promise<void>;
 }): { fields: ReactNode; submit: () => void; saving: boolean; reset: () => void } {
+  const colors = useColors();
   const [form, setForm] = useState(() => initial(party, type));
   const [tried, setTried] = useState(false);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));

@@ -4,10 +4,11 @@ import { ledgersApi } from '@/api/accounting';
 import { drCr } from '@/components/accounting/logic';
 import { useAllGroups } from '@/components/accounting/queries';
 import { Badge, CanAccess, Card, IconButton, ListScreen, Row, Select, Txt } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import type { Ledger } from '@/types';
 
 export default function Ledgers() {
+  const colors = useColors();
   const { data: groups = [] } = useAllGroups();
   const [groupId, setGroupId] = useState('');
   return (

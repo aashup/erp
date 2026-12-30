@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { batchesApi } from '@/api/inventory';
 import { Badge, CanAccess, Card, DateField, IconButton, Input, NumberInput, Row, Select, Txt, confirm, toNumber, type Tone } from '@/components/ui';
 import { useItems } from '@/hooks/useMasters';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, formatDate, todayLocalDate } from '@/lib/utils';
 import type { Batch } from '@/types';
@@ -29,6 +29,7 @@ const showDay = (iso: string | null) => (iso ? formatDate(`${day(iso)}T00:00:00`
 const showPrice = (price: number | null) => (price == null ? '—' : formatCurrency(Number(price)));
 
 export function ExpiryWarning({ batches }: { batches: Batch[] }) {
+  const colors = useColors();
   const count = (s: ExpiryStatus) => batches.filter((b) => expiryStatus(b.expiry_date) === s).length;
   const [expired, soon] = [count('expired'), count('soon')];
   if (!expired && !soon) return null;
@@ -41,6 +42,7 @@ export function ExpiryWarning({ batches }: { batches: Batch[] }) {
 }
 
 export function BatchCard({ batch, unit, title, onEdit }: { batch: Batch; unit?: string; title?: string; onEdit: () => void }) {
+  const colors = useColors();
   const refresh = useRefreshMasters();
   const remove = useMutation({
     mutationFn: () => batchesApi.delete(batch.id),

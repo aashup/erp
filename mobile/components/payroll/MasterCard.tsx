@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { Badge, Button, CanAccess, Card, Input, Loading, Row, Select, Sheet, Toggle, Txt, confirm, type Option } from '@/components/ui';
 import { ErrorText, useSave } from '@/components/settings/form';
 import { usePermissions } from '@/hooks/usePermissions';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 
 interface MasterRow { id: string; name: string; is_active: boolean }
 interface MasterApi { create: (data: any) => Promise<unknown>; update: (id: string, data: any) => Promise<unknown>; delete: (id: string) => Promise<unknown> }
@@ -13,6 +13,7 @@ export function MasterCard<T extends MasterRow>({ title, noun, query, api, query
   title: string; noun: string; query: { data?: T[]; isPending: boolean; error: unknown }; api: MasterApi; queryKey: string;
   choice?: { field: keyof T & string; label: string; options: Option[]; required?: boolean };
 }) {
+  const colors = useColors();
   const [editing, setEditing] = useState<T | 'new' | null>(null);
   const canEdit = usePermissions().hasPermission('payroll.edit');
   return (

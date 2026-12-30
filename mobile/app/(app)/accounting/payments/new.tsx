@@ -6,7 +6,7 @@ import { Button, DateField, Input, NumberInput, Screen, Segmented, Select, Txt }
 import { useParties } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { newId, saveDocument } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, todayLocalDate } from '@/lib/utils';
 import type { PaymentReceipt } from '@/types';
@@ -14,6 +14,7 @@ import type { PaymentReceipt } from '@/types';
 type Type = PaymentReceipt['type'];
 
 export default function NewPayment() {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const [id] = useState(newId);
   const { data: parties = [], isPending } = useParties();

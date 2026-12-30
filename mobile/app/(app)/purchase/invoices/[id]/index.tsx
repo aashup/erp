@@ -6,12 +6,13 @@ import { PaymentSheet } from '@/components/purchase/PaymentSheet';
 import { INVOICE_STATUS, qty, round, useRefresh } from '@/components/purchase/shared';
 import { Badge, Button, CanAccess, Card, confirm, KeyValue, Row, Screen, Txt } from '@/components/ui';
 import { useOutboxStore } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { Batch, PurchaseInvoiceLine } from '@/types';
 
 export default function PurchaseInvoicePage() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const refresh = useRefresh();
   const [paying, setPaying] = useState(false);

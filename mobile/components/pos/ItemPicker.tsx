@@ -1,17 +1,19 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { Badge, IconButton, Input, Loading, Message, Row, Txt } from '@/components/ui';
 import { useItems } from '@/hooks/useMasters';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
 import { findByCode, searchItems } from '@/lib/pos';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { Item } from '@/types';
 import { useItemGroups } from './usePosData';
 
 /** Items from the phone's copy, so it works the same with or without a connection. */
 export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number>; onAdd: (item: Item) => void; onScan: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { data: items = [], isPending } = useItems();
   const { data: groups = [] } = useItemGroups();
   const { hasPermission } = usePermissions();
@@ -39,7 +41,7 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
           {[{ id: '', name: 'All' }, ...groups].map((g) => (
             <Pressable key={g.id} accessibilityRole="button" accessibilityState={{ selected: g.id === group }} onPress={() => setGroup(g.id)}
               style={[styles.chip, g.id === group && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-              <Txt size={13} bold color={g.id === group ? '#fff' : colors.text}>{g.name}</Txt>
+              <Txt size={13} bold color={g.id === group ? colors.onFill : colors.text}>{g.name}</Txt>
             </Pressable>
           ))}
         </ScrollView>
@@ -71,7 +73,7 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, justifyContent: 'center' },
   item: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
-});
+}));

@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { itemsApi, stockLedgerApi } from '@/api/inventory';
 import { Filters, activeFilters } from '@/components/inventory/Filters';
 import { MovementCard, type Movement } from '@/components/inventory/movements';
 import { runningBalance } from '@/components/inventory/runningBalance';
-import { Card, DateField, KeyValue, Loading, Message, Select } from '@/components/ui';
+import { Card, DateField, KeyValue, Loading, Message, Refresher, Select } from '@/components/ui';
 import { useGodowns } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 
 const NONE = { godownId: '', from: '', to: '' };
 
@@ -24,6 +24,7 @@ async function loadAll(itemId: string): Promise<Movement[]> {
 }
 
 export default function ItemMovements() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: item } = useQuery({ queryKey: ['items', id], queryFn: async () => (await itemsApi.get(id)).data.data });
   const { data, isPending, error, refetch, isRefetching } = useQuery({ queryKey: ['stock-ledger', 'item', id], queryFn: () => loadAll(id) });
@@ -39,7 +40,7 @@ export default function ItemMovements() {
       <Stack.Screen options={{ title: item ? `${item.name} movements` : 'Movements' }} />
       {isPending ? <Loading /> : !data ? <Message title="Could not load" detail={errorMessage(error)} action="Try again" onAction={refetch} /> : (
         <FlatList data={newestFirst} keyExtractor={(r) => r.movement.id} contentContainerStyle={{ padding: 16, flexGrow: 1 }}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+          refreshControl={<Refresher refreshing={isRefetching} onRefresh={refetch} />}
           ListHeaderComponent={(
             <>
               <Filters count={Object.keys(activeFilters(filters)).length} onClear={() => setFilters(NONE)}>

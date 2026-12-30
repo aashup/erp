@@ -7,7 +7,7 @@ import { useGodowns, useItems, useParties } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { getAll } from '@/lib/db';
 import type { DraftLine } from '@/lib/invoice';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, localDateToUtcRange } from '@/lib/utils';
 import type { Item, Party } from '@/types';
@@ -78,6 +78,7 @@ export function CustomerPicker({ party, onChange, error }: { party: Party | null
 
 /** Stock on this phone for the items being sold. Selling more than this is allowed, as on the web. */
 export function StockOnHand({ lines, byGodown }: { lines: DraftLine[]; byGodown: boolean }) {
+  const colors = useColors();
   const { data: items = [] } = useItems();
   const { data: godowns = [] } = useGodowns();
   const { data: stock = [] } = useQuery({

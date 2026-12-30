@@ -6,7 +6,7 @@ import { useAllLedgers, useLedgerBalance } from '@/components/accounting/queries
 import { Badge, Button, Card, DateField, IconButton, Input, NumberInput, Row, Screen, Segmented, Select, Txt } from '@/components/ui';
 import api, { errorMessage, isOffline } from '@/lib/axios';
 import { newId } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, formatCurrency, todayLocalDate } from '@/lib/utils';
 import { useFYStore } from '@/store/fyStore';
@@ -25,6 +25,7 @@ function Balance({ ledgerId }: { ledgerId: string }) {
 }
 
 export default function NewVoucher() {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const fy = useFYStore((s) => s.selectedFY);
   const { data: ledgers = [], isPending, isError } = useAllLedgers();

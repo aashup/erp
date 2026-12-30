@@ -6,13 +6,14 @@ import { useRefreshMasters } from '@/components/inventory/masters';
 import { stateName } from '@/components/parties/states';
 import { Button, CanAccess, Card, KeyValue, Row, Screen, Txt, confirm } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency } from '@/lib/utils';
 
 const TYPE = { customer: 'Customer', vendor: 'Vendor', both: 'Customer and vendor' };
 
 export default function PartyDetail() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const refresh = useRefreshMasters();

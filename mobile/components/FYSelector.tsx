@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useFYStore } from '@/store/fyStore';
 import { Card, Row, Sheet, Txt } from './ui';
 
 /** The financial year every list and report is filtered by, as in the web header. */
 export function FYSelector() {
+  const colors = useColors();
   const { selectedFY, allFYs, setSelectedFY } = useFYStore();
   const [open, setOpen] = useState(false);
   if (!selectedFY) return null;

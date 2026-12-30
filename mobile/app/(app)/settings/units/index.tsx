@@ -6,7 +6,7 @@ import { fetchMatching } from '@/components/inventory/fetchMatching';
 import { useRefreshMasters } from '@/components/inventory/masters';
 import { UnitFormSheet } from '@/components/inventory/UnitFormSheet';
 import { Badge, CanAccess, Card, IconButton, ListScreen, Row, Segmented, Txt, confirm } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { Unit } from '@/types';
 
@@ -16,6 +16,7 @@ const fetchUnits = (params: Record<string, string>) => (params.search && params.
   ? fetchMatching<Unit>(unitsApi.list, params, (u) => u.status === params.status) : unitsApi.list(params));
 
 export default function Units() {
+  const colors = useColors();
   const refresh = useRefreshMasters();
   const [status, setStatus] = useState<Status>('');
   const [editing, setEditing] = useState<Unit | 'new' | null>(null);

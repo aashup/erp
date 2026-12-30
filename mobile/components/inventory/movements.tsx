@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { stockLedgerApi } from '@/api/inventory';
 import { Badge, Card, Message, Row, Txt, type Tone } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { StockLedgerEntry } from '@/types';
 
@@ -20,6 +20,7 @@ export const TYPE_OPTIONS = Object.entries(TYPES).map(([value, { label }]) => ({
 export const movementDate = (m: Movement) => m.date ?? m.created_at;
 
 export function MovementCard({ movement: m, balance, showItem = true }: { movement: Movement; balance?: number; showItem?: boolean }) {
+  const colors = useColors();
   const quantity = Number(m.quantity);
   const type = TYPES[m.type] ?? { label: m.type, tone: 'neutral' };
   return (
@@ -45,6 +46,7 @@ export function MovementCard({ movement: m, balance, showItem = true }: { moveme
 
 /** The last ten movements of one type, under the form that makes them. */
 export function RecentMovements({ type, title }: { type: 'adjustment' | 'transfer_out'; title: string }) {
+  const colors = useColors();
   const { data, error } = useQuery({
     queryKey: ['stock-ledger', 'recent', type],
     queryFn: async () => (await stockLedgerApi.list({ type, page: '1', per_page: '10' })).data.data,

@@ -9,7 +9,7 @@ import { useGodowns, useItems } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { emptyLine, invoiceTotals, isInterState, linesError, linesPayload, type DraftLine } from '@/lib/invoice';
 import { newId, saveDocument } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { apiDateToLocalDate, dateToUtcIso, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -23,6 +23,7 @@ const toDraft = (l: SalesInvoiceLine & { godown_id?: string | null }): DraftLine
 
 /** New invoice, or a draft when `invoice` is given. */
 export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const company = useAuthStore((s) => s.user?.company);
   const fy = useFYBounds();

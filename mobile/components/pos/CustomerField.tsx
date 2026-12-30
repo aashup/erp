@@ -9,11 +9,12 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
 import { errorMessage } from '@/lib/axios';
 import { isRegistered, WALK_IN } from '@/lib/pos';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { Party } from '@/types';
 
 export function CustomerField({ customer, onChange }: { customer: Party | null; onChange: (party: Party | null) => void }) {
+  const colors = useColors();
   const { data: parties = [] } = useParties('customer');
   const { hasPermission } = usePermissions();
   const { data: balance } = useQuery({

@@ -5,7 +5,7 @@ import { reportsApi } from '@/api/accounting';
 import { dashboardApi, type DashboardStats } from '@/api/dashboard';
 import { Button, Card, KeyValue, Loading, Txt, toNumber } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 
 export interface Range { date_from: string; date_to: string }
@@ -38,6 +38,7 @@ function Taxes({ s, of }: { s?: DashboardStats; of: 'sales' | 'purchase' }) {
 }
 
 export function StatsFigures({ range, sales, purchase, accounts }: { range: Range; sales: boolean; purchase: boolean; accounts: boolean }) {
+  const colors = useColors();
   const query = useQuery({ queryKey: ['dashboard', 'stats', range], queryFn: async () => (await dashboardApi.stats(range)).data.data });
   const s = query.data;
   const payable = toNumber(s?.payable_tax);
@@ -72,6 +73,7 @@ export function StatsFigures({ range, sales, purchase, accounts }: { range: Rang
 
 /** Profit and stock value, from the profit and loss report as on the web. */
 export function ProfitFigure({ range }: { range: Range }) {
+  const colors = useColors();
   const query = useQuery({ queryKey: ['dashboard', 'profit', range], queryFn: async () => (await reportsApi.profitAndLoss({ ...range })).data.summary ?? null });
   const s = query.data;
   return (

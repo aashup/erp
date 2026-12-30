@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Button, KeyValue, NumberInput, Row, Select, Sheet, Txt, toNumber } from '@/components/ui';
 import { useBatches, useItems } from '@/hooks/useMasters';
 import { batchStock, lineAmounts, round2, saleUnits, shortage, type CartLine } from '@/lib/pos';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 /** Quantity, unit, rate, discount and batch of one bill line. */
@@ -11,6 +11,7 @@ export function LineSheet({ line, lines, stock, interState, onSave, onRemove, on
   line: CartLine; lines: CartLine[]; stock: Map<string, number>; interState: boolean;
   onSave: (line: CartLine) => void; onRemove: () => void; onClose: () => void;
 }) {
+  const colors = useColors();
   const [base, setBase] = useState(line);
   const [text, setText] = useState({ quantity: String(line.quantity), rate: String(line.rate), discount: line.discount_percent ? String(line.discount_percent) : '' });
   const { data: items = [] } = useItems();

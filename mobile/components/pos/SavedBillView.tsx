@@ -1,13 +1,14 @@
 import { ScrollView, View } from 'react-native';
 import { Button, CanAccess, Card, KeyValue, Txt } from '@/components/ui';
 import { useOutboxStore } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { SavedBill } from './usePosCart';
 import { useSlipPrinter } from './useSlipPrinter';
 
 /** Shown after a bill is taken, until the next one is started. */
 export function SavedBillView({ bill, onNext }: { bill: SavedBill; onNext: () => void }) {
+  const colors = useColors();
   const { busy, print, printProvisional, share } = useSlipPrinter();
   // Once the bill has been sent, its real slip can be printed by id
   const waiting = useOutboxStore((s) => s.entries.find((e) => e.id === bill.id));

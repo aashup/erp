@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useToastStore } from '@/lib/toast';
 
 export function Toast() {
+  const colors = useColors();
   const { current, hide } = useToastStore();
   const { top } = useSafeAreaInsets();
   useEffect(() => {
@@ -17,7 +18,7 @@ export function Toast() {
   return (
     <Pressable onPress={hide} accessibilityRole="alert" accessibilityLiveRegion="polite"
       style={{ position: 'absolute', top: top + 8, left: 16, right: 16, padding: 14, borderRadius: 8, backgroundColor }}>
-      <Text style={{ color: '#fff', fontSize: 15 }}>{current.message}</Text>
+      <Text style={{ color: colors.onFill, fontSize: 15 }}>{current.message}</Text>
     </Pressable>
   );
 }

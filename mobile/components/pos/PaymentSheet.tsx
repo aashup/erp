@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Input, KeyValue, NumberInput, Row, Segmented, Sheet, Txt } from '@/components/ui';
 import { buildPayment, isRegistered, quickAmounts, splitTotal, type PaymentBody, type PaymentForm, type PayTab } from '@/lib/pos';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { Party } from '@/types';
 
@@ -14,6 +14,7 @@ export function PaymentSheet({ total, roundOff, net, customer, saving, error, on
   total: number; roundOff: number; net: number; customer: Party | null; saving: boolean; error: string | null;
   onConfirm: (body: PaymentBody) => void; onClose: () => void;
 }) {
+  const colors = useColors();
   const [form, setForm] = useState<PaymentForm>({
     tab: 'cash', tendered: String(net), references: { upi: '', card: '' }, split: { cash: String(net), upi: '', card: '', lend: '' },
   });

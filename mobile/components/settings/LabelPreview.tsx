@@ -5,7 +5,7 @@ import { encodeBarcode, type BarcodeFormat } from './barcodes';
 
 const CELL = 4;
 
-/** Drawn with plain views: the app has no SVG package. */
+/** Drawn with plain views: the app has no SVG package. Black on white in every theme, or scanners cannot read it. */
 export function LabelPreview({ format, code, showText }: { format: BarcodeFormat; code: string; showText: boolean }) {
   let text = code;
   let art;
@@ -22,5 +22,5 @@ export function LabelPreview({ format, code, showText }: { format: BarcodeFormat
     text = encoded.text;
     art = <View style={{ flexDirection: 'row', height: 60, alignSelf: 'stretch' }}>{encoded.runs.map((w, i) => <View key={i} style={{ flex: w, backgroundColor: i % 2 ? '#fff' : '#000' }} />)}</View>;
   }
-  return <View accessible accessibilityLabel={`Label ${text}`} style={{ alignItems: 'center' }}>{art}{showText ? <Txt size={13} style={{ marginTop: 6 }}>{text}</Txt> : null}</View>;
+  return <View accessible accessibilityLabel={`Label ${text}`} style={{ alignItems: 'center', padding: 12, backgroundColor: '#fff' }}>{art}{showText ? <Txt size={13} color="#000" style={{ marginTop: 6 }}>{text}</Txt> : null}</View>;
 }

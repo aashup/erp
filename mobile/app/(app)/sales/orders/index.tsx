@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { salesOrdersApi } from '@/api/sales';
 import { StatusBadge, useSalesFilters } from '@/components/sales/shared';
 import { CanAccess, Card, IconButton, ListScreen, Row, Txt } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { SalesOrder } from '@/types';
 
@@ -12,6 +12,7 @@ const SORTS = [
 ];
 
 export default function OrdersPage() {
+  const colors = useColors();
   const filters = useSalesFilters(['draft', 'confirmed', 'partially_delivered', 'delivered', 'cancelled'], SORTS);
   return (
     <ListScreen<SalesOrder> title="Sales orders" queryKey="sales-orders" fetch={salesOrdersApi.list} params={filters.params} searchPlaceholder="Search order number"

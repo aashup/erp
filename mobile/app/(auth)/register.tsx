@@ -7,10 +7,11 @@ import { useForm } from '@/components/settings/form';
 import { STATE_OPTIONS, stateName } from '@/components/settings/states';
 import { Button, Input, KeyboardArea, Select, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 
 export default function Register() {
+  const colors = useColors();
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
   const { form, set } = useForm({ company_name: '', gstin: '', state_code: '', name: '', email: '', phone: '', password: '', password_confirmation: '' });

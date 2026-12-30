@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useBatches, useGodowns, useItems } from '@/hooks/useMasters';
 import { applyItem, emptyLine, invoiceTotals, lineTaxable, type DraftLine } from '@/lib/invoice';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Button, Card, IconButton, KeyValue, NumberInput, Row, Select, Sheet, Txt } from './ui';
 
@@ -11,6 +12,7 @@ export function LineItemsEditor({ lines, onChange, side, interState, batches = t
   /** Set false for orders, which have no batch or godown. */
   batches?: boolean; godown?: boolean; error?: string | null;
 }) {
+  const colors = useColors();
   const { data: items = [] } = useItems();
   const { data: godowns = [] } = useGodowns();
   const [editing, setEditing] = useState<DraftLine | null>(null);
@@ -40,7 +42,7 @@ export function LineItemsEditor({ lines, onChange, side, interState, batches = t
           </Row>
         </Card>
       ))}
-      {error ? <Txt size={13} color="#b91c1c" style={{ marginBottom: 8 }}>{error}</Txt> : null}
+      {error ? <Txt size={13} color={colors.danger} style={{ marginBottom: 8 }}>{error}</Txt> : null}
       <Button title="Add item" icon="plus" variant="secondary" onPress={() => setEditing(emptyLine(defaultGodown))} />
 
       <Card style={{ marginTop: 12 }}>

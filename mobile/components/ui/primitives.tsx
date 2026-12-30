@@ -1,8 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { usePermissions } from '@/hooks/usePermissions';
-import { colors } from '@/lib/theme';
+import { makeStyles, useColors } from '@/hooks/useColors';
+import type { Colors } from '@/lib/theme';
 import { useHasFieldErrors, useReportFieldError } from './FieldErrors';
 
 export { toNumber } from '@/lib/utils';
@@ -10,18 +11,19 @@ export { toNumber } from '@/lib/utils';
 export type IconName = ComponentProps<typeof Feather>['name'];
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-const TONES: Record<Tone, { bg: string; fg: string }> = {
+const tones = (colors: Colors): Record<Tone, { bg: string; fg: string }> => ({
   neutral: { bg: colors.border, fg: colors.text },
   primary: { bg: colors.primaryLight, fg: colors.primaryDark },
   success: { bg: colors.successLight, fg: colors.success },
   warning: { bg: colors.warningLight, fg: colors.warning },
   danger: { bg: colors.dangerLight, fg: colors.danger },
-};
+});
 
 export function Txt({ muted, bold, size = 15, color, right, style, children, numberOfLines }: {
   muted?: boolean; bold?: boolean; size?: number; color?: string; right?: boolean;
   style?: StyleProp<TextStyle>; children?: ReactNode; numberOfLines?: number;
 }) {
+  const colors = useColors();
   return (
     <Text numberOfLines={numberOfLines} style={[{
       fontSize: size, color: color ?? (muted ? colors.muted : colors.text),
@@ -33,6 +35,7 @@ export function Txt({ muted, bold, size = 15, color, right, style, children, num
 export function Card({ children, style, onPress, title }: {
   children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; title?: string;
 }) {
+  const styles = useStyles();
   const body = <>{title ? <Txt bold style={{ marginBottom: 8 }}>{title}</Txt> : null}{children}</>;
   return onPress
     ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, style, pressed && { opacity: 0.7 }]}>{body}</Pressable>
@@ -41,6 +44,7 @@ export function Card({ children, style, onPress, title }: {
 
 /** Children side by side, first at the left edge and last at the right. */
 export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   return <View style={[styles.row, style]}>{children}</View>;
 }
 
@@ -55,9 +59,12 @@ export function KeyValue({ label, value, bold }: { label: string; value: ReactNo
 }
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { bg, fg } = tones(colors)[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: TONES[tone].bg }]}>
-      <Txt size={12} bold color={TONES[tone].fg}>{label}</Txt>
+    <View style={[styles.badge, { backgroundColor: bg }]}>
+      <Txt size={12} bold color={fg}>{label}</Txt>
     </View>
   );
 }
@@ -66,7 +73,9 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
   title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; loading?: boolean;
   disabled?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>; small?: boolean;
 }) {
-  const fg = variant === 'secondary' ? colors.text : '#fff';
+  const colors = useColors();
+  const styles = useStyles();
+  const fg = variant === 'secondary' ? colors.text : colors.onFill;
   const bg = { primary: colors.primary, secondary: colors.card, danger: colors.danger }[variant];
   const off = disabled || loading;
   return (
@@ -80,13 +89,15 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
   );
 }
 
-export function IconButton({ icon, label, onPress, color = colors.text, disabled }: {
+export function IconButton({ icon, label, onPress, color, disabled }: {
   icon: IconName; label: string; onPress: () => void; color?: string; disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled}
       style={({ pressed }) => [styles.iconButton, (pressed || disabled) && { opacity: 0.4 }]}>
-      <Feather name={icon} size={20} color={color} />
+      <Feather name={icon} size={20} color={color ?? colors.text} />
     </Pressable>
   );
 }
@@ -94,6 +105,7 @@ export function IconButton({ icon, label, onPress, color = colors.text, disabled
 export function FieldShell({ label, error, required, children, style }: {
   label?: string; error?: string; required?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>;
 }) {
+  const colors = useColors();
   useReportFieldError(!!error);
   return (
     <View style={[{ marginBottom: 12 }, style]}>
@@ -106,6 +118,7 @@ export function FieldShell({ label, error, required, children, style }: {
 
 /** The bar with Save buttons under a form. */
 export function FormFooter({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useColors();
   const wrong = useHasFieldErrors();
   return (
     <View style={[{ padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border }, style]}>
@@ -118,6 +131,8 @@ export function FormFooter({ children, style }: { children: ReactNode; style?: S
 export function Input({ label, error, required, containerStyle, style, ...props }: TextInputProps & {
   label?: string; error?: string; required?: boolean; containerStyle?: StyleProp<ViewStyle>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <FieldShell label={label} error={error} required={required} style={containerStyle}>
       <TextInput accessibilityLabel={label} placeholderTextColor={colors.placeholder} {...props}
@@ -133,6 +148,8 @@ export function NumberInput(props: ComponentProps<typeof Input>) {
 }
 
 export function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }}
       onPress={() => onChange(!value)} style={[styles.row, { minHeight: 48 }]}>
@@ -145,6 +162,8 @@ export function Toggle({ label, value, onChange, hint }: { label: string; value:
 export function Segmented<T extends string>({ options, value, onChange }: {
   options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.segmented}>
       {options.map((o) => (
@@ -158,10 +177,13 @@ export function Segmented<T extends string>({ options, value, onChange }: {
 }
 
 export function Loading() {
+  const colors = useColors();
+  const styles = useStyles();
   return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
 }
 
 export function Message({ title, detail, action, onAction }: { title: string; detail?: string; action?: string; onAction?: () => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.center}>
       <Txt bold style={{ textAlign: 'center' }}>{title}</Txt>
@@ -183,7 +205,7 @@ export function CanAccess({ permission, children }: { permission: string; childr
   return usePermissions().hasPermission(permission) ? <>{children}</> : null;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { backgroundColor: colors.card, borderRadius: 10, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
@@ -193,4 +215,4 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: 8, padding: 3, marginBottom: 12 },
   segment: { flex: 1, minHeight: 40, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-});
+}));

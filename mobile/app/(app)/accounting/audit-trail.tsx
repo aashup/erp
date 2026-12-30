@@ -5,7 +5,7 @@ import { reportsApi, type AuditTrailEntry } from '@/api/accounting';
 import { RangeBar, useReportRange } from '@/components/accounting/Report';
 import { Badge, Card, KeyValue, ListScreen, Message, Row, Screen, Select, Sheet, Txt, type Tone } from '@/components/ui';
 import { usePermissions } from '@/hooks/usePermissions';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatDate, formatTime } from '@/lib/utils';
 
 type Entry = Omit<AuditTrailEntry, 'id'> & { id: string };
@@ -23,6 +23,7 @@ const fetchEntries = async (params: Record<string, string>) => {
 };
 
 export default function AuditTrail() {
+  const colors = useColors();
   const allowed = usePermissions().hasPermission('audit.view');
   const range = useReportRange();
   const [filter, setFilter] = useState({ causer_id: '', subject_type: '', event: '' });
@@ -65,6 +66,7 @@ export default function AuditTrail() {
 }
 
 function Changes({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  const colors = useColors();
   const after = values(entry.properties?.attributes);
   const before = values(entry.properties?.old);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();

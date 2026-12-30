@@ -8,11 +8,12 @@ import { buildGroupTree, matches, type GroupNode } from '@/components/inventory/
 import { ItemGroupFormSheet } from '@/components/inventory/ItemGroupFormSheet';
 import { useRefreshMasters } from '@/components/inventory/masters';
 import { Badge, Button, CanAccess, Card, IconButton, Input, Message, Row, Screen, Txt, confirm } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { ItemGroup } from '@/types';
 
 export default function ItemGroups() {
+  const colors = useColors();
   const refresh = useRefreshMasters();
   const { data: groups, isPending, error, refetch, isRefetching } = useQuery({
     queryKey: ['item-groups', 'all'], queryFn: async () => (await itemGroupsApi.list({ per_page: '1000' })).data.data,

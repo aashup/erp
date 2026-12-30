@@ -9,12 +9,13 @@ import { Button, Card, DateField, Input, Screen, Txt } from '@/components/ui';
 import { useFYBounds } from '@/hooks/useFinancialYear';
 import { useItems } from '@/hooks/useMasters';
 import { isInterState, type DraftLine } from '@/lib/invoice';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 
 export default function NewPurchaseOrder() {
+  const colors = useColors();
   const company = useAuthStore((s) => s.user?.company);
   const { data: items = [] } = useItems();
   const fy = useFYBounds();

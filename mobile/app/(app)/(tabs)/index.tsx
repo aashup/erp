@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { itemsApi, stockLedgerApi } from '@/api/inventory';
@@ -8,10 +8,10 @@ import { purchaseOrdersApi } from '@/api/purchase';
 import { salesInvoicesApi } from '@/api/sales';
 import { CollectionFigure, ProfitFigure, StatsFigures } from '@/components/dashboard/figures';
 import { SalesChart } from '@/components/dashboard/SalesChart';
-import { Badge, Button, CanAccess, Card, Row, Segmented, Txt, toNumber } from '@/components/ui';
+import { Badge, Button, CanAccess, Card, Refresher, Row, Segmented, Txt, toNumber } from '@/components/ui';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatTime, periodToDateRange, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useFYStore } from '@/store/fyStore';
@@ -34,6 +34,7 @@ const ACTIONS = [
 ] as const;
 
 export default function Dashboard() {
+  const colors = useColors();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
@@ -56,7 +57,7 @@ export default function Dashboard() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => queryClient.invalidateQueries({ queryKey: ['dashboard'] })} />}>
+      refreshControl={<Refresher refreshing={refreshing} onRefresh={() => queryClient.invalidateQueries({ queryKey: ['dashboard'] })} />}>
       <Txt bold size={20}>{user?.company?.name}</Txt>
       <Txt muted size={13} style={{ marginBottom: 12 }}>
         {rejected ? `${rejected} not accepted by the server` : pending ? `${pending} waiting to be sent` : lastSyncedAt ? `Up to date at ${formatTime(lastSyncedAt)}` : 'Not synced yet'}

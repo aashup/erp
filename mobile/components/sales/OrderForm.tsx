@@ -8,7 +8,7 @@ import { useFYBounds } from '@/hooks/useFinancialYear';
 import { useItems } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { isInterState, linesError, linesPayload, type DraftLine } from '@/lib/invoice';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { apiDateToLocalDate, dateToUtcIso, formatDate, toNumber, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
@@ -17,6 +17,7 @@ import { CustomerPicker, SavedLines, StockOnHand, plainDay } from './shared';
 
 /** New order, or a draft when `order` is given. The API changes only a draft's customer, delivery date and notes. */
 export function OrderForm({ order }: { order?: SalesOrder }) {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const company = useAuthStore((s) => s.user?.company);
   const fy = useFYBounds();

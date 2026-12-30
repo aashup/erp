@@ -9,7 +9,7 @@ import { MENU_CONFIG, type MenuItem } from '@/config/menuConfig';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
 import { searchMenu } from '@/lib/menuSearch';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
 
 /** Pages that are not in the menu itself but can be searched for. */
@@ -18,7 +18,11 @@ const MORE: MenuItem[] = [
   { id: 'sync', label: 'Sync', href: '/sync', icon: 'refresh-cw' },
 ];
 
+/** For roles that may not open the company's settings: the theme is each user's own. */
+const OWN_SETTINGS = MENU_CONFIG.filter((m) => m.id === 'settings').map((m) => ({ ...m, children: m.children?.filter((c) => c.id === 'theme') }));
+
 export default function Menu() {
+  const colors = useColors();
   const router = useRouter();
   const { user, logout } = useAuthStore();
   const { getVisibleMenuItems } = usePermissions();
@@ -38,7 +42,8 @@ export default function Menu() {
     : 'You will need a connection to sign in again.', 'Sign out', signOut);
 
   const searching = !!search.trim();
-  const all = getVisibleMenuItems(MENU_CONFIG);
+  const allowed = getVisibleMenuItems(MENU_CONFIG);
+  const all = allowed.some((m) => m.id === 'settings') ? allowed : [...allowed, ...OWN_SETTINGS];
   // Dashboard and POS have their own tabs
   const groups = searching ? searchMenu([...all, ...MORE], search) : all.filter((m) => m.id !== 'dashboard' && m.id !== 'pos');
   return (
@@ -76,6 +81,7 @@ export default function Menu() {
 }
 
 function MenuRow({ item, onPress }: { item: MenuItem; onPress: () => void }) {
+  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: colors.border }}>

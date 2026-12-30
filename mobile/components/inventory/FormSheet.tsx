@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, CanAccess, Sheet, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { useRefreshMasters } from './masters';
 
@@ -11,6 +11,7 @@ export function FormSheet<T>({ title, permission, invalid, save, success, onSave
   title: string; permission: string; invalid?: boolean; save: () => Promise<T>; success: string;
   onSaved?: (saved: T) => void; onClose: () => void; children: ReactNode;
 }) {
+  const colors = useColors();
   const refresh = useRefreshMasters();
   const mutation = useMutation({
     mutationFn: async () => {

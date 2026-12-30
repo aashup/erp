@@ -9,7 +9,7 @@ import { useAllGroups } from '@/components/accounting/queries';
 import { ExpandButtons, ReportList, SectionTitle, TreeItem, useExpanded } from '@/components/accounting/Report';
 import { Badge, Button, CanAccess, confirm, IconButton, Input, Message, Row, Select, Toggle, Txt } from '@/components/ui';
 import api from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { AccountingGroup, Ledger } from '@/types';
 
@@ -35,6 +35,7 @@ function filterTree(nodes: TreeNode<AccountRow>[], keep: (row: AccountRow) => bo
 type Item = { section: string; count: number } | FlatNode<AccountRow>;
 
 export default function ChartOfAccounts() {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const query = useAllGroups();
   const groups = query.data;

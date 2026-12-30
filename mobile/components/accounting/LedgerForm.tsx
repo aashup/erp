@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, DateField, Input, NumberInput, Screen, Segmented, Select, Toggle, Txt } from '@/components/ui';
 import api, { errorMessage } from '@/lib/axios';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { ApiResponse, Ledger } from '@/types';
 import { NATURE } from './GroupSheet';
@@ -11,6 +11,7 @@ import { readAmount } from './logic';
 import { useAllGroups } from './queries';
 
 export function LedgerForm({ ledger }: { ledger?: Ledger }) {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const { data: groups = [] } = useAllGroups();
   const [form, setForm] = useState({

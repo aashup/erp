@@ -8,7 +8,7 @@ import { filterParams, ListFilters, noFilters } from '@/components/purchase/List
 import { INVOICE_STATUS, useRefresh } from '@/components/purchase/shared';
 import { Badge, Button, CanAccess, Card, confirm, IconButton, ListScreen, Row, Txt } from '@/components/ui';
 import { useOutboxStore } from '@/lib/outbox';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { PurchaseInvoice } from '@/types';
@@ -23,6 +23,7 @@ const SORTS = [
 const SHOWN_UNSENT = 3;
 
 export default function PurchaseInvoices() {
+  const colors = useColors();
   const [filters, setFilters] = useState(noFilters);
   /** null when not choosing invoices to cancel */
   const [selected, setSelected] = useState<string[] | null>(null);

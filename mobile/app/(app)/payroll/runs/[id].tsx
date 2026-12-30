@@ -11,7 +11,7 @@ import { Badge, Button, CanAccess, Card, KeyValue, NumberInput, Row, Screen, She
 import { usePermissions } from '@/hooks/usePermissions';
 import { errorMessage } from '@/lib/axios';
 import { sharePdf } from '@/lib/print';
-import { colors } from '@/lib/theme';
+import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency } from '@/lib/utils';
 import type { PayrollEntry, PayrollRun } from '@/types';
@@ -20,6 +20,7 @@ const money = (v: unknown) => formatCurrency(toNumber(v as string));
 const ACCOUNTS = ['payroll-runs', 'vouchers', 'ledgers', 'dashboard'];
 
 export default function PayrollRunDetail() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const leave = useLeave('/payroll/runs');
   const canEdit = usePermissions().hasPermission('payroll.edit');
