@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Device from 'expo-device';
 import { useRouter } from 'expo-router';
 import { authApi } from '@/api/auth';
-import { Button, Input, Txt } from '@/components/ui';
+import { Button, Input, KeyboardArea, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
 import { colors } from '@/lib/theme';
 import { useAuthStore } from '@/store/authStore';
@@ -34,7 +34,7 @@ export default function Login() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardArea>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
           <Txt bold size={28}>Sign in</Txt>
           <Txt muted style={{ marginTop: 4, marginBottom: 24 }}>Use the same account as the web app.</Txt>
@@ -44,7 +44,7 @@ export default function Login() {
           <Button title="Sign in" onPress={submit} loading={busy} />
           <Button title="Create a company" variant="secondary" onPress={() => router.push('/register')} style={{ marginTop: 12 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardArea>
     </SafeAreaView>
   );
 }

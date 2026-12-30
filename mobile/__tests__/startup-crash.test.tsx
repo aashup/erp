@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react-native';
+import { AppRegistry } from 'react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import Storage from 'expo-sqlite/kv-store';
 import { fakeServer } from '@/testing/server';
@@ -13,15 +14,19 @@ jest.mock('../hooks/useOnlineStatus', () => ({ useOnlineStatus: () => {
   return true;
 } }));
 
-test('a crash while the app loads is caught, because reporting starts first', () => {
-  fakeServer().online = false;
+test('a crash while the app loads is reported and shows a message', async () => {
+  const server = fakeServer({ 'POST /crash-reports': () => ({}) });
   const g = globalThis as any;
-  const original = g.ErrorUtils;
-  let handler: any;
-  g.ErrorUtils = { getGlobalHandler: () => () => undefined, setGlobalHandler: (h: any) => { handler = h; } };
-  try { require('../index'); } catch (e) { handler(e, true); } // React Native passes loading errors to the handler
-  g.ErrorUtils = original;
-  expect(waiting()).toMatchObject([{ kind: 'fatal', message: 'Error: module broke while loading' }]);
+  g.__DEV__ = false; // while developing, the error goes to React Native's own error screen instead
+  const register = jest.spyOn(AppRegistry, 'registerComponent').mockReturnValue('main');
+  try { require('../index'); } finally { g.__DEV__ = true; }
+  const [name, screenOf] = register.mock.calls.at(-1)!;
+  expect(name).toBe('main');
+  const FirstScreen = screenOf();
+  render(<FirstScreen />);
+  expect(screen.getByText('The app could not start')).toBeTruthy();
+  await waitFor(() => expect(server.calls.map((c) => c.body)).toMatchObject([{ kind: 'fatal', message: 'Error: module broke while loading' }]));
+  expect(waiting()).toEqual([]);
 });
 
 test('a crash in the outermost layout shows the message and is reported', async () => {

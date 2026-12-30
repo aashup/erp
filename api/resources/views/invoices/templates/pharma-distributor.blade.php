@@ -117,7 +117,7 @@
                     </tr>
                     <tr>
                         <td class="text-left font-bold">Date:</td>
-                        <td class="text-left">{{ $invoice->invoice_date ? $invoice->invoice_date->format('d/m/Y') : '' }}</td>
+                        <td class="text-left">{{ $invoice->invoice_date ? $invoice->invoice_date->setTimezone(\App\Models\FinancialYear::TIMEZONE)->format('d/m/Y') : '' }}</td>
                     </tr>
                     @if($invoice->due_date)
                     <tr>

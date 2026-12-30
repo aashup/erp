@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, Tabs } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { posApi } from '@/api/pos';
@@ -11,7 +11,7 @@ import { SavedBillView } from '@/components/pos/SavedBillView';
 import { Scanner } from '@/components/pos/Scanner';
 import { usePosCart } from '@/components/pos/usePosCart';
 import { usePosStock, useSlipWidth } from '@/components/pos/usePosData';
-import { Button, CanAccess, Card, IconButton, Input, KeyValue, Message, Row, Segmented, Toggle, Txt, confirm } from '@/components/ui';
+import { Button, CanAccess, Card, IconButton, Input, KeyboardArea, KeyValue, Message, Row, Segmented, Toggle, Txt, confirm } from '@/components/ui';
 import { useItems } from '@/hooks/useMasters';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -135,7 +135,7 @@ function Billing() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardArea>
       <View style={{ paddingHorizontal: 12, paddingTop: 10 }}>
         <Segmented options={[{ value: 'items', label: 'Items' }, { value: 'bill', label: `Bill (${lines.length})` }]} value={view} onChange={setView} />
       </View>
@@ -203,7 +203,7 @@ function Billing() {
         <PaymentSheet total={totals.total} roundOff={totals.roundOff} net={totals.netPayable} customer={customer} saving={busy === 'save'} error={error}
           onConfirm={checkout} onClose={() => setOpen(null)} />
       ) : null}
-    </KeyboardAvoidingView>
+    </KeyboardArea>
   );
 }
 

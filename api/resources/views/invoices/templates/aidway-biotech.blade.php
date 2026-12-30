@@ -217,7 +217,7 @@
                     </tr>
                     <tr>
                         <td class="font-bold">Date :</td>
-                        <td>{{ $invoice->invoice_date ? $invoice->invoice_date->format('d-m-Y') : '' }}</td>
+                        <td>{{ $invoice->invoice_date ? $invoice->invoice_date->setTimezone(\App\Models\FinancialYear::TIMEZONE)->format('d-m-Y') : '' }}</td>
                     </tr>
                 </table>
             </td>
@@ -229,7 +229,7 @@
                     </tr>
                     <tr>
                         <td class="font-bold">L.R DATE :</td>
-                        <td>{{ $invoice->invoice_date ? $invoice->invoice_date->format('d-m-Y') : '' }}</td>
+                        <td>{{ $invoice->invoice_date ? $invoice->invoice_date->setTimezone(\App\Models\FinancialYear::TIMEZONE)->format('d-m-Y') : '' }}</td>
                     </tr>
                     <tr>
                         <td class="font-bold">DELIVERY :</td>

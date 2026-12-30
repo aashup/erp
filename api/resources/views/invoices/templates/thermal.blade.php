@@ -199,7 +199,7 @@
 
         <div class="info-row">
             <span class="label">Date:</span>
-            <span class="value">{{ \Carbon\Carbon::parse($invoice->invoice_date)->format('d/m/Y') }}</span>
+            <span class="value">{{ $invoice->invoice_date->setTimezone(\App\Models\FinancialYear::TIMEZONE)->format('d/m/Y') }}</span>
         </div>
 
         {{-- Party/Customer Details --}}
@@ -239,8 +239,8 @@
                         {{ $line->quantity }}x{{ number_format($line->rate, 2) }}
                     </td>
                     <td class="item-qty">{{ round($line->quantity, 2) }}</td>
-                    <td class="item-rate">{{ number_format($line->rate, 0) }}</td>
-                    <td class="item-total">{{ number_format($line->line_total, 0) }}</td>
+                    <td class="item-rate">{{ number_format($line->rate, 2) }}</td>
+                    <td class="item-total">{{ number_format($line->line_total, 2) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -250,27 +250,27 @@
         <div class="totals-section">
             <div class="total-row">
                 <span class="total-label">Subtotal:</span>
-                <span class="total-value">{{ number_format($invoice->total_amount, 0) }}</span>
+                <span class="total-value">{{ number_format($invoice->total_amount, 2) }}</span>
             </div>
 
             @if($invoice->cgst_total > 0)
             <div class="total-row">
                 <span class="total-label">CGST ({{ $invoice->lines[0]->gst_rate / 2 ?? 0 }}%):</span>
-                <span class="total-value">{{ number_format($invoice->cgst_total, 0) }}</span>
+                <span class="total-value">{{ number_format($invoice->cgst_total, 2) }}</span>
             </div>
             @endif
 
             @if($invoice->sgst_total > 0)
             <div class="total-row">
                 <span class="total-label">SGST ({{ $invoice->lines[0]->gst_rate / 2 ?? 0 }}%):</span>
-                <span class="total-value">{{ number_format($invoice->sgst_total, 0) }}</span>
+                <span class="total-value">{{ number_format($invoice->sgst_total, 2) }}</span>
             </div>
             @endif
 
             @if($invoice->igst_total > 0)
             <div class="total-row">
                 <span class="total-label">IGST ({{ $invoice->lines[0]->gst_rate ?? 0 }}%):</span>
-                <span class="total-value">{{ number_format($invoice->igst_total, 0) }}</span>
+                <span class="total-value">{{ number_format($invoice->igst_total, 2) }}</span>
             </div>
             @endif
 
@@ -282,7 +282,7 @@
 
             <div class="total-row grand-total-row">
                 <span>NET PAYABLE:</span>
-                <span>₹{{ number_format($netPayable, 0) }}</span>
+                <span>₹{{ number_format($netPayable, 2) }}</span>
             </div>
         </div>
 
@@ -290,7 +290,7 @@
         @if($invoice->balance_due > 0)
         <div class="total-row" style="font-size: {{ $paperSize === '3inch' ? '9px' : '8px' }}; margin-top: 4px;">
             <span class="total-label">Balance Due:</span>
-            <span class="total-value">₹{{ number_format($invoice->balance_due, 0) }}</span>
+            <span class="total-value">₹{{ number_format($invoice->balance_due, 2) }}</span>
         </div>
         @endif
 
@@ -298,7 +298,8 @@
         <div class="footer">
             <div class="footer-text">Thank you!</div>
             <div class="footer-text" style="font-size: {{ $paperSize === '3inch' ? '7px' : '6px' }};">
-                {{ \Carbon\Carbon::parse($invoice->invoice_date)->format('d/m/Y H:i') }}
+                {{-- Only POS bills have a time; others are saved at 00:00 UTC --}}
+                {{ $invoice->invoice_date->setTimezone(\App\Models\FinancialYear::TIMEZONE)->format($invoice->invoice_date->format('H:i') === '00:00' ? 'd/m/Y' : 'd/m/Y H:i') }}
             </div>
         </div>
     </div>

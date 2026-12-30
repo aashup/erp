@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Models\Item;
 use App\Models\Party;
 use App\Models\SalesOrder;
@@ -36,6 +37,7 @@ class SalesOrderSeeder extends Seeder
                 'party_id' => $customer->id,
                 'so_number' => 'SO-'.str_pad($idx + 1, 6, '0', STR_PAD_LEFT),
                 'so_date' => $soDate,
+                'financial_year_id' => FinancialYear::forDate($company->id, $soDate)?->id,
                 'expected_delivery_date' => $soDate->copy()->addDays(7),
                 'status' => $status,
                 'notes' => "Sales order #{$idx}",

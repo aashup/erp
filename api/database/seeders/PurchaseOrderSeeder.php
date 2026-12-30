@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Models\Item;
 use App\Models\Party;
 use App\Models\PoLine;
@@ -36,6 +37,7 @@ class PurchaseOrderSeeder extends Seeder
                 'party_id' => $vendor->id,
                 'po_number' => 'PO-'.str_pad($idx + 1, 6, '0', STR_PAD_LEFT),
                 'po_date' => $poDate,
+                'financial_year_id' => FinancialYear::forDate($company->id, $poDate)?->id,
                 'expected_delivery_date' => $poDate->copy()->addDays(14),
                 'status' => $status,
                 'notes' => "Purchase order #{$idx}",

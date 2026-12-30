@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Models\Godown;
 use App\Models\Item;
 use App\Models\Party;
@@ -43,6 +44,7 @@ class PurchaseInvoiceSeeder extends Seeder
                 'invoice_number' => 'PI-'.str_pad($i, 6, '0', STR_PAD_LEFT),
                 'vendor_invoice_number' => 'VINV/'.now()->year.'/'.str_pad($i, 4, '0', STR_PAD_LEFT),
                 'invoice_date' => $invoiceDate,
+                'financial_year_id' => FinancialYear::forDate($company->id, $invoiceDate)?->id,
                 'due_date' => $invoiceDate->copy()->addDays(30),
                 'is_inter_state' => $isInterState,
                 'status' => 'confirmed',

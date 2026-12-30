@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Models\Godown;
 use App\Models\Item;
 use App\Models\Party;
@@ -41,6 +42,7 @@ class SalesInvoiceSeeder extends Seeder
                 'godown_id' => $godown->id,
                 'invoice_number' => 'SI-'.str_pad($i, 6, '0', STR_PAD_LEFT),
                 'invoice_date' => $invoiceDate,
+                'financial_year_id' => FinancialYear::forDate($company->id, $invoiceDate)?->id,
                 'due_date' => $invoiceDate->copy()->addDays(15),
                 'is_inter_state' => $isInterState,
                 'is_printed' => $i <= 5,

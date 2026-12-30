@@ -69,8 +69,7 @@ export function InvoiceForm({ invoice }: { invoice?: PurchaseInvoice }) {
     <Screen title={invoice ? `Edit ${invoice.invoice_number}` : 'New purchase invoice'} footer={
       <>
         {saveError ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errorMessage(saveError)}</Txt> : null}
-        {tried && !saveError && (errors.party_id || errors.invoice_date || errors.lines)
-          ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errors.party_id ?? errors.invoice_date ?? errors.lines}</Txt> : null}
+        {tried && !saveError && errors.lines ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errors.lines}</Txt> : null}
         <Button title={invoice ? 'Save changes' : 'Save invoice'} loading={create.isPending || update.isPending} onPress={save} />
       </>
     }>

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
@@ -8,22 +8,27 @@ import { errorMessage } from '@/lib/axios';
 import { colors } from '@/lib/theme';
 import { useFYStore } from '@/store/fyStore';
 import type { PaginatedResponse } from '@/types';
-import { Input, Loading, Message } from './primitives';
+import { KeyboardArea, useBottomSpace } from './KeyboardArea';
+import { FieldErrors } from './FieldErrors';
+import { FormFooter, Input, Loading, Message } from './primitives';
 
 /** A scrolling page. `footer` stays visible above the keyboard: use it for Save buttons. */
 export function Screen({ title, children, footer, headerRight, loading, error, onRefresh, refreshing }: {
   title: string; children?: ReactNode; footer?: ReactNode; headerRight?: () => ReactNode;
   loading?: boolean; error?: unknown; onRefresh?: () => void; refreshing?: boolean;
 }) {
+  const bottomSpace = useBottomSpace();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ title, headerRight }} />
-      {loading ? <Loading /> : error
-        ? <Message title="Could not load" detail={errorMessage(error)} action={onRefresh ? 'Try again' : undefined} onAction={onRefresh} />
-        : <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled"
-            refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>{children}</ScrollView>}
-      {footer && !loading && !error ? <View style={styles.footer}>{footer}</View> : null}
-    </KeyboardAvoidingView>
+    <FieldErrors>
+      <KeyboardArea backgroundColor={colors.bg}>
+        <Stack.Screen options={{ title, headerRight }} />
+        {loading ? <Loading /> : error
+          ? <Message title="Could not load" detail={errorMessage(error)} action={onRefresh ? 'Try again' : undefined} onAction={onRefresh} />
+          : <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled"
+              refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>{children}</ScrollView>}
+        {footer && !loading && !error ? <FormFooter style={{ paddingBottom: 12 + bottomSpace }}>{footer}</FormFooter> : null}
+      </KeyboardArea>
+    </FieldErrors>
   );
 }
 
@@ -82,7 +87,3 @@ function pageInfo(page: unknown): { current_page: number; last_page: number } {
   const p = page as { current_page?: number; last_page?: number; meta?: { current_page: number; last_page: number } };
   return { current_page: p.current_page ?? p.meta?.current_page ?? 1, last_page: p.last_page ?? p.meta?.last_page ?? 1 };
 }
-
-const styles = StyleSheet.create({
-  footer: { padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border },
-});

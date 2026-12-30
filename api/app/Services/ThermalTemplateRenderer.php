@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Helpers\NumberToWords;
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Models\SalesInvoice;
 use App\Models\ThermalTemplate;
 use Carbon\Carbon;
@@ -31,6 +32,9 @@ class ThermalTemplateRenderer
         $roundedTotal = round($grandTotal);
         $roundOff = $roundedTotal - $grandTotal;
 
+        // Stored in UTC, where a sale just after midnight is still the day before
+        $invoiceDate = Carbon::parse($invoice->invoice_date)->setTimezone(FinancialYear::TIMEZONE);
+
         // Prepare variables
         $variables = [
             '{{company_name}}' => $company->name ?? '',
@@ -39,8 +43,8 @@ class ThermalTemplateRenderer
             '{{company_phone}}' => $company->phone ?? '',
             '{{company_email}}' => $company->email ?? '',
             '{{invoice_number}}' => $invoice->invoice_number,
-            '{{invoice_date}}' => $invoice->invoice_date,
-            '{{invoice_date_formatted}}' => Carbon::parse($invoice->invoice_date)->format('d/m/Y'),
+            '{{invoice_date}}' => $invoiceDate,
+            '{{invoice_date_formatted}}' => $invoiceDate->format('d/m/Y'),
             '{{customer_name}}' => $invoice->party->name ?? '',
             '{{customer_gstin}}' => $invoice->party->gstin ?? '',
             '{{customer_address}}' => $invoice->party->address ?? '',
@@ -154,10 +158,10 @@ class ThermalTemplateRenderer
                             '.round($line->quantity, 2).'
                         </td>
                         <td style="text-align: right; padding: 2px; font-size: 9px;">
-                            '.number_format($line->rate, 0).'
+                            '.number_format($line->rate, 2).'
                         </td>
                         <td style="text-align: right; padding: 2px; font-size: 9px;">
-                            '.number_format($line->line_total, 0).'
+                            '.number_format($line->line_total, 2).'
                         </td>
                       </tr>';
         }
@@ -177,21 +181,21 @@ class ThermalTemplateRenderer
         if ($invoice->cgst_total > 0) {
             $html .= '<div style="display: flex; justify-content: space-between; font-size: 9px; margin: 2px 0;">
                         <span>CGST:</span>
-                        <span>'.number_format($invoice->cgst_total, 0).'</span>
+                        <span>'.number_format($invoice->cgst_total, 2).'</span>
                       </div>';
         }
 
         if ($invoice->sgst_total > 0) {
             $html .= '<div style="display: flex; justify-content: space-between; font-size: 9px; margin: 2px 0;">
                         <span>SGST:</span>
-                        <span>'.number_format($invoice->sgst_total, 0).'</span>
+                        <span>'.number_format($invoice->sgst_total, 2).'</span>
                       </div>';
         }
 
         if ($invoice->igst_total > 0) {
             $html .= '<div style="display: flex; justify-content: space-between; font-size: 9px; margin: 2px 0;">
                         <span>IGST:</span>
-                        <span>'.number_format($invoice->igst_total, 0).'</span>
+                        <span>'.number_format($invoice->igst_total, 2).'</span>
                       </div>';
         }
 

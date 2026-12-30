@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { authApi } from '@/api/auth';
 import { useForm } from '@/components/settings/form';
 import { STATE_OPTIONS, stateName } from '@/components/settings/states';
-import { Button, Input, Select, Txt } from '@/components/ui';
+import { Button, Input, KeyboardArea, Select, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
 import { colors } from '@/lib/theme';
 import { useAuthStore } from '@/store/authStore';
@@ -45,7 +45,7 @@ export default function Register() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardArea>
         <ScrollView contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
           <Txt bold size={28} style={{ marginBottom: 20 }}>Create a company</Txt>
           <Input label="Company name" required value={form.company_name} onChangeText={set('company_name')} />
@@ -60,7 +60,7 @@ export default function Register() {
           <Button title="Create company" onPress={submit} loading={busy} />
           <Button title="Back to sign in" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/login'))} style={{ marginTop: 12 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardArea>
     </SafeAreaView>
   );
 }

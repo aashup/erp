@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View,
 import { Feather } from '@expo/vector-icons';
 import { usePermissions } from '@/hooks/usePermissions';
 import { colors } from '@/lib/theme';
+import { useHasFieldErrors, useReportFieldError } from './FieldErrors';
 
 export { toNumber } from '@/lib/utils';
 
@@ -93,11 +94,23 @@ export function IconButton({ icon, label, onPress, color = colors.text, disabled
 export function FieldShell({ label, error, required, children, style }: {
   label?: string; error?: string; required?: boolean; children: ReactNode; style?: StyleProp<ViewStyle>;
 }) {
+  useReportFieldError(!!error);
   return (
     <View style={[{ marginBottom: 12 }, style]}>
       {label ? <Txt size={13} bold style={{ marginBottom: 4 }}>{label}{required ? ' *' : ''}</Txt> : null}
       {children}
       {error ? <Txt size={13} color={colors.danger} style={{ marginTop: 4 }}>{error}</Txt> : null}
+    </View>
+  );
+}
+
+/** The bar with Save buttons under a form. */
+export function FormFooter({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const wrong = useHasFieldErrors();
+  return (
+    <View style={[{ padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border }, style]}>
+      {wrong ? <Txt size={13} color={colors.danger} style={{ marginBottom: 8 }}>Check the fields marked in red.</Txt> : null}
+      {children}
     </View>
   );
 }

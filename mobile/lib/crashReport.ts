@@ -54,8 +54,10 @@ export function reportCrash(error: unknown, kind: Kind, componentStack?: string 
 }
 
 export function sendCrashReports(): Promise<void> {
-  sending ??= sendWaiting().finally(() => { sending = null; });
-  return sending;
+  // After any run in progress, which may already have looked and found nothing
+  const run: Promise<void> = (sending ?? Promise.resolve()).then(sendWaiting).finally(() => { if (sending === run) sending = null; });
+  sending = run;
+  return run;
 }
 
 async function sendWaiting(): Promise<void> {

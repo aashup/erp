@@ -1,11 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/lib/theme';
 import { formatDate } from '@/lib/utils';
-import { FieldShell, IconButton, Input, Message, Row, Txt } from './primitives';
+import { KeyboardArea } from './KeyboardArea';
+import { FieldErrors } from './FieldErrors';
+import { FieldShell, FormFooter, IconButton, Input, Message, Row, Txt } from './primitives';
 
 /** A full-screen dialog with a title and close button. */
 export function Sheet({ visible, title, onClose, children, scroll = true, footer }: {
@@ -18,10 +20,10 @@ export function Sheet({ visible, title, onClose, children, scroll = true, footer
           <Txt bold size={18} style={{ flex: 1 }}>{title}</Txt>
           <IconButton icon="x" label="Close" onPress={onClose} />
         </Row>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <FieldErrors><KeyboardArea dialog>
           {scroll ? <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">{children}</ScrollView> : children}
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </KeyboardAvoidingView>
+          {footer ? <FormFooter>{footer}</FormFooter> : null}
+        </KeyboardArea></FieldErrors>
       </SafeAreaView>
     </Modal>
   );
@@ -102,5 +104,4 @@ const styles = StyleSheet.create({
   field: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card },
   option: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.card },
   sheetHeader: { paddingLeft: 16, paddingRight: 8, minHeight: 52, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
-  footer: { padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border },
 });
