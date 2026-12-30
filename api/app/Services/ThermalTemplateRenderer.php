@@ -117,8 +117,8 @@ class ThermalTemplateRenderer
         // Strip {{-- Blade-style comments --}}
         $html = preg_replace('/\{\{--.*?--\}\}/s', '', $html);
 
-        // Resolve {{#if var}}...{{/if}} blocks, innermost first, until none remain
-        $pattern = '/\{\{#if\s+(\w+)\}\}(.*?)\{\{\/if\}\}/s';
+        // Matches only blocks with no {{#if}} inside, so an outer block never ends at an inner {{/if}}
+        $pattern = '/\{\{#if\s+(\w+)\}\}([^{]*+(?:\{(?!\{[#\/]if\b)[^{]*+)*+)\{\{\/if\}\}/';
         $prev = null;
         while ($prev !== $html) {
             $prev = $html;

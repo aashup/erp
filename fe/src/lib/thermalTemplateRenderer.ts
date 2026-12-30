@@ -134,8 +134,8 @@ function processConditionals(html: string, truthyMap: Record<string, boolean>): 
   // Strip {{-- Blade-style comments --}}
   html = html.replace(/\{\{--[\s\S]*?--\}\}/g, '');
 
-  // Resolve {{#if var}}...{{/if}} blocks, innermost first, until none remain
-  const ifRegex = /\{\{#if\s+(\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g;
+  // Matches only blocks with no {{#if}} inside, so an outer block never ends at an inner {{/if}}
+  const ifRegex = /\{\{#if\s+(\w+)\}\}([^{]*(?:\{(?!\{[#/]if\b)[^{]*)*)\{\{\/if\}\}/g;
   let prev = '';
   while (prev !== html) {
     prev = html;
@@ -163,6 +163,9 @@ export function render(
   const grandTotal = Number(invoice.grand_total);
   const roundedTotal = Math.round(grandTotal);
   const roundOff = roundedTotal - grandTotal;
+
+  // Bills saved offline by an older version have no total_amount
+  const subtotal = Number(invoice.total_amount ?? invoice.taxable_amount ?? 0);
 
   const party = invoice.party;
   const lines = invoice.lines ?? [];
@@ -213,8 +216,8 @@ export function render(
     '{{customer_address}}': party?.address ?? '',
     '{{customer_city}}': party?.city ?? '',
     '{{customer_phone}}': party?.phone ?? '',
-    '{{subtotal}}': fmt(Number(invoice.total_amount), 2),
-    '{{subtotal_raw}}': String(invoice.total_amount),
+    '{{subtotal}}': fmt(subtotal, 2),
+    '{{subtotal_raw}}': String(subtotal),
     '{{cgst_total}}': fmt(Number(invoice.cgst_total), 2),
     '{{cgst_total_raw}}': String(invoice.cgst_total),
     '{{sgst_total}}': fmt(Number(invoice.sgst_total), 2),

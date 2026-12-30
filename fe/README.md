@@ -35,7 +35,7 @@ From [`package.json`](package.json):
 | `npm run lint` | `eslint .` |
 | `npm run preview` | Serves the built `dist/` |
 | `npm run profile:react` | Starts the standalone React DevTools |
-| `npm test` | Node tests in `tests/`: offline saving and sending, and the desktop app's request handler |
+| `npm test` | Node tests in `tests/`: offline saving and sending, thermal receipts, and the desktop app's request handler |
 | `npm run i18n:check` | Lists texts that have no Hindi |
 | `npm run dev:electron` | Compiles and opens the desktop app on the Vite dev server, so start `npm run dev` first |
 | `npm run dist:mac`, `dist:win`, `dist:electron` | Builds the installers for macOS, Windows, or both into `release/` |

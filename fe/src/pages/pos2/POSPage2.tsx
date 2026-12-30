@@ -462,6 +462,7 @@ export default function POSPage2() {
         notes,
         status: "confirmed",
         pos_held: false,
+        total_amount: taxableTotal,
         taxable_amount: taxableTotal,
         cgst_total: cgstTotal,
         sgst_total: sgstTotal,

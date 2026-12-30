@@ -21,13 +21,14 @@ class BillPrintTest extends OfflineTestCase
         ]);
     }
 
-    private function bill(): string
+    private function bill(array $sale = []): string
     {
         return $this->postJson('/api/v1/pos/checkout', [
             'godown_id' => $this->godown->id,
             'invoice_date' => self::NEW_YEAR,
             'lines' => [$this->line(['quantity' => 3, 'rate' => 150])],
             'payments' => [['mode' => 'cash', 'amount' => 531]],
+            ...$sale,
         ])->assertCreated()->json('data.id');
     }
 
@@ -60,5 +61,21 @@ class BillPrintTest extends OfflineTestCase
 
         $this->get("/api/v1/sales-invoices/{$this->bill()}/html?template=thermal-custom&paper_size=2inch")
             ->assertOk()->assertSee('01/01/2027')->assertSee('40.50')->assertSee('531.00');
+    }
+
+    public function test_the_built_in_custom_template_prints_only_the_customer_details_it_has(): void
+    {
+        $this->postJson('/api/v1/thermal-templates/load-defaults')->assertSuccessful();
+        $print = fn (array $sale = []) => $this
+            ->get("/api/v1/sales-invoices/{$this->bill($sale)}/html?template=thermal-custom&paper_size=2inch")
+            ->assertOk()->assertSee('450.00')->assertDontSee('{{', false);
+
+        $print()->assertSee('Walk-in Customer')->assertDontSee('GSTIN: <', false)->assertDontSee('Ph: <', false);
+
+        $this->customer->update(['name' => 'Asha Stores', 'gstin' => null, 'phone' => '9812345670']);
+        $print(['party_id' => $this->customer->id])->assertSee('Asha Stores')->assertSee('Ph: 9812345670');
+
+        $this->customer->update(['gstin' => '27AAAAA0000A1Z5', 'phone' => null]);
+        $print(['party_id' => $this->customer->id])->assertSee('GSTIN: 27AAAAA0000A1Z5');
     }
 }
