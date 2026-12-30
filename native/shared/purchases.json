@@ -1,0 +1,231 @@
+[
+  {
+    "name": "one line",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 10.0,
+        "conversion_factor": 1.0,
+        "rate": 12.0,
+        "discount_percent": 0.0,
+        "gst_rate": 18.0
+      }
+    ],
+    "taxable": 120.0,
+    "cgst": 10.8,
+    "sgst": 10.8,
+    "igst": 0.0,
+    "total": 141.6
+  },
+  {
+    "name": "inter-state",
+    "inter_state": true,
+    "lines": [
+      {
+        "quantity": 3.0,
+        "conversion_factor": 1.0,
+        "rate": 99.99,
+        "discount_percent": 0.0,
+        "gst_rate": 12.0
+      }
+    ],
+    "taxable": 299.97,
+    "cgst": 0.0,
+    "sgst": 0.0,
+    "igst": 36.0,
+    "total": 335.97
+  },
+  {
+    "name": "no GST",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 4.0,
+        "conversion_factor": 1.0,
+        "rate": 25.5,
+        "discount_percent": 0.0,
+        "gst_rate": 0.0
+      }
+    ],
+    "taxable": 102.0,
+    "cgst": 0.0,
+    "sgst": 0.0,
+    "igst": 0.0,
+    "total": 102.0
+  },
+  {
+    "name": "a box of 12",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 5.0,
+        "conversion_factor": 12.0,
+        "rate": 8.35,
+        "discount_percent": 0.0,
+        "gst_rate": 18.0
+      }
+    ],
+    "taxable": 501.0,
+    "cgst": 45.09,
+    "sgst": 45.09,
+    "igst": 0.0,
+    "total": 591.18
+  },
+  {
+    "name": "discount",
+    "inter_state": true,
+    "lines": [
+      {
+        "quantity": 7.0,
+        "conversion_factor": 1.0,
+        "rate": 143.68,
+        "discount_percent": 7.5,
+        "gst_rate": 5.0
+      }
+    ],
+    "taxable": 930.33,
+    "cgst": 0.0,
+    "sgst": 0.0,
+    "igst": 46.52,
+    "total": 976.84
+  },
+  {
+    "name": "fractions of a unit",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1.375,
+        "conversion_factor": 1.0,
+        "rate": 61.27,
+        "discount_percent": 2.5,
+        "gst_rate": 12.0
+      }
+    ],
+    "taxable": 82.14,
+    "cgst": 4.93,
+    "sgst": 4.93,
+    "igst": 0.0,
+    "total": 92.0
+  },
+  {
+    "name": "each line is rounded on its own",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1.0,
+        "conversion_factor": 1.0,
+        "rate": 10.33,
+        "discount_percent": 0.0,
+        "gst_rate": 5.0
+      },
+      {
+        "quantity": 1.0,
+        "conversion_factor": 1.0,
+        "rate": 10.33,
+        "discount_percent": 0.0,
+        "gst_rate": 5.0
+      },
+      {
+        "quantity": 1.0,
+        "conversion_factor": 1.0,
+        "rate": 10.33,
+        "discount_percent": 0.0,
+        "gst_rate": 5.0
+      }
+    ],
+    "taxable": 30.99,
+    "cgst": 0.78,
+    "sgst": 0.78,
+    "igst": 0.0,
+    "total": 32.55
+  },
+  {
+    "name": "mixed",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 2.0,
+        "conversion_factor": 10.0,
+        "rate": 33.33,
+        "discount_percent": 3.0,
+        "gst_rate": 18.0
+      },
+      {
+        "quantity": 1.0,
+        "conversion_factor": 1.0,
+        "rate": 0.99,
+        "discount_percent": 0.0,
+        "gst_rate": 28.0
+      },
+      {
+        "quantity": 100.0,
+        "conversion_factor": 1.0,
+        "rate": 1.17,
+        "discount_percent": 12.5,
+        "gst_rate": 5.0
+      }
+    ],
+    "taxable": 749.97,
+    "cgst": 60.89,
+    "sgst": 60.89,
+    "igst": 0.0,
+    "total": 871.75
+  },
+  {
+    "name": "free goods",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1.0,
+        "conversion_factor": 1.0,
+        "rate": 50.0,
+        "discount_percent": 100.0,
+        "gst_rate": 18.0
+      },
+      {
+        "quantity": 1.0,
+        "conversion_factor": 1.0,
+        "rate": 0.0,
+        "discount_percent": 0.0,
+        "gst_rate": 18.0
+      }
+    ],
+    "taxable": 0.0,
+    "cgst": 0.0,
+    "sgst": 0.0,
+    "igst": 0.0,
+    "total": 0.0
+  },
+  {
+    "name": "half a paisa",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 19.296,
+        "conversion_factor": 1,
+        "rate": 218.75,
+        "discount_percent": 2.5,
+        "gst_rate": 28
+      },
+      {
+        "quantity": 12.65,
+        "conversion_factor": 1,
+        "rate": 40.3,
+        "discount_percent": 0,
+        "gst_rate": 18
+      },
+      {
+        "quantity": 18.144,
+        "conversion_factor": 1,
+        "rate": 58.75,
+        "discount_percent": 12.5,
+        "gst_rate": 5
+      }
+    ],
+    "taxable": 5558.0,
+    "cgst": 645.37,
+    "sgst": 645.37,
+    "igst": 0,
+    "total": 6848.72
+  }
+]

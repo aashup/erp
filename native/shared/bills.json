@@ -1,0 +1,182 @@
+[
+  {
+    "name": "one item",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1,
+        "rate": 688.45,
+        "discount_percent": 0,
+        "gst_rate": 5
+      }
+    ],
+    "taxable": 688.45,
+    "cgst": 17.21125,
+    "sgst": 17.21125,
+    "igst": 0,
+    "round_off": 0.13,
+    "net": 723
+  },
+  {
+    "name": "rounds up above 0.6",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1,
+        "rate": 143.68,
+        "discount_percent": 0,
+        "gst_rate": 0
+      }
+    ],
+    "taxable": 143.68,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 0,
+    "round_off": 0.32,
+    "net": 144
+  },
+  {
+    "name": "rounds down at 0.6",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1,
+        "rate": 100.6,
+        "discount_percent": 0,
+        "gst_rate": 0
+      }
+    ],
+    "taxable": 100.6,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 0,
+    "round_off": -0.6,
+    "net": 100
+  },
+  {
+    "name": "rounds down",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1,
+        "rate": 100.45,
+        "discount_percent": 0,
+        "gst_rate": 0
+      }
+    ],
+    "taxable": 100.45,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 0,
+    "round_off": -0.45,
+    "net": 100
+  },
+  {
+    "name": "whole amount",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 3,
+        "rate": 150,
+        "discount_percent": 0,
+        "gst_rate": 18
+      }
+    ],
+    "taxable": 450,
+    "cgst": 40.5,
+    "sgst": 40.5,
+    "igst": 0,
+    "round_off": 0,
+    "net": 531
+  },
+  {
+    "name": "discount, mixed rates",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 2,
+        "rate": 99.99,
+        "discount_percent": 10,
+        "gst_rate": 12
+      },
+      {
+        "quantity": 0.5,
+        "rate": 1250.75,
+        "discount_percent": 2.5,
+        "gst_rate": 28
+      },
+      {
+        "quantity": 7,
+        "rate": 13.37,
+        "discount_percent": 0,
+        "gst_rate": 0
+      }
+    ],
+    "taxable": 883.312625,
+    "cgst": 96.162608,
+    "sgst": 96.162608,
+    "igst": 0,
+    "round_off": 0.36,
+    "net": 1076
+  },
+  {
+    "name": "inter-state",
+    "inter_state": true,
+    "lines": [
+      {
+        "quantity": 4,
+        "rate": 37.25,
+        "discount_percent": 5,
+        "gst_rate": 18
+      },
+      {
+        "quantity": 1,
+        "rate": 999,
+        "discount_percent": 0,
+        "gst_rate": 5
+      }
+    ],
+    "taxable": 1140.55,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 75.429,
+    "round_off": 0.02,
+    "net": 1216
+  },
+  {
+    "name": "free",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 1,
+        "rate": 50,
+        "discount_percent": 100,
+        "gst_rate": 18
+      }
+    ],
+    "taxable": 0,
+    "cgst": 0,
+    "sgst": 0,
+    "igst": 0,
+    "round_off": 0,
+    "net": 0
+  },
+  {
+    "name": "large",
+    "inter_state": false,
+    "lines": [
+      {
+        "quantity": 250,
+        "rate": 84999.99,
+        "discount_percent": 0,
+        "gst_rate": 28
+      }
+    ],
+    "taxable": 21249997.5,
+    "cgst": 2974999.65,
+    "sgst": 2974999.65,
+    "igst": 0,
+    "round_off": 0.2,
+    "net": 27199997
+  }
+]

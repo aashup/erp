@@ -1,0 +1,33 @@
+name: Windows native app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: native/windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test Erp.Core.Tests
+      - run: dotnet publish Erp.App -c Release -o dist/app
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --version 6.3.2 --yes --no-progress }
+          & $iscc installer.iss
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ERP-X-Windows
+          path: native/windows/dist/ERP-X-Setup.exe
+          if-no-files-found: error
