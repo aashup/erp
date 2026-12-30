@@ -6,15 +6,14 @@ use App\Helpers\NumberToWords;
 use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\SalesInvoice;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DomPDF;
+use Illuminate\Http\Response;
 
 class InvoicePdfService
 {
     /**
-     * Generate a PDF for the given sales invoice.
+     * The given sales invoice as a PDF download.
      */
-    public function generate(SalesInvoice $invoice, ?string $templateSlug = null): DomPDF
+    public function download(SalesInvoice $invoice, ?string $templateSlug = null): Response
     {
         // Load relationships
         $invoice->loadMissing([
@@ -57,8 +56,7 @@ class InvoicePdfService
             'netPayable' => $roundedTotal,
         ];
 
-        return Pdf::loadView($viewName, $data)
-            ->setPaper('a4', 'portrait');
+        return app(PdfRenderer::class)->download($viewName, $data, "Invoice-{$invoice->invoice_number}.pdf");
     }
 
     /**

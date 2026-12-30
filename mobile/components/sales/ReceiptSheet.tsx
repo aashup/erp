@@ -8,15 +8,18 @@ import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { dateToUtcIso, formatCurrency, formatDate, todayLocalDate } from '@/lib/utils';
 import type { PaymentReceipt, SalesInvoice } from '@/types';
+import { useT } from '@/hooks/useT';
+import { msg, trOptions } from '@/i18n';
 
 const MODES = [
-  { value: 'cash', label: 'Cash' }, { value: 'bank', label: 'Bank transfer' }, { value: 'cheque', label: 'Cheque' },
-  { value: 'upi', label: 'UPI' }, { value: 'other', label: 'Other' },
+  { value: 'cash', label: msg('Cash') }, { value: 'bank', label: msg('Bank transfer') }, { value: 'cheque', label: msg('Cheque') },
+  { value: 'upi', label: msg('UPI') }, { value: 'other', label: msg('Other') },
 ];
-const REFERENCE: Record<string, string> = { bank: 'Transaction reference', cheque: 'Cheque number', upi: 'UPI reference' };
+const REFERENCE: Record<string, string> = { bank: msg('Transaction reference'), cheque: msg('Cheque number'), upi: msg('UPI reference') };
 
 /** Money received against one invoice. Mount it only while open, so each receipt gets its own id. */
 export function ReceiptSheet({ invoice, due, onClose }: { invoice: SalesInvoice; due: number; onClose: () => void }) {
+  const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
   const [id] = useState(newId);
@@ -43,45 +46,45 @@ export function ReceiptSheet({ invoice, due, onClose }: { invoice: SalesInvoice;
       receipt_number: `REC-${todayLocalDate().replace(/-/g, '')}-${id.slice(0, 6).toUpperCase()}`,
       receipt_date: dateToUtcIso(date), amount: value, payment_mode: mode,
       reference_number: (REFERENCE[mode] && reference.trim()) || null, bank_name: (hasBank && bank.trim()) || null, notes: notes.trim() || null,
-    }, { title: `${invoice.party?.name ?? 'Customer'}, ${invoice.invoice_number}`, amount: value, date }),
+    }, { title: `${invoice.party?.name ?? tr('Customer')}, ${invoice.invoice_number}`, amount: value, date }),
     onSuccess: ({ queued }) => {
-      if (queued) toast.info("Saved on this phone. It will be sent when you're back online.");
-      else toast.success('Payment received');
+      if (queued) toast.info(tr('Saved on this phone. It will be sent when you\'re back online.'));
+      else toast.success(tr('Payment received'));
       queryClient.invalidateQueries();
       onClose();
     },
   });
 
   const submit = () => {
-    const problem = value < 0.01 ? 'Enter an amount' : value > due ? `Amount cannot be more than ${formatCurrency(due)}` : undefined;
+    const problem = value < 0.01 ? tr('Enter an amount') : value > due ? tr('Amount cannot be more than {amount}', { amount: formatCurrency(due) }) : undefined;
     setError(problem);
     if (!problem) save.mutate();
   };
 
   return (
-    <Sheet visible title="Receive payment" onClose={onClose}
+    <Sheet visible title={tr('Receive payment')} onClose={onClose}
       footer={<>
         {save.error ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errorMessage(save.error)}</Txt> : null}
-        <Button title="Save receipt" loading={save.isPending} onPress={submit} />
+        <Button title={tr('Save receipt')} loading={save.isPending} onPress={submit} />
       </>}>
       <Card>
         <KeyValue label={invoice.invoice_number} value={invoice.party?.name} />
-        <KeyValue bold label="Balance due" value={formatCurrency(due)} />
+        <KeyValue bold label={tr('Balance due')} value={formatCurrency(due)} />
       </Card>
-      <NumberInput label="Amount (₹)" required value={amount} onChangeText={setAmount} error={error} />
-      {value > 0 && value < due ? <Txt muted size={13} style={{ marginBottom: 12 }}>{formatCurrency(due - value)} will remain due.</Txt> : null}
-      <Select label="Payment mode" required value={mode} onChange={setMode} options={MODES} />
-      <DateField label="Receipt date" required value={date} onChange={setDate} />
-      {hasBank ? <Input label="Bank name" value={bank} onChangeText={setBank} /> : null}
-      {REFERENCE[mode] ? <Input label={REFERENCE[mode]} value={reference} onChangeText={setReference} autoCorrect={false} /> : null}
-      <Input label="Notes" value={notes} onChangeText={setNotes} />
+      <NumberInput label={tr('Amount (₹)')} required value={amount} onChangeText={setAmount} error={error} />
+      {value > 0 && value < due ? <Txt muted size={13} style={{ marginBottom: 12 }}>{tr('{amount} will remain due.', { amount: formatCurrency(due - value) })}</Txt> : null}
+      <Select label={tr('Payment mode')} required value={mode} onChange={setMode} options={trOptions(MODES)} />
+      <DateField label={tr('Receipt date')} required value={date} onChange={setDate} />
+      {hasBank ? <Input label={tr('Bank name')} value={bank} onChangeText={setBank} /> : null}
+      {REFERENCE[mode] ? <Input label={tr(REFERENCE[mode])} value={reference} onChangeText={setReference} autoCorrect={false} /> : null}
+      <Input label={tr('Notes')} value={notes} onChangeText={setNotes} />
       {account ? (
-        <Card title="Customer account">
-          <KeyValue bold label="Balance" value={closing ? `${formatCurrency(Math.abs(closing))} ${closing > 0 ? 'receivable' : 'advance'}` : 'Nil'} />
+        <Card title={tr('Customer account')}>
+          <KeyValue bold label={tr('Balance')} value={closing ? tr(closing > 0 ? msg('{amount} receivable') : msg('{amount} advance'), { amount: formatCurrency(Math.abs(closing)) }) : tr('Nil')} />
           {(account.data ?? []).slice(-5).reverse().map((t, i) => (
             <Row key={i} style={{ paddingVertical: 4 }}>
               <Txt muted size={13} style={{ flex: 1 }}>{formatDate(t.voucher_date)}, {t.voucher_number}</Txt>
-              <Txt size={13}>{Number(t.debit) > 0 ? `${formatCurrency(Number(t.debit))} Dr` : `${formatCurrency(Number(t.credit))} Cr`}</Txt>
+              <Txt size={13}>{Number(t.debit) > 0 ? tr('{amount} Dr', { amount: formatCurrency(Number(t.debit)) }) : tr('{amount} Cr', { amount: formatCurrency(Number(t.credit)) })}</Txt>
             </Row>
           ))}
         </Card>

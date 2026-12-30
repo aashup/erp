@@ -70,7 +70,7 @@ class VoucherController extends Controller
         $totalCredit = collect($validated['lines'])->sum('credit');
 
         if (round($totalDebit, 2) !== round($totalCredit, 2)) {
-            return response()->json(['message' => 'Total debit must equal total credit'], 422);
+            return response()->json(['message' => __('Total debit must equal total credit')], 422);
         }
 
         // Auto-generate voucher number if not provided
@@ -112,6 +112,6 @@ class VoucherController extends Controller
     {
         $this->authorize('delete', $voucher);
 
-        return response()->json(['message' => 'Vouchers are append-only. Create a reversal entry instead.'], 422);
+        return response()->json(['message' => __('Vouchers are append-only. Create a reversal entry instead.')], 422);
     }
 }

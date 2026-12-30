@@ -14,7 +14,7 @@ class ImpersonationController extends Controller
     public function impersonate(Request $request, User $user): JsonResponse
     {
         if ($request->user()->email !== self::SUPER_EMAIL) {
-            abort(403, 'Only the Xtrox super-admin can impersonate users.');
+            abort(403, __('Only the Xtrox super-admin can impersonate users.'));
         }
 
         // Revoke any existing impersonation tokens for this target to avoid stale tokens
@@ -35,7 +35,7 @@ class ImpersonationController extends Controller
     public function stopImpersonating(Request $request, User $user): JsonResponse
     {
         if ($request->user()->email !== self::SUPER_EMAIL) {
-            abort(403, 'Only the Xtrox super-admin can stop impersonating users.');
+            abort(403, __('Only the Xtrox super-admin can stop impersonating users.'));
         }
 
         $deleted = $user->tokens()->where('name', 'like', 'impersonated_by_%')->delete();

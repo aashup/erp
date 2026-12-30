@@ -1,3 +1,5 @@
+import { msg } from '@/i18n';
+
 /** The app's colours, taken from the web app's palettes. Screens read them with useColors(). */
 const LIGHT = {
   bg: '#f3f4f6', card: '#ffffff', border: '#e5e7eb',
@@ -23,14 +25,14 @@ const DARK: typeof LIGHT = {
 
 /** Each accent as [main, stronger, pale background]. Bright ones start darker, so white text on them can be read. */
 const ACCENTS = {
-  blue: { label: 'Blue', light: ['#2563eb', '#1d4ed8', '#eff6ff'], dark: ['#60a5fa', '#93c5fd', '#1e3a5f'] },
-  indigo: { label: 'Indigo', light: ['#4f46e5', '#4338ca', '#eef2ff'], dark: ['#818cf8', '#a5b4fc', '#2a2850'] },
-  violet: { label: 'Violet', light: ['#7c3aed', '#6d28d9', '#f5f3ff'], dark: ['#a78bfa', '#c4b5fd', '#3b2a63'] },
-  pink: { label: 'Pink', light: ['#be185d', '#9d174d', '#fdf2f8'], dark: ['#f472b6', '#f9a8d4', '#57203f'] },
-  rose: { label: 'Rose', light: ['#be123c', '#9f1239', '#fff1f2'], dark: ['#fb7185', '#fda4af', '#571d2c'] },
-  amber: { label: 'Amber', light: ['#b45309', '#92400e', '#fffbeb'], dark: ['#fbbf24', '#fcd34d', '#4a2f0c'] },
-  emerald: { label: 'Emerald', light: ['#047857', '#065f46', '#ecfdf5'], dark: ['#34d399', '#6ee7b7', '#0f4334'] },
-  teal: { label: 'Teal', light: ['#0f766e', '#115e59', '#f0fdfa'], dark: ['#2dd4bf', '#5eead4', '#12423f'] },
+  blue: { label: msg('Blue'), light: ['#2563eb', '#1d4ed8', '#eff6ff'], dark: ['#60a5fa', '#93c5fd', '#1e3a5f'] },
+  indigo: { label: msg('Indigo'), light: ['#4f46e5', '#4338ca', '#eef2ff'], dark: ['#818cf8', '#a5b4fc', '#2a2850'] },
+  violet: { label: msg('Violet'), light: ['#7c3aed', '#6d28d9', '#f5f3ff'], dark: ['#a78bfa', '#c4b5fd', '#3b2a63'] },
+  pink: { label: msg('Pink'), light: ['#be185d', '#9d174d', '#fdf2f8'], dark: ['#f472b6', '#f9a8d4', '#57203f'] },
+  rose: { label: msg('Rose'), light: ['#be123c', '#9f1239', '#fff1f2'], dark: ['#fb7185', '#fda4af', '#571d2c'] },
+  amber: { label: msg('Amber'), light: ['#b45309', '#92400e', '#fffbeb'], dark: ['#fbbf24', '#fcd34d', '#4a2f0c'] },
+  emerald: { label: msg('Emerald'), light: ['#047857', '#065f46', '#ecfdf5'], dark: ['#34d399', '#6ee7b7', '#0f4334'] },
+  teal: { label: msg('Teal'), light: ['#0f766e', '#115e59', '#f0fdfa'], dark: ['#2dd4bf', '#5eead4', '#12423f'] },
 } as const;
 
 export type Accent = keyof typeof ACCENTS;

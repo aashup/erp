@@ -12,8 +12,10 @@ import { isRegistered, WALK_IN } from '@/lib/pos';
 import { useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { Party } from '@/types';
+import { useT } from '@/hooks/useT';
 
 export function CustomerField({ customer, onChange }: { customer: Party | null; onChange: (party: Party | null) => void }) {
+  const tr = useT();
   const colors = useColors();
   const { data: parties = [] } = useParties('customer');
   const { hasPermission } = usePermissions();
@@ -27,19 +29,18 @@ export function CustomerField({ customer, onChange }: { customer: Party | null; 
 
   return (
     <View>
-      <Select label="Customer" placeholder={WALK_IN} allowClear value={customer?.id} onChange={(id) => onChange(all.find((p) => p.id === id) ?? null)}
+      <Select label={tr('Customer')} placeholder={WALK_IN} allowClear value={customer?.id} onChange={(id) => onChange(all.find((p) => p.id === id) ?? null)}
         options={all.filter(isRegistered).map((p) => ({ value: p.id, label: p.name, subtitle: p.phone ?? undefined }))}
         renderFooter={(close) => <CanAccess permission="pos.create"><QuickAdd onAdded={(p) => { onChange(p); close(); }} /></CanAccess>} />
       {balance ? (
-        <Txt size={13} color={balance.type === 'dr' ? colors.danger : colors.success} style={{ marginTop: -6, marginBottom: 12 }}>
-          Balance {formatCurrency(Number(balance.balance_abs))} {balance.type === 'dr' ? 'Dr (to receive)' : 'Cr (advance)'}
-        </Txt>
+        <Txt size={13} color={balance.type === 'dr' ? colors.danger : colors.success} style={{ marginTop: -6, marginBottom: 12 }}>{tr('Balance {amount} {type}', { amount: formatCurrency(Number(balance.balance_abs)), type: balance.type === 'dr' ? tr('Dr (to receive)') : tr('Cr (advance)') })}</Txt>
       ) : null}
     </View>
   );
 }
 
 function QuickAdd({ onAdded }: { onAdded: (party: Party) => void }) {
+  const tr = useT();
   const { sync } = useSync();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -60,14 +61,14 @@ function QuickAdd({ onAdded }: { onAdded: (party: Party) => void }) {
     }
   };
 
-  if (!open) return <Button title="Add new customer" icon="user-plus" variant="secondary" onPress={() => setOpen(true)} />;
+  if (!open) return <Button title={tr('Add new customer')} icon="user-plus" variant="secondary" onPress={() => setOpen(true)} />;
   return (
     <View>
-      <Input label="Customer name" required value={name} onChangeText={setName} maxLength={255} autoFocus error={error} />
-      <Input label="Phone" value={phone} onChangeText={setPhone} maxLength={20} keyboardType="phone-pad" />
+      <Input label={tr('Customer name')} required value={name} onChangeText={setName} maxLength={255} autoFocus error={error} />
+      <Input label={tr('Phone')} value={phone} onChangeText={setPhone} maxLength={20} keyboardType="phone-pad" />
       <Row>
-        <Button title="Cancel" variant="secondary" style={{ flex: 1 }} onPress={() => setOpen(false)} />
-        <Button title="Add" style={{ flex: 1 }} loading={saving} disabled={!name.trim()} onPress={save} />
+        <Button title={tr('Cancel')} variant="secondary" style={{ flex: 1 }} onPress={() => setOpen(false)} />
+        <Button title={tr('Add')} style={{ flex: 1 }} loading={saving} disabled={!name.trim()} onPress={save} />
       </Row>
     </View>
   );

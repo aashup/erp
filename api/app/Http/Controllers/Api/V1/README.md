@@ -57,5 +57,5 @@ Outside this folder, [`WebAuthController`](../../WebAuthController.php) serves a
 
 ## Printing (two separate systems)
 
-1. **A4 PDF.** `GET sales-invoices/{id}/pdf` calls `InvoicePdfService::generate()` and renders a template slug from `InvoiceTemplateRegistry`. The default comes from the `default_invoice_template` setting, falling back to `pharma-distributor`. The invoice is marked `is_printed`.
+1. **A4 PDF.** `GET sales-invoices/{id}/pdf` calls `InvoicePdfService::download()` and renders a template slug from `InvoiceTemplateRegistry`. The default comes from the `default_invoice_template` setting, falling back to `pharma-distributor`. The invoice is marked `is_printed`.
 2. **Thermal HTML.** `GET sales-invoices/{id}/html?template=thermal-custom&paper_size=2inch` looks for the company's default `ThermalTemplate` for that paper size and renders it with `ThermalTemplateRenderer`. If none exists it falls back to the Blade view `invoices.templates.thermal`. Any other `template` value renders that Blade template as HTML.

@@ -26,7 +26,7 @@ class PublicInvoiceController extends Controller
             ->first();
 
         if (! $invoice) {
-            abort(404, 'Invoice not found.');
+            abort(404, __('Invoice not found.'));
         }
 
         $company = $invoice->company ?? Company::find($invoice->company_id);
@@ -49,9 +49,7 @@ class PublicInvoiceController extends Controller
             : $service->generateHtml($invoice, 'thermal', $paperSize);
 
         if ($format === 'pdf') {
-            $pdf = $service->generate($invoice);
-
-            return $pdf->download("Invoice-{$invoice->invoice_number}.pdf");
+            return $service->download($invoice);
         }
 
         // Build share URL using the actual request host (not APP_URL which may be internal Docker hostname)

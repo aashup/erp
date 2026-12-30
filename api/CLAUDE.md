@@ -236,7 +236,7 @@ Used by `SalaryStructureModal` on the frontend to auto-fill amounts when a total
 - `PayrollRun` model is bound to `PayrollPolicy` via `Gate::policy()` in `AppServiceProvider`
 
 ### Payslip PDF
-- Route: `GET /payroll-runs/{id}/payslip/{employeeId}` → DomPDF download (`barryvdh/laravel-dompdf` v3.1)
+- Route: `GET /payroll-runs/{id}/payslip/{employeeId}` → `PdfRenderer` download (DomPDF, or mPDF when it contains Hindi)
 - Blade template: `resources/views/payroll/payslip.blade.php`
 - Sections: company header, employee info, attendance, earnings table (incl. custom earnings), deductions table (incl. custom deductions), net salary, employer contributions
 - **⚠️ Do NOT use the literal ₹ character in the blade template** — DejaVu Sans Regular (dompdf default font) lacks the glyph; use `Rs.` instead. Bold weight has the glyph but Regular does not.

@@ -9,6 +9,7 @@ import { Badge, Card, Input, ListScreen, Row, Select, Txt } from '@/components/u
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatCurrency } from '@/lib/utils';
 import type { Item } from '@/types';
+import { useT } from '@/hooks/useT';
 
 const NONE = { item_group_id: '', is_active: '', unit: '', sku: '' };
 
@@ -19,6 +20,7 @@ const fetchItems = (params: Record<string, string>) => (params.search
   : itemsApi.list(params));
 
 export default function ItemsPage() {
+  const tr = useT();
   const router = useRouter();
   const [filters, setFilters] = useState(NONE);
   const { data: groups = [] } = useItemGroups();
@@ -28,25 +30,25 @@ export default function ItemsPage() {
   const params = activeFilters({ ...filters, sku });
 
   return (
-    <ListScreen<Item> title="Items" queryKey="items" fetch={fetchItems} params={params} searchPlaceholder="Search name or SKU" emptyText="No items found"
-      headerRight={() => <AddButton label="Add item" permission="inventory.create" onPress={() => router.push('/inventory/items/new')} />}
+    <ListScreen<Item> title={tr('Items')} queryKey="items" fetch={fetchItems} params={params} searchPlaceholder={tr('Search name or SKU')} emptyText={tr('No items found')}
+      headerRight={() => <AddButton label={tr('Add item')} permission="inventory.create" onPress={() => router.push('/inventory/items/new')} />}
       header={(
         <Filters count={Object.keys(params).length} onClear={() => setFilters(NONE)}>
-          <Select label="Item group" value={filters.item_group_id} onChange={(item_group_id) => set({ item_group_id })} allowClear placeholder="All groups" options={groups.map((g) => ({ value: g.id, label: g.name }))} />
-          <Select label="Status" value={filters.is_active} onChange={(is_active) => set({ is_active })} allowClear placeholder="All" options={[{ value: '1', label: 'Active' }, { value: '0', label: 'Inactive' }]} />
-          <Select label="Unit" value={filters.unit} onChange={(unit) => set({ unit })} allowClear placeholder="All units" options={units.map((u) => ({ value: u.value, label: u.label }))} />
-          <Input label="SKU contains" value={filters.sku} onChangeText={(v) => set({ sku: v })} autoCorrect={false} autoCapitalize="none" />
+          <Select label={tr('Item group')} value={filters.item_group_id} onChange={(item_group_id) => set({ item_group_id })} allowClear placeholder={tr('All groups')} options={groups.map((g) => ({ value: g.id, label: g.name }))} />
+          <Select label={tr('Status')} value={filters.is_active} onChange={(is_active) => set({ is_active })} allowClear placeholder={tr('All')} options={[{ value: '1', label: tr('Active') }, { value: '0', label: tr('Inactive') }]} />
+          <Select label={tr('Unit')} value={filters.unit} onChange={(unit) => set({ unit })} allowClear placeholder={tr('All units')} options={units.map((u) => ({ value: u.value, label: u.label }))} />
+          <Input label={tr('SKU contains')} value={filters.sku} onChangeText={(v) => set({ sku: v })} autoCorrect={false} autoCapitalize="none" />
         </Filters>
       )}
       renderItem={(i) => (
         <Card onPress={() => router.push(`/inventory/items/${i.id}`)}>
           <Row>
             <Txt bold style={{ flex: 1 }}>{i.name}</Txt>
-            {i.is_batch_tracked ? <Badge label="Batch" tone="primary" /> : null}
-            {i.is_active ? null : <Badge label="Inactive" />}
+            {i.is_batch_tracked ? <Badge label={tr('Batch')} tone="primary" /> : null}
+            {i.is_active ? null : <Badge label={tr('Inactive')} />}
           </Row>
           <Row>
-            <Txt muted size={13} style={{ flex: 1 }}>{[i.sku, i.item_group?.name, i.hsn_code && `HSN ${i.hsn_code}`, `GST ${Number(i.igst)}%`].filter(Boolean).join(' · ')}</Txt>
+            <Txt muted size={13} style={{ flex: 1 }}>{[i.sku, i.item_group?.name, i.hsn_code && tr('HSN {hsn_code}', { hsn_code: i.hsn_code }), tr('GST {igst}%', { igst: Number(i.igst) })].filter(Boolean).join(' · ')}</Txt>
             <Txt bold>{i.selling_price == null ? '—' : formatCurrency(Number(i.selling_price))}<Txt muted size={13}> / {i.unit}</Txt></Txt>
           </Row>
         </Card>

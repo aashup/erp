@@ -77,6 +77,6 @@ class SalaryStructureController extends Controller
 
         $salaryStructure->delete();
 
-        return response()->json(['message' => 'Salary structure deleted']);
+        return response()->json(['message' => __('Salary structure deleted')]);
     }
 }

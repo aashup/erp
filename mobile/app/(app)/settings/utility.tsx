@@ -5,11 +5,14 @@ import { LabelPreview } from '@/components/settings/LabelPreview';
 import { Button, Card, FieldShell, Input, NumberInput, Screen, Segmented, Select, Toggle, Txt, toNumber } from '@/components/ui';
 import { printHtml } from '@/lib/print';
 import { toast } from '@/lib/toast';
+import { useT } from '@/hooks/useT';
+import { trOptions } from '@/i18n';
 
 const clamp = (text: string, min: number, max: number) => Math.min(max, Math.max(min, Math.floor(toNumber(text))));
 
 /** QR code and barcode labels. The web has a page for each; the choices are the same. */
 export default function Utility() {
+  const tr = useT();
   const [format, setFormat] = useState<BarcodeFormat>('QR');
   const [prefix, setPrefix] = useState('');
   const [postfix, setPostfix] = useState('');
@@ -40,24 +43,24 @@ export default function Utility() {
     setPrinting(true);
     try {
       await printHtml(labelsHtml({ format, codes, columns: Number(columns), size: isQr ? clamp(size, 40, 200) : clamp(size, 80, 300), height: clamp(height, 20, 150), showText }));
-    } catch { toast.error('Could not print the labels'); } finally { setPrinting(false); }
+    } catch { toast.error(tr('Could not print the labels')); } finally { setPrinting(false); }
   };
 
   return (
-    <Screen title="Print labels" footer={<Button title={`Print ${codes.length} label${codes.length === 1 ? '' : 's'}`} icon="printer" loading={printing} disabled={!!problem} onPress={print} />}>
-      <Select label="Type" options={FORMATS} value={format} onChange={chooseFormat} />
-      <Txt muted size={13} style={{ marginBottom: 12 }}>{FORMATS.find((f) => f.value === format)?.subtitle}</Txt>
-      <Input label="Text before the number" value={prefix} onChangeText={setPrefix} placeholder="ITEM-" autoCapitalize="characters" autoCorrect={false} />
-      <NumberInput label="First number" value={start} onChangeText={setStart} keyboardType="number-pad" />
-      <Input label="Text after the number" value={postfix} onChangeText={setPostfix} placeholder="-A" autoCapitalize="characters" autoCorrect={false} />
-      <NumberInput label="How many (1 to 500)" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
-      <NumberInput label={isQr ? 'Size in pixels (40 to 200)' : 'Width in pixels (80 to 300)'} value={size} onChangeText={setSize} keyboardType="number-pad" />
-      {isQr ? null : <NumberInput label="Height in pixels (20 to 150)" value={height} onChangeText={setHeight} keyboardType="number-pad" />}
-      <FieldShell label="Labels in a row"><Segmented value={columns} onChange={setColumns} options={(['2', '3', '4', '6'] as const).map((v) => ({ value: v, label: v }))} /></FieldShell>
-      <Toggle label="Print the code as text" value={showText} onChange={setShowText} />
+    <Screen title={tr('Print labels')} footer={<Button title={tr('Print {count} label{s}', { count: codes.length, s: codes.length === 1 ? '' : 's' })} icon="printer" loading={printing} disabled={!!problem} onPress={print} />}>
+      <Select label={tr('Type')} options={trOptions(FORMATS)} value={format} onChange={chooseFormat} />
+      <Txt muted size={13} style={{ marginBottom: 12 }}>{tr(FORMATS.find((f) => f.value === format)?.subtitle ?? '')}</Txt>
+      <Input label={tr('Text before the number')} value={prefix} onChangeText={setPrefix} placeholder={tr('ITEM-')} autoCapitalize="characters" autoCorrect={false} />
+      <NumberInput label={tr('First number')} value={start} onChangeText={setStart} keyboardType="number-pad" />
+      <Input label={tr('Text after the number')} value={postfix} onChangeText={setPostfix} placeholder="-A" autoCapitalize="characters" autoCorrect={false} />
+      <NumberInput label={tr('How many (1 to 500)')} value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
+      <NumberInput label={isQr ? tr('Size in pixels (40 to 200)') : tr('Width in pixels (80 to 300)')} value={size} onChangeText={setSize} keyboardType="number-pad" />
+      {isQr ? null : <NumberInput label={tr('Height in pixels (20 to 150)')} value={height} onChangeText={setHeight} keyboardType="number-pad" />}
+      <FieldShell label={tr('Labels in a row')}><Segmented value={columns} onChange={setColumns} options={(['2', '3', '4', '6'] as const).map((v) => ({ value: v, label: v }))} /></FieldShell>
+      <Toggle label={tr('Print the code as text')} value={showText} onChange={setShowText} />
       <ErrorText error={problem} />
-      {problem ? null : <Card title="First label"><LabelPreview format={format} code={codes[0]} showText={showText} />
-        {codes.length > 1 ? <Txt muted size={13} style={{ textAlign: 'center', marginTop: 8 }}>{codes[0]} to {codes[codes.length - 1]}</Txt> : null}</Card>}
+      {problem ? null : <Card title={tr('First label')}><LabelPreview format={format} code={codes[0]} showText={showText} />
+        {codes.length > 1 ? <Txt muted size={13} style={{ textAlign: 'center', marginTop: 8 }}>{tr('{from} to {to}', { from: codes[0], to: codes[codes.length - 1] })}</Txt> : null}</Card>}
     </Screen>
   );
 }

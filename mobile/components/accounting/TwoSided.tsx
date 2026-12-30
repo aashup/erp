@@ -4,6 +4,7 @@ import { Message, Toggle } from '@/components/ui';
 import { buildTree, flatten, groupIds, signed, type FlatNode, type TreeRow } from './logic';
 import { ExpandButtons, PlainRow, RangeBar, ReportList, SectionTitle, TreeItem, useExpanded, type ReportRange } from './Report';
 import { openStatement } from './Statement';
+import { useT } from '@/hooks/useT';
 
 interface Extra { label: string; amount: number }
 export interface Side<R extends TreeRow> {
@@ -19,6 +20,7 @@ export function TwoSided<R extends TreeRow>({ title, query, range, sides, summar
   title: string; query: UseQueryResult<{ data: R[] }>; range: ReportRange; sides: Side<R>[];
   summary: ReactNode; /** Last line of the printout */ closing?: Extra; empty: string;
 }) {
+  const tr = useT();
   const [hideZero, setHideZero] = useState(true);
   const { expanded, setExpanded, toggle } = useExpanded();
   const data = query.data;
@@ -32,17 +34,17 @@ export function TwoSided<R extends TreeRow>({ title, query, range, sides, summar
     ...(s.before ?? []).map((e) => ({ ...e, key: s.title + e.label })),
     ...flatten(s.nodes, hideZero, expanded).map((f) => ({ ...f, key: f.node.row.account_id })),
     ...(s.after ?? []).map((e) => ({ ...e, key: s.title + e.label })),
-    { label: `Total ${s.title.toLowerCase()}`, amount: s.total, key: `${s.title}-total`, bold: true },
+    { label: tr('Total {title}', { title: s.title.toLowerCase() }), amount: s.total, key: `${s.title}-total`, bold: true },
   ]);
   const print = () => (hasRows ? {
-    title, subtitle: range.label, textColumns: 1, head: ['Particulars', 'Amount'],
+    title, subtitle: range.label, textColumns: 1, head: [tr('Particulars'), tr('Amount')],
     rows: [
       ...trees.flatMap((s) => [
         { bold: true, cells: [s.title, ''] },
         ...(s.before ?? []).map((e) => ({ indent: 1, cells: [e.label, signed(e.amount)] })),
         ...flatten(s.nodes, hideZero).map(({ node, depth }) => ({ bold: node.row.is_group, indent: depth + 1, cells: [node.row.name, signed(node.totals[0])] })),
         ...(s.after ?? []).map((e) => ({ indent: 1, cells: [e.label, signed(e.amount)] })),
-        { bold: true, cells: [`Total ${s.title.toLowerCase()}`, signed(s.total)] },
+        { bold: true, cells: [tr('Total {title}', { title: s.title.toLowerCase() }), signed(s.total)] },
       ]),
       ...(closing ? [{ bold: true, cells: [closing.label, signed(closing.amount)] }] : []),
     ],
@@ -50,7 +52,7 @@ export function TwoSided<R extends TreeRow>({ title, query, range, sides, summar
 
   return (
     <ReportList title={title} query={query} rows={items} keyOf={(i) => ('title' in i ? i.title : i.key)} empty={<Message title={empty} />}
-      bar={<RangeBar range={range} print={print} filters={<Toggle label="Hide zero-balance accounts" hint="Hide groups and ledgers with no activity" value={hideZero} onChange={setHideZero} />} />}
+      bar={<RangeBar range={range} print={print} filters={<Toggle label={tr('Hide zero-balance accounts')} hint={tr('Hide groups and ledgers with no activity')} value={hideZero} onChange={setHideZero} />} />}
       header={hasRows ? (
         <>{summary}<ExpandButtons onExpand={() => setExpanded(new Set(trees.flatMap((s) => groupIds(s.nodes))))} onCollapse={() => setExpanded(new Set())} /></>
       ) : null}

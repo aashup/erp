@@ -13,6 +13,8 @@ import { formatDate, localDateToUtcRange } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useFYStore } from '@/store/fyStore';
 import { reportHtml, signed, type FlatNode, type PrintDoc, type TreeRow } from './logic';
+import { useT } from '@/hooks/useT';
+import { tr } from '@/i18n';
 
 interface Dates { from: string; to: string }
 const show = (d: string) => formatDate(`${d}T00:00:00`);
@@ -22,6 +24,7 @@ const show = (d: string) => formatDate(`${d}T00:00:00`);
  * sends the year itself. Changing the year drops the picked dates.
  */
 export function useReportRange(initial?: Partial<Dates>) {
+  const tr = useT();
   const fy = useFYStore((s) => s.selectedFY);
   const [picked, setPicked] = useState<(Dates & { fyId?: string }) | null>(
     initial?.from && initial.to ? { from: initial.from, to: initial.to, fyId: fy?.id } : null);
@@ -32,13 +35,14 @@ export function useReportRange(initial?: Partial<Dates>) {
     setDates: (d: Dates | null) => setPicked(d && { ...d, fyId: fy?.id }),
     params: (dates ? localDateToUtcRange(dates.from, dates.to) : {}) as Record<string, string>,
     key: [dates?.from, dates?.to, fy?.id],
-    label: dates ? `${show(dates.from)} to ${show(dates.to)}` : fy ? `FY ${fy.label}` : 'All dates',
+    label: dates ? tr('{from} to {to}', { from: show(dates.from), to: show(dates.to) }) : fy ? tr('FY {fy}', { fy: fy.label }) : tr('All dates'),
   };
 }
 export type ReportRange = ReturnType<typeof useReportRange>;
 
 /** Financial year, dates and print. `filters` are extra controls for the filter sheet. */
 export function RangeBar({ range, filters, print }: { range: ReportRange; filters?: ReactNode; print?: () => PrintDoc | null }) {
+  const tr = useT();
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Dates>({ from: '', to: '' });
@@ -48,8 +52,8 @@ export function RangeBar({ range, filters, print }: { range: ReportRange; filter
 
   const apply = () => {
     if (!draft.from && !draft.to) range.setDates(null);
-    else if (!draft.from || !draft.to) return setError('Choose both dates');
-    else if (draft.from > draft.to) return setError('The first date must be before the last');
+    else if (!draft.from || !draft.to) return setError(tr('Choose both dates'));
+    else if (draft.from > draft.to) return setError(tr('The first date must be before the last'));
     else range.setDates(draft);
     setOpen(false);
   };
@@ -58,26 +62,26 @@ export function RangeBar({ range, filters, print }: { range: ReportRange; filter
       <Row style={{ marginHorizontal: -8 }}>
         <FYSelector />
         <Row>
-          <IconButton icon="filter" label="Filters" color={range.dates ? colors.primary : colors.text}
+          <IconButton icon="filter" label={tr('Filters')} color={range.dates ? colors.primary : colors.text}
             onPress={() => { setDraft(range.dates ?? { from: '', to: '' }); setError(''); setOpen(true); }} />
           {print ? (
-            <IconButton icon="printer" label="Print or share" disabled={!doc}
-              onPress={() => { if (doc) printHtml(reportHtml(doc, company)).catch(() => toast.error('Could not print this report.')); }} />
+            <IconButton icon="printer" label={tr('Print or share')} disabled={!doc}
+              onPress={() => { if (doc) printHtml(reportHtml(doc, company)).catch(() => toast.error(tr('Could not print this report.'))); }} />
           ) : null}
         </Row>
       </Row>
       {range.dates ? (
-        <Row><Txt size={13} bold color={colors.primary} style={{ flex: 1 }}>{range.label}</Txt><IconButton icon="x" label="Clear dates" onPress={() => range.setDates(null)} /></Row>
+        <Row><Txt size={13} bold color={colors.primary} style={{ flex: 1 }}>{range.label}</Txt><IconButton icon="x" label={tr('Clear dates')} onPress={() => range.setDates(null)} /></Row>
       ) : null}
-      <Sheet visible={open} title="Filters" onClose={() => setOpen(false)} footer={(
+      <Sheet visible={open} title={tr('Filters')} onClose={() => setOpen(false)} footer={(
         <Row>
-          <Button title="Full year" variant="secondary" style={{ flex: 1 }} onPress={() => { range.setDates(null); setOpen(false); }} />
-          <Button title="Apply" style={{ flex: 1 }} onPress={apply} />
+          <Button title={tr('Full year')} variant="secondary" style={{ flex: 1 }} onPress={() => { range.setDates(null); setOpen(false); }} />
+          <Button title={tr('Apply')} style={{ flex: 1 }} onPress={apply} />
         </Row>
       )}>
-        <Txt muted size={13} style={{ marginBottom: 12 }}>Leave the dates empty to use the selected financial year.</Txt>
-        <DateField label="From" value={draft.from} allowClear onChange={(from) => setDraft((d) => ({ ...d, from }))} />
-        <DateField label="To" value={draft.to} allowClear error={error} onChange={(to) => setDraft((d) => ({ ...d, to }))} />
+        <Txt muted size={13} style={{ marginBottom: 12 }}>{tr('Leave the dates empty to use the selected financial year.')}</Txt>
+        <DateField label={tr('From')} value={draft.from} allowClear onChange={(from) => setDraft((d) => ({ ...d, from }))} />
+        <DateField label={tr('To')} value={draft.to} allowClear error={error} onChange={(to) => setDraft((d) => ({ ...d, to }))} />
         {filters}
       </Sheet>
     </View>
@@ -89,6 +93,7 @@ export function ReportList<T>({ title, query, bar, header, footer, rows, keyOf, 
   title: string; query: Pick<UseQueryResult, 'isPending' | 'isError' | 'error' | 'isRefetching' | 'refetch' | 'data'> | null; bar: ReactNode;
   header?: ReactNode; footer?: ReactNode; rows: T[]; keyOf: (row: T, index: number) => string; renderRow: (row: T) => ReactElement | null; empty: ReactElement;
 }) {
+  const tr = useT();
   const colors = useColors();
   const failed = query?.isError && !query.data;
   const ready = !query || !!query.data;
@@ -100,7 +105,7 @@ export function ReportList<T>({ title, query, bar, header, footer, rows, keyOf, 
         refreshControl={query ? <Refresher refreshing={query.isRefetching} onRefresh={() => query.refetch()} /> : undefined}
         ListHeaderComponent={<>{bar}{ready ? header : null}</>} ListFooterComponent={ready ? <>{footer}</> : null}
         ListEmptyComponent={ready ? empty : failed
-          ? <Message title="Could not load" detail={errorMessage(query.error)} action="Try again" onAction={() => query.refetch()} /> : <Loading />} />
+          ? <Message title={tr('Could not load')} detail={errorMessage(query.error)} action={tr('Try again')} onAction={() => query.refetch()} /> : <Loading />} />
     </View>
   );
 }
@@ -118,10 +123,11 @@ export function useExpanded() {
 }
 
 export function ExpandButtons({ onExpand, onCollapse }: { onExpand: () => void; onCollapse: () => void }) {
+  const tr = useT();
   return (
     <Row style={{ marginBottom: 10 }}>
-      <Button small variant="secondary" title="Expand all" style={{ flex: 1 }} onPress={onExpand} />
-      <Button small variant="secondary" title="Collapse all" style={{ flex: 1 }} onPress={onCollapse} />
+      <Button small variant="secondary" title={tr('Expand all')} style={{ flex: 1 }} onPress={onExpand} />
+      <Button small variant="secondary" title={tr('Collapse all')} style={{ flex: 1 }} onPress={onCollapse} />
     </Row>
   );
 }

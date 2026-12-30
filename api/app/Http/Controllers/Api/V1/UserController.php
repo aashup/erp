@@ -112,7 +112,7 @@ class UserController extends Controller
             $this->guardAdminRole($newRole, $user->role);
         }
 
-        abort_if(isset($validated['password']) && auth()->user()->role !== 'admin', 403, 'Only an admin can set a password.');
+        abort_if(isset($validated['password']) && auth()->user()->role !== 'admin', 403, __('Only an admin can set a password.'));
 
         DB::transaction(function () use ($user, $validated, $newRole) {
             $user->update($validated);
@@ -131,7 +131,7 @@ class UserController extends Controller
 
     private function guardAdminRole(string ...$roles): void
     {
-        abort_if(in_array('admin', $roles) && auth()->user()->role !== 'admin', 403, 'Only an admin can give or remove the admin role.');
+        abort_if(in_array('admin', $roles) && auth()->user()->role !== 'admin', 403, __('Only an admin can give or remove the admin role.'));
     }
 
     public function destroy(User $user): JsonResponse
@@ -146,12 +146,12 @@ class UserController extends Controller
                 ->count();
 
             if ($adminCount === 0) {
-                return response()->json(['message' => 'Cannot delete the last admin user'], 403);
+                return response()->json(['message' => __('Cannot delete the last admin user')], 403);
             }
         }
 
         $user->delete();
 
-        return response()->json(['message' => 'User deleted']);
+        return response()->json(['message' => __('User deleted')]);
     }
 }

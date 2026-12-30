@@ -15,6 +15,7 @@ import { BatchFields } from './BatchFields';
 import { bestMatch, onceError } from './shared';
 import { useCreateInvoice } from './useCreateInvoice';
 import { VendorSelect } from './VendorSelect';
+import { useT } from '@/hooks/useT';
 
 const text = (n: number | null | undefined) => (n == null ? '' : String(n));
 /** The reader can return anything, so only a real date is used. */
@@ -22,6 +23,7 @@ const readDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.t
 
 /** Mount only when items and vendors are loaded: matches are made once, then belong to the user. */
 export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRestart: () => void }) {
+  const tr = useT();
   const colors = useColors();
   const data = result.extracted_data;
   const { data: savedItems = [] } = useItems();
@@ -66,12 +68,12 @@ export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRe
 
   const submit = () => {
     const found = [
-      !f.party_id && 'Choose the vendor',
-      !f.invoice_date && 'Enter the invoice date',
+      !f.party_id && tr('Choose the vendor'),
+      !f.invoice_date && tr('Enter the invoice date'),
       ...lines.flatMap((l, i) => [
-        !l.quantity.trim() && `Item ${i + 1}: the quantity could not be read`,
-        !l.rate.trim() && `Item ${i + 1}: the rate could not be read`,
-        !l.gst_rate.trim() && `Item ${i + 1}: the GST rate could not be read`,
+        !l.quantity.trim() && tr('Item {i}: the quantity could not be read', { i: i + 1 }),
+        !l.rate.trim() && tr('Item {i}: the rate could not be read', { i: i + 1 }),
+        !l.gst_rate.trim() && tr('Item {i}: the GST rate could not be read', { i: i + 1 }),
       ]),
       linesError(full, items, { batchRequired: true }),
     ].filter((e): e is string => !!e);
@@ -83,29 +85,29 @@ export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRe
         vendor_invoice_number: f.vendor_invoice_number.trim() || null, is_inter_state: f.is_inter_state,
         notes: f.notes.trim() || null, lines: linesPayload(full),
       },
-      summary: { title: vendor?.name ?? 'Vendor', amount: totals.grand, date: f.invoice_date },
+      summary: { title: vendor?.name ?? tr('Vendor'), amount: totals.grand, date: f.invoice_date },
     });
   };
 
   return (
-    <Screen title="Check scanned invoice" footer={<>
+    <Screen title={tr('Check scanned invoice')} footer={<>
       {errors.map((e) => <Txt key={e} color={colors.danger}>{e}</Txt>)}
       {save.error ? <Txt color={colors.danger}>{errorMessage(save.error)}</Txt> : null}
-      <Button title="Save invoice" loading={save.isPending} onPress={submit} style={{ marginTop: errors.length || save.error ? 8 : 0 }} />
+      <Button title={tr('Save invoice')} loading={save.isPending} onPress={submit} style={{ marginTop: errors.length || save.error ? 8 : 0 }} />
     </>}>
       <Card style={{ backgroundColor: colors.warningLight }}>
-        <Txt bold color={colors.warning}>{result.status === 'success' ? 'Compare every value with the paper invoice' : 'Some values could not be read. Check carefully.'}</Txt>
+        <Txt bold color={colors.warning}>{result.status === 'success' ? tr('Compare every value with the paper invoice') : tr('Some values could not be read. Check carefully.')}</Txt>
         {(data.warnings ?? []).map((w, i) => <Txt key={i} size={13} color={colors.warning}>{w}</Txt>)}
       </Card>
 
       <Card>
-        {data.vendor_name || data.vendor_gstin ? <Txt muted size={13} style={{ marginBottom: 8 }}>On the invoice: {[data.vendor_name, data.vendor_gstin].filter(Boolean).join(', ')}</Txt> : null}
+        {data.vendor_name || data.vendor_gstin ? <Txt muted size={13} style={{ marginBottom: 8 }}>{tr('On the invoice: {vendor}', { vendor: [data.vendor_name, data.vendor_gstin].filter(Boolean).join(', ') })}</Txt> : null}
         <VendorSelect value={f.party_id} onChange={(party_id, party) => { set({ party_id }); setVendor(party); }} />
-        <Input label="Vendor invoice number" value={f.vendor_invoice_number} onChangeText={(vendor_invoice_number) => set({ vendor_invoice_number })} autoCorrect={false} />
-        <DateField label="Invoice date" required value={f.invoice_date} onChange={(invoice_date) => set({ invoice_date })} />
-        <DateField label="Due date" allowClear value={f.due_date} onChange={(due_date) => set({ due_date })} />
-        <Select label="Godown" required value={godown} onChange={(godown_id) => set({ godown_id })} options={godowns.map((g) => ({ value: g.id, label: g.name }))} />
-        <Toggle label="Inter-state purchase" hint="IGST instead of CGST and SGST" value={f.is_inter_state} onChange={(is_inter_state) => set({ is_inter_state })} />
+        <Input label={tr('Vendor invoice number')} value={f.vendor_invoice_number} onChangeText={(vendor_invoice_number) => set({ vendor_invoice_number })} autoCorrect={false} />
+        <DateField label={tr('Invoice date')} required value={f.invoice_date} onChange={(invoice_date) => set({ invoice_date })} />
+        <DateField label={tr('Due date')} allowClear value={f.due_date} onChange={(due_date) => set({ due_date })} />
+        <Select label={tr('Godown')} required value={godown} onChange={(godown_id) => set({ godown_id })} options={godowns.map((g) => ({ value: g.id, label: g.name }))} />
+        <Toggle label={tr('Inter-state purchase')} hint={tr('IGST instead of CGST and SGST')} value={f.is_inter_state} onChange={(is_inter_state) => set({ is_inter_state })} />
       </Card>
 
       {lines.map((line, i) => {
@@ -114,41 +116,41 @@ export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRe
         return (
           <Card key={line.key} style={!line.item_id && { borderColor: colors.warning }}>
             <Row>
-              <Txt bold style={{ flex: 1 }}>{ocr ? `${i + 1}. ${ocr.item_name}` : `${i + 1}. Added by you`}</Txt>
-              <IconButton icon="trash-2" label={`Remove item ${i + 1}`} onPress={() => setLines((all) => all.filter((l) => l.key !== line.key))} />
+              <Txt bold style={{ flex: 1 }}>{ocr ? `${i + 1}. ${ocr.item_name}` : tr('{i}. Added by you', { i: i + 1 })}</Txt>
+              <IconButton icon="trash-2" label={tr('Remove item {i}', { i: i + 1 })} onPress={() => setLines((all) => all.filter((l) => l.key !== line.key))} />
             </Row>
-            {ocr?.hsn_code ? <Txt muted size={13} style={{ marginBottom: 8 }}>HSN {ocr.hsn_code}</Txt> : null}
-            <Select label={`Item ${i + 1}`} required value={line.item_id} placeholder="Match to your item"
+            {ocr?.hsn_code ? <Txt muted size={13} style={{ marginBottom: 8 }}>{tr('HSN {hsn_code}', { hsn_code: ocr.hsn_code })}</Txt> : null}
+            <Select label={tr('Item {i}', { i: i + 1 })} required value={line.item_id} placeholder={tr('Match to your item')}
               onChange={(id) => { const item = items.find((x) => x.id === id); if (item) pickItem(line, item); }}
               options={items.map((x) => ({ value: x.id, label: x.name, subtitle: x.sku ?? x.hsn_code ?? '' }))} />
             {ocr && !line.item_id ? (
               <CanAccess permission="inventory.create">
-                <Button small variant="secondary" icon="plus" title={`Create item ${ocr.item_name}`} onPress={() => setCreating(line)} style={{ marginBottom: 12 }} />
+                <Button small variant="secondary" icon="plus" title={tr('Create item {item_name}', { item_name: ocr.item_name })} onPress={() => setCreating(line)} style={{ marginBottom: 12 }} />
               </CanAccess>
             ) : null}
             <Row style={{ alignItems: 'flex-start' }}>
-              <NumberInput label={`Quantity${unit ? ` (${unit})` : ''}`} accessibilityLabel={`Quantity ${i + 1}`} value={line.quantity} onChangeText={(quantity) => setLine(line.key, { quantity })} containerStyle={{ flex: 1 }} />
-              <NumberInput label={`Rate${unit ? ` per ${unit}` : ''} (₹)`} accessibilityLabel={`Rate ${i + 1}`} value={line.rate} onChangeText={(rate) => setLine(line.key, { rate })} containerStyle={{ flex: 1 }} />
+              <NumberInput label={tr('Quantity{unit}', { unit: unit ? ` (${unit})` : '' })} accessibilityLabel={tr('Quantity {i}', { i: i + 1 })} value={line.quantity} onChangeText={(quantity) => setLine(line.key, { quantity })} containerStyle={{ flex: 1 }} />
+              <NumberInput label={tr('Rate{unit} (₹)', { unit: unit ? tr(' per {unit}', { unit }) : '' })} accessibilityLabel={tr('Rate {i}', { i: i + 1 })} value={line.rate} onChangeText={(rate) => setLine(line.key, { rate })} containerStyle={{ flex: 1 }} />
             </Row>
             <Row style={{ alignItems: 'flex-start' }}>
-              <NumberInput label="Discount %" accessibilityLabel={`Discount ${i + 1}`} value={line.discount_percent} onChangeText={(discount_percent) => setLine(line.key, { discount_percent })} containerStyle={{ flex: 1 }} />
-              <NumberInput label="GST %" accessibilityLabel={`GST ${i + 1}`} value={line.gst_rate} onChangeText={(gst_rate) => setLine(line.key, { gst_rate })} containerStyle={{ flex: 1 }} />
+              <NumberInput label={tr('Discount %')} accessibilityLabel={tr('Discount {i}', { i: i + 1 })} value={line.discount_percent} onChangeText={(discount_percent) => setLine(line.key, { discount_percent })} containerStyle={{ flex: 1 }} />
+              <NumberInput label={tr('GST %')} accessibilityLabel={tr('GST {i}', { i: i + 1 })} value={line.gst_rate} onChangeText={(gst_rate) => setLine(line.key, { gst_rate })} containerStyle={{ flex: 1 }} />
             </Row>
           </Card>
         );
       })}
-      <Button title="Add a missing item" icon="plus" variant="secondary" onPress={() => setLines((all) => [...all, emptyLine()])} style={{ marginBottom: 12 }} />
+      <Button title={tr('Add a missing item')} icon="plus" variant="secondary" onPress={() => setLines((all) => [...all, emptyLine()])} style={{ marginBottom: 12 }} />
       <BatchFields lines={lines} onChange={setLines} />
 
       <Card>
-        <KeyValue label="Taxable" value={formatCurrency(totals.taxable)} />
-        <KeyValue label="GST" value={formatCurrency(totals.cgst + totals.sgst + totals.igst)} />
-        <KeyValue bold label="Total" value={formatCurrency(totals.grand)} />
-        {data.grand_total != null ? <KeyValue label="Total on the invoice" value={formatCurrency(Number(data.grand_total))} /> : null}
-        {differs ? <Txt size={13} color={colors.danger}>The totals do not match. Check the quantities, units, rates and GST.</Txt> : null}
+        <KeyValue label={tr('Taxable')} value={formatCurrency(totals.taxable)} />
+        <KeyValue label={tr('GST')} value={formatCurrency(totals.cgst + totals.sgst + totals.igst)} />
+        <KeyValue bold label={tr('Total')} value={formatCurrency(totals.grand)} />
+        {data.grand_total != null ? <KeyValue label={tr('Total on the invoice')} value={formatCurrency(Number(data.grand_total))} /> : null}
+        {differs ? <Txt size={13} color={colors.danger}>{tr('The totals do not match. Check the quantities, units, rates and GST.')}</Txt> : null}
       </Card>
-      <Input label="Notes" multiline value={f.notes} onChangeText={(notes) => set({ notes })} />
-      <Button title="Scan another photo" variant="secondary" disabled={save.isPending} onPress={onRestart} />
+      <Input label={tr('Notes')} multiline value={f.notes} onChangeText={(notes) => set({ notes })} />
+      <Button title={tr('Scan another photo')} variant="secondary" disabled={save.isPending} onPress={onRestart} />
 
       {creating ? <ItemSheet ocr={read.get(creating.key)!} onClose={() => setCreating(null)} onCreated={(item) => {
         setAddedItems((a) => [...a, item]);
@@ -160,6 +162,7 @@ export function OcrReview({ result, onRestart }: { result: OcrScanResponse; onRe
 }
 
 function ItemSheet({ ocr, onClose, onCreated }: { ocr: OcrExtractedItem; onClose: () => void; onCreated: (item: Item) => void }) {
+  const tr = useT();
   const colors = useColors();
   const refreshMasters = useRefreshMasters();
   const { data: units = [] } = useUnits();
@@ -172,23 +175,23 @@ function ItemSheet({ ocr, onClose, onCreated }: { ocr: OcrExtractedItem; onClose
       name: f.name.trim(), hsn_code: f.hsn_code.trim() || null, unit: f.unit, purchase_price: toNumber(f.purchase_price), selling_price: toNumber(f.selling_price),
       igst: gst, cgst: gst / 2, sgst: gst / 2, is_batch_tracked: false,
     }),
-    onSuccess: (res) => { toast.success('Item created'); onCreated(res.data.data); refreshMasters(); },
+    onSuccess: (res) => { toast.success(tr('Item created')); onCreated(res.data.data); refreshMasters(); },
     onError: (e) => setError(onceError(e)),
   });
   const submit = () => {
-    const problem = !f.name.trim() ? 'Enter a name' : !f.unit ? 'Choose a unit' : !f.gst.trim() || gst < 0 || gst > 100 ? 'Enter a GST rate from 0 to 100' : '';
+    const problem = !f.name.trim() ? tr('Enter a name') : !f.unit ? tr('Choose a unit') : !f.gst.trim() || gst < 0 || gst > 100 ? tr('Enter a GST rate from 0 to 100') : '';
     setError(problem);
     if (!problem) save.mutate();
   };
   return (
-    <Sheet visible title="New item" onClose={onClose} footer={<Button title="Create item" loading={save.isPending} onPress={submit} />}>
-      <Txt muted style={{ marginBottom: 12 }}>This adds the item to your item list for good. Check the values read from the photo.</Txt>
-      <Input label="Item name" required value={f.name} onChangeText={(name) => set({ name })} />
-      <Input label="HSN code" value={f.hsn_code} onChangeText={(hsn_code) => set({ hsn_code })} maxLength={10} />
-      <Select label="Unit" required value={f.unit} onChange={(unit) => set({ unit })} options={units.map((u) => ({ value: u.value, label: u.label }))} />
-      <NumberInput label="Purchase price (₹)" value={f.purchase_price} onChangeText={(purchase_price) => set({ purchase_price })} />
-      <NumberInput label="Selling price (₹)" value={f.selling_price} onChangeText={(selling_price) => set({ selling_price })} />
-      <NumberInput label="New item GST %" required value={f.gst} onChangeText={(v) => set({ gst: v })} />
+    <Sheet visible title={tr('New item')} onClose={onClose} footer={<Button title={tr('Create item')} loading={save.isPending} onPress={submit} />}>
+      <Txt muted style={{ marginBottom: 12 }}>{tr('This adds the item to your item list for good. Check the values read from the photo.')}</Txt>
+      <Input label={tr('Item name')} required value={f.name} onChangeText={(name) => set({ name })} />
+      <Input label={tr('HSN code')} value={f.hsn_code} onChangeText={(hsn_code) => set({ hsn_code })} maxLength={10} />
+      <Select label={tr('Unit')} required value={f.unit} onChange={(unit) => set({ unit })} options={units.map((u) => ({ value: u.value, label: u.label }))} />
+      <NumberInput label={tr('Purchase price (₹)')} value={f.purchase_price} onChangeText={(purchase_price) => set({ purchase_price })} />
+      <NumberInput label={tr('Selling price (₹)')} value={f.selling_price} onChangeText={(selling_price) => set({ selling_price })} />
+      <NumberInput label={tr('New item GST %')} required value={f.gst} onChangeText={(v) => set({ gst: v })} />
       {error ? <Txt color={colors.danger}>{error}</Txt> : null}
     </Sheet>
   );

@@ -14,9 +14,11 @@ import { apiDateToLocalDate, dateToUtcIso, formatDate, toNumber, todayLocalDate 
 import { useAuthStore } from '@/store/authStore';
 import type { Party, SalesOrder } from '@/types';
 import { CustomerPicker, SavedLines, StockOnHand, plainDay } from './shared';
+import { useT } from '@/hooks/useT';
 
 /** New order, or a draft when `order` is given. The API changes only a draft's customer, delivery date and notes. */
 export function OrderForm({ order }: { order?: SalesOrder }) {
+  const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
   const company = useAuthStore((s) => s.user?.company);
@@ -45,7 +47,7 @@ export function OrderForm({ order }: { order?: SalesOrder }) {
       })).data.data.id;
     },
     onSuccess: (id) => {
-      toast.success(order ? 'Order updated' : 'Order created');
+      toast.success(order ? tr('Order updated') : tr('Order created'));
       queryClient.invalidateQueries({ queryKey: ['sales-orders'] });
       if (order) router.dismissTo(`/sales/orders/${id}`);
       else router.replace(`/sales/orders/${id}`);
@@ -54,9 +56,9 @@ export function OrderForm({ order }: { order?: SalesOrder }) {
 
   const submit = () => {
     const found = {
-      party: party ? undefined : 'Customer is required',
-      date: !order && fy && (date < fy.start || date > fy.end) ? `Date must be within FY ${fy.label}` : undefined,
-      delivery: delivery && delivery < date ? 'Delivery cannot be before the order date' : undefined,
+      party: party ? undefined : tr('Customer is required'),
+      date: !order && fy && (date < fy.start || date > fy.end) ? tr('Date must be within FY {year}', { year: fy.label }) : undefined,
+      delivery: delivery && delivery < date ? tr('Delivery cannot be before the order date') : undefined,
       // Orders have no godown, which linesError asks for
       lines: order ? null : linesError(lines.map((l) => ({ ...l, godown_id: 'none' })), items),
     };
@@ -65,28 +67,28 @@ export function OrderForm({ order }: { order?: SalesOrder }) {
   };
 
   return (
-    <Screen title={order ? `Edit ${order.so_number}` : 'New order'}
+    <Screen title={order ? tr('Edit {so_number}', { so_number: order.so_number }) : tr('New order')}
       footer={<>
         {save.error ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errorMessage(save.error)}</Txt> : null}
-        <Button title={order ? 'Update order' : 'Save order'} loading={save.isPending} onPress={submit} />
+        <Button title={order ? tr('Update order') : tr('Save order')} loading={save.isPending} onPress={submit} />
       </>}>
       <CustomerPicker party={party} error={errors.party} onChange={setParty} />
-      {order ? <Txt muted style={{ marginBottom: 12 }}>Order date: {formatDate(order.so_date)}</Txt>
-        : <DateField label="Order date" required value={date} onChange={setDate} error={errors.date} />}
-      <DateField label="Expected delivery" value={delivery} onChange={setDelivery} error={errors.delivery} allowClear />
+      {order ? <Txt muted style={{ marginBottom: 12 }}>{tr('Order date: {so_date}', { so_date: formatDate(order.so_date) })}</Txt>
+        : <DateField label={tr('Order date')} required value={date} onChange={setDate} error={errors.date} />}
+      <DateField label={tr('Expected delivery')} value={delivery} onChange={setDelivery} error={errors.delivery} allowClear />
       {order ? (
         <>
           <SavedLines lines={order.lines} />
-          <Txt muted size={13} style={{ marginBottom: 12 }}>Items cannot be changed after an order is saved. To change them, cancel this order and make a new one.</Txt>
+          <Txt muted size={13} style={{ marginBottom: 12 }}>{tr('Items cannot be changed after an order is saved. To change them, cancel this order and make a new one.')}</Txt>
         </>
       ) : (
         <>
           <LineItemsEditor lines={lines} onChange={setBaseLines} side="sale" interState={isInterState(company, party)} batches={false} godown={false} error={errors.lines} />
-          {lines.length ? <Txt muted size={13} style={{ marginBottom: 12 }}>Quantities are kept in each item's base unit.</Txt> : null}
+          {lines.length ? <Txt muted size={13} style={{ marginBottom: 12 }}>{tr('Quantities are kept in each item\'s base unit.')}</Txt> : null}
           <StockOnHand lines={lines} byGodown={false} />
         </>
       )}
-      <Input label="Notes" value={notes} onChangeText={setNotes} multiline />
+      <Input label={tr('Notes')} value={notes} onChangeText={setNotes} multiline />
     </Screen>
   );
 }

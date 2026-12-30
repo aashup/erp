@@ -91,7 +91,7 @@ class PaymentReceiptController extends Controller
 
             if (! $voucher) {
                 throw ValidationException::withMessages([
-                    'party_id' => 'Cannot save: no journal entry could be made. Check that the party and Cash/Bank ledgers and a financial year exist.',
+                    'party_id' => __('Cannot save: no journal entry could be made. Check that the party and Cash/Bank ledgers and a financial year exist.'),
                 ]);
             }
 
@@ -135,7 +135,7 @@ class PaymentReceiptController extends Controller
             $this->updateInvoiceBalance($paymentReceipt);
         });
 
-        return response()->json(['message' => 'Payment/receipt deleted']);
+        return response()->json(['message' => __('Payment/receipt deleted')]);
     }
 
     /**

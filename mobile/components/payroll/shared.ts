@@ -5,15 +5,16 @@ import { companySettingsApi } from '@/api/settings';
 import { usePermissions } from '@/hooks/usePermissions';
 import { toNumber } from '@/lib/utils';
 import type { PayrollRun, SalaryStructure } from '@/types';
+import { msg, tr } from '@/i18n';
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const periodName = (run: { month: number; year: number }) => `${MONTHS[run.month - 1]} ${run.year}`;
+export const MONTHS = [msg('January'), msg('February'), msg('March'), msg('April'), msg('May'), msg('June'), msg('July'), msg('August'), msg('September'), msg('October'), msg('November'), msg('December')];
+export const periodName = (run: { month: number; year: number }) => `${tr(MONTHS[run.month - 1])} ${run.year}`;
 export const RUN_TONE = { draft: 'warning', approved: 'primary', paid: 'success' } as const satisfies Record<PayrollRun['status'], string>;
-export const EMPLOYMENT = [{ value: 'permanent', label: 'Permanent' }, { value: 'contract', label: 'Contract' }, { value: 'part_time', label: 'Part-time' }];
+export const EMPLOYMENT = [{ value: 'permanent', label: msg('Permanent') }, { value: 'contract', label: msg('Contract') }, { value: 'part_time', label: msg('Part-time') }];
 
 export const FIXED_EARNINGS = [
-  { key: 'basic', label: 'Basic' }, { key: 'hra', label: 'HRA' }, { key: 'da', label: 'DA' },
-  { key: 'conveyance', label: 'Conveyance' }, { key: 'medical', label: 'Medical' }, { key: 'special_allowance', label: 'Special allowance' },
+  { key: 'basic', label: msg('Basic') }, { key: 'hra', label: msg('HRA') }, { key: 'da', label: msg('DA') },
+  { key: 'conveyance', label: msg('Conveyance') }, { key: 'medical', label: msg('Medical') }, { key: 'special_allowance', label: msg('Special allowance') },
 ] as const;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

@@ -25,8 +25,10 @@ import { toast } from '@/lib/toast';
 import { formatCurrency, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import type { Item, Party, SalesInvoice } from '@/types';
+import { useT } from '@/hooks/useT';
 
 export default function PosPage() {
+  const tr = useT();
   const colors = useColors();
   const { hasPermission } = usePermissions();
   const saved = usePosCart((s) => s.saved);
@@ -38,13 +40,13 @@ export default function PosPage() {
   });
   useSlipWidth();
 
-  if (!canSee) return <Message title="You do not have access to POS" />;
+  if (!canSee) return <Message title={tr('You do not have access to POS')} />;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Tabs.Screen options={{ headerRight: () => (
         <Row style={{ gap: 0, paddingRight: 8 }}>
-          <Button small variant="secondary" title={online && held ? `Held (${held})` : 'Held'} onPress={() => router.push('/pos/held')} />
-          <CanAccess permission="sales.view"><IconButton icon="printer" label="Recent bills" onPress={() => router.push('/pos/recent')} /></CanAccess>
+          <Button small variant="secondary" title={online && held ? tr('Held ({held})', { held }) : tr('Held')} onPress={() => router.push('/pos/held')} />
+          <CanAccess permission="sales.view"><IconButton icon="printer" label={tr('Recent bills')} onPress={() => router.push('/pos/recent')} /></CanAccess>
         </Row>
       ) }} />
       {saved ? <SavedBillView bill={saved} onNext={clear} /> : <Billing />}
@@ -53,6 +55,7 @@ export default function PosPage() {
 }
 
 function Billing() {
+  const tr = useT();
   const colors = useColors();
   const styles = useStyles();
   const queryClient = useQueryClient();
@@ -86,7 +89,7 @@ function Billing() {
       return true;
     }
     // Scanning goes on behind the question, so apply the answer to the bill as it is by then
-    confirm('Not enough stock', `${line.name}: only ${Number(left.toFixed(3))} in stock.`, 'Sell anyway', () => setLines(update(usePosCart.getState().lines)));
+    confirm(tr('Not enough stock'), tr('{name}: only {left} in stock.', { name: line.name, left: Number(left.toFixed(3)) }), tr('Sell anyway'), () => setLines(update(usePosCart.getState().lines)));
     return false;
   };
 
@@ -94,23 +97,23 @@ function Billing() {
   const setQuantity = (line: CartLine, quantity: number) => change((current) => current.map((l) => (l.key === line.key ? { ...l, quantity } : l)));
   const scanned = (code: string) => {
     const item = findByCode(items, code);
-    if (!item) return `No item has the SKU ${code}`;
-    return add(item) ? `Added ${item.name}` : `${item.name}: not enough stock`;
+    if (!item) return tr('No item has the SKU {code}', { code });
+    return add(item) ? tr('Added {name}', { name: item.name }) : tr('{name}: not enough stock', { name: item.name });
   };
   const setCustomer = (party: Party | null) => usePosCart.setState({ customer: party, interState: !!company?.state_code && isInterState(company, party) });
 
   const hold = async () => {
-    if (!godown) return toast.error('No godown is set up.');
-    if (!online) return toast.info('Holding a bill needs a connection. This bill stays here until you clear it.');
+    if (!godown) return toast.error(tr('No godown is set up.'));
+    if (!online) return toast.info(tr('Holding a bill needs a connection. This bill stays here until you clear it.'));
     setBusy('hold');
     try {
       await posApi.hold(billPayload(cart, godown.id));
       cart.clear();
       setView('items');
-      toast.success('Bill held');
+      toast.success(tr('Bill held'));
       queryClient.invalidateQueries({ queryKey: ['pos', 'held'] });
     } catch (e) {
-      if (isOffline(e)) toast.error('No answer from the server. Look in Held bills before holding this again.');
+      if (isOffline(e)) toast.error(tr('No answer from the server. Look in Held bills before holding this again.'));
     } finally {
       setBusy(null);
     }
@@ -126,7 +129,7 @@ function Billing() {
         { title: customer?.name ?? WALK_IN, amount: totals.netPayable, date: todayLocalDate() });
       setOpen(null);
       cart.finish({ id: cart.billId, payload, customer: customer?.name ?? null, net: totals.netPayable, invoice: result.queued ? null : result.data });
-      if (result.queued) toast.info("Saved on this phone. It will be sent when you're back online.");
+      if (result.queued) toast.info(tr('Saved on this phone. It will be sent when you\'re back online.'));
       else {
         for (const key of ['sales-invoices', 'parties', 'dashboard']) queryClient.invalidateQueries({ queryKey: [key] });
         sync(); // brings the new stock
@@ -140,7 +143,7 @@ function Billing() {
   return (
     <KeyboardArea>
       <View style={{ paddingHorizontal: 12, paddingTop: 10 }}>
-        <Segmented options={[{ value: 'items', label: 'Items' }, { value: 'bill', label: `Bill (${lines.length})` }]} value={view} onChange={setView} />
+        <Segmented options={[{ value: 'items', label: tr('Items') }, { value: 'bill', label: tr('Bill ({count})', { count: lines.length }) }]} value={view} onChange={setView} />
       </View>
 
       {view === 'items' ? <ItemPicker stock={stock} onAdd={add} onScan={() => setOpen('scan')} /> : (
@@ -155,33 +158,31 @@ function Billing() {
                   <Txt bold>{formatCurrency(lineAmounts(line, interState).total)}</Txt>
                 </Row>
                 <Row>
-                  <Txt muted size={13} style={{ flex: 1 }}>
-                    {formatCurrency(line.rate)} / {line.unit}{line.discount_percent ? `, ${line.discount_percent}% off` : ''}, GST {line.gst_rate}%
-                  </Txt>
-                  <IconButton icon="minus" label={`Less ${line.name}`} disabled={line.quantity <= 1} onPress={() => setQuantity(line, line.quantity - 1)} />
+                  <Txt muted size={13} style={{ flex: 1 }}>{tr('{amount} / {unit}{discount_percent}, GST {gst_rate}%', { amount: formatCurrency(line.rate), unit: line.unit, discount_percent: line.discount_percent ? tr(', {discount_percent}% off', { discount_percent: line.discount_percent }) : '', gst_rate: line.gst_rate })}</Txt>
+                  <IconButton icon="minus" label={tr('Less {name}', { name: line.name })} disabled={line.quantity <= 1} onPress={() => setQuantity(line, line.quantity - 1)} />
                   <Txt bold>{line.quantity}</Txt>
-                  <IconButton icon="plus" label={`More ${line.name}`} onPress={() => setQuantity(line, line.quantity + 1)} />
+                  <IconButton icon="plus" label={tr('More {name}', { name: line.name })} onPress={() => setQuantity(line, line.quantity + 1)} />
                 </Row>
-                {left !== null ? <Txt size={13} color={colors.warning}>Only {Number(left.toFixed(3))} in stock</Txt> : null}
+                {left !== null ? <Txt size={13} color={colors.warning}>{tr('Only {left} in stock', { left: Number(left.toFixed(3)) })}</Txt> : null}
               </Card>
             );
           })}
-          {!lines.length ? <Message title="The bill is empty" action="Add items" onAction={() => setView('items')} /> : (
+          {!lines.length ? <Message title={tr('The bill is empty')} action={tr('Add items')} onAction={() => setView('items')} /> : (
             <>
               <Card>
-                <KeyValue label="Subtotal" value={formatCurrency(totals.subtotal)} />
-                {totals.discount > 0.005 ? <KeyValue label="Discount" value={`-${formatCurrency(totals.discount)}`} /> : null}
-                {interState ? <KeyValue label="IGST" value={formatCurrency(totals.igst)} />
-                  : <><KeyValue label="CGST" value={formatCurrency(totals.cgst)} /><KeyValue label="SGST" value={formatCurrency(totals.sgst)} /></>}
-                <KeyValue label="Total" value={formatCurrency(totals.total)} />
-                <KeyValue label="Round off" value={formatCurrency(totals.roundOff)} />
+                <KeyValue label={tr('Subtotal')} value={formatCurrency(totals.subtotal)} />
+                {totals.discount > 0.005 ? <KeyValue label={tr('Discount')} value={`-${formatCurrency(totals.discount)}`} /> : null}
+                {interState ? <KeyValue label={tr('IGST')} value={formatCurrency(totals.igst)} />
+                  : <><KeyValue label={tr('CGST')} value={formatCurrency(totals.cgst)} /><KeyValue label={tr('SGST')} value={formatCurrency(totals.sgst)} /></>}
+                <KeyValue label={tr('Total')} value={formatCurrency(totals.total)} />
+                <KeyValue label={tr('Round off')} value={formatCurrency(totals.roundOff)} />
               </Card>
-              <Toggle label="Inter-state sale" hint="Charges IGST. Set from the customer's state; change it if needed." value={interState} onChange={(v) => usePosCart.setState({ interState: v })} />
-              <Input label="Notes" value={cart.notes} onChangeText={(notes) => usePosCart.setState({ notes })} multiline />
+              <Toggle label={tr('Inter-state sale')} hint={tr('Charges IGST. Set from the customer\'s state; change it if needed.')} value={interState} onChange={(v) => usePosCart.setState({ interState: v })} />
+              <Input label={tr('Notes')} value={cart.notes} onChangeText={(notes) => usePosCart.setState({ notes })} multiline />
               <Row>
-                <Button title="Clear" icon="trash-2" variant="secondary" style={{ flex: 1 }}
-                  onPress={() => confirm('Clear this bill?', 'All items on it will be removed.', 'Clear', cart.clear)} />
-                {canBill ? <Button title="Hold" icon="pause" variant="secondary" style={{ flex: 1 }} loading={busy === 'hold'} disabled={!!busy} onPress={hold} /> : null}
+                <Button title={tr('Clear')} icon="trash-2" variant="secondary" style={{ flex: 1 }}
+                  onPress={() => confirm(tr('Clear this bill?'), tr('All items on it will be removed.'), tr('Clear'), cart.clear)} />
+                {canBill ? <Button title={tr('Hold')} icon="pause" variant="secondary" style={{ flex: 1 }} loading={busy === 'hold'} disabled={!!busy} onPress={hold} /> : null}
               </Row>
             </>
           )}
@@ -190,9 +191,9 @@ function Billing() {
 
       {lines.length ? (
         <View style={styles.footer}>
-          <View style={{ flex: 1 }}><Txt muted size={13}>To pay</Txt><Txt bold size={20}>{formatCurrency(totals.netPayable)}</Txt></View>
-          {view === 'items' ? <Button title="View bill" icon="shopping-cart" onPress={() => setView('bill')} />
-            : canBill ? <Button title="Take payment" disabled={!!busy} onPress={() => { if (!godown) toast.error('No godown is set up.'); else { setError(null); setOpen('pay'); } }} /> : null}
+          <View style={{ flex: 1 }}><Txt muted size={13}>{tr('To pay')}</Txt><Txt bold size={20}>{formatCurrency(totals.netPayable)}</Txt></View>
+          {view === 'items' ? <Button title={tr('View bill')} icon="shopping-cart" onPress={() => setView('bill')} />
+            : canBill ? <Button title={tr('Take payment')} disabled={!!busy} onPress={() => { if (!godown) toast.error(tr('No godown is set up.')); else { setError(null); setOpen('pay'); } }} /> : null}
         </View>
       ) : null}
 

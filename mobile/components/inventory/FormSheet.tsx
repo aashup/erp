@@ -5,12 +5,14 @@ import { errorMessage } from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { useRefreshMasters } from './masters';
+import { useT } from '@/hooks/useT';
 
 /** A sheet that saves one master record. With onSaved it waits until pickers can see the record. */
 export function FormSheet<T>({ title, permission, invalid, save, success, onSaved, onClose, children }: {
   title: string; permission: string; invalid?: boolean; save: () => Promise<T>; success: string;
   onSaved?: (saved: T) => void; onClose: () => void; children: ReactNode;
 }) {
+  const tr = useT();
   const colors = useColors();
   const refresh = useRefreshMasters();
   const mutation = useMutation({
@@ -24,7 +26,7 @@ export function FormSheet<T>({ title, permission, invalid, save, success, onSave
   });
   return (
     <Sheet visible title={title} onClose={onClose}
-      footer={<CanAccess permission={permission}><Button title="Save" disabled={invalid} loading={mutation.isPending} onPress={() => mutation.mutate()} /></CanAccess>}>
+      footer={<CanAccess permission={permission}><Button title={tr('Save')} disabled={invalid} loading={mutation.isPending} onPress={() => mutation.mutate()} /></CanAccess>}>
       {mutation.error ? <Txt color={colors.danger} style={{ marginBottom: 12 }}>{errorMessage(mutation.error)}</Txt> : null}
       {children}
     </Sheet>

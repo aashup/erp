@@ -1,5 +1,6 @@
 import type { Company, Item, Party } from '@/types';
 import { calcGST, toNumber } from './utils';
+import { tr } from '@/i18n';
 
 /** A line while it is being typed: numbers are text until saved. */
 export interface DraftLine {
@@ -62,16 +63,16 @@ export function invoiceTotals(lines: DraftLine[], interState: boolean) {
 
 /** Returns a message for the first problem, or null when the lines can be saved. */
 export function linesError(lines: DraftLine[], items: Item[], opts: { batchRequired?: boolean } = {}): string | null {
-  if (!lines.length) return 'Add at least one item';
+  if (!lines.length) return tr('Add at least one item');
   for (const [i, line] of lines.entries()) {
-    const n = `Item ${i + 1}`;
-    if (!line.item_id) return `${n}: choose an item`;
-    if (!line.godown_id) return `${n}: choose a godown`;
-    if (toNumber(line.quantity) < 0.001) return `${n}: enter a quantity`;
-    if (toNumber(line.rate) < 0) return `${n}: the rate cannot be negative`;
+    const n = tr('Item {i}', { i: i + 1 });
+    if (!line.item_id) return tr('{n}: choose an item', { n });
+    if (!line.godown_id) return tr('{n}: choose a godown', { n });
+    if (toNumber(line.quantity) < 0.001) return tr('{n}: enter a quantity', { n });
+    if (toNumber(line.rate) < 0) return tr('{n}: the rate cannot be negative', { n });
     const discount = toNumber(line.discount_percent);
-    if (discount < 0 || discount > 100) return `${n}: discount must be between 0 and 100`;
-    if (opts.batchRequired && !line.batch_id && items.find((x) => x.id === line.item_id)?.is_batch_tracked) return `${n}: choose a batch`;
+    if (discount < 0 || discount > 100) return tr('{n}: discount must be between 0 and 100', { n });
+    if (opts.batchRequired && !line.batch_id && items.find((x) => x.id === line.item_id)?.is_batch_tracked) return tr('{n}: choose a batch', { n });
   }
   return null;
 }

@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactElement, type ReactNode } from 're
 import * as SplashScreen from 'expo-splash-screen';
 import { Message } from '@/components/ui';
 import { reportCrash } from '@/lib/crashReport';
+import { tr } from '@/i18n';
 
 /** Reports a crash in its children and shows a message in their place instead of closing the app. */
 export class CrashBoundary extends Component<{ children: ReactNode; screen?: string }, { crashed: boolean }> {
@@ -19,9 +20,9 @@ export class CrashBoundary extends Component<{ children: ReactNode; screen?: str
   render() {
     if (!this.state.crashed) return this.props.children;
     return (
-      <Message title="This screen crashed"
-        detail="We have recorded the problem. If you were saving something, check whether it was saved before entering it again."
-        action="Try again" onAction={() => this.setState({ crashed: false })} />
+      <Message title={tr('This screen crashed')}
+        detail={tr('We have recorded the problem. If you were saving something, check whether it was saved before entering it again.')}
+        action={tr('Try again')} onAction={() => this.setState({ crashed: false })} />
     );
   }
 }

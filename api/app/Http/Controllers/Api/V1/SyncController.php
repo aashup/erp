@@ -158,7 +158,7 @@ class SyncController extends Controller
                     // Every record must end up inside the caller's company
                     if ($isCompanyModel) {
                         if ($existing && $existing->company_id !== $companyId) {
-                            throw new \RuntimeException('Record belongs to another company');
+                            throw new \RuntimeException(__('Record belongs to another company'));
                         }
                         $record['company_id'] = $companyId;
                     } else {
@@ -167,7 +167,7 @@ class SyncController extends Controller
 
                     $permission = $this->tableModules[$table].'.'.($existing ? 'edit' : 'create');
                     if (! $user->hasPermissionTo($permission)) {
-                        throw new \RuntimeException("Missing permission {$permission}");
+                        throw new \RuntimeException(__('Missing permission :permission', ['permission' => $permission]));
                     }
 
                     DB::transaction(function () use ($modelClass, $existing, $record) {
@@ -194,7 +194,7 @@ class SyncController extends Controller
         }
 
         return response()->json([
-            'message'      => 'Sync complete',
+            'message'      => __('Sync complete'),
             'synced_count' => $synced,
             'failed'       => $failed,
         ]);
@@ -226,7 +226,7 @@ class SyncController extends Controller
                 ->exists();
 
             if (! $ok) {
-                throw new \RuntimeException('Parent record belongs to another company');
+                throw new \RuntimeException(__('Parent record belongs to another company'));
             }
         }
     }
@@ -356,7 +356,7 @@ class SyncController extends Controller
             || ! is_string($cursor['id'] ?? '')
             || ! is_string($cursor['since'] ?? '')
             || ! is_string($cursor['synced_at'] ?? null)) {
-            throw ValidationException::withMessages(['cursor' => 'Invalid sync cursor. Start the pull again.']);
+            throw ValidationException::withMessages(['cursor' => __('Invalid sync cursor. Start the pull again.')]);
         }
 
         return $cursor + ['id' => null, 'since' => null];

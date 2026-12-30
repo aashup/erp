@@ -63,6 +63,6 @@ class DepartmentController extends Controller
 
         $department->delete();
 
-        return response()->json(['message' => 'Department deleted']);
+        return response()->json(['message' => __('Department deleted')]);
     }
 }

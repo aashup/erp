@@ -120,14 +120,14 @@ class ThermalTemplateController extends Controller
 
         if ($thermalTemplate->is_default && $defaultCount === 1) {
             return response()->json(
-                ['message' => 'Cannot delete the only default template for this paper size.'],
+                ['message' => __('Cannot delete the only default template for this paper size.')],
                 422
             );
         }
 
         $thermalTemplate->delete();
 
-        return response()->json(['message' => 'Thermal template deleted']);
+        return response()->json(['message' => __('Thermal template deleted')]);
     }
 
     /**
@@ -184,8 +184,8 @@ class ThermalTemplateController extends Controller
         return response()->json([
             'data' => ['created' => $created],
             'message' => count($created)
-                ? 'Default templates created: '.implode(', ', $created)
-                : 'Default templates already exist for all paper sizes.',
+                ? __('Default templates created: :names', ['names' => implode(', ', $created)])
+                : __('Default templates already exist for all paper sizes.'),
         ]);
     }
 

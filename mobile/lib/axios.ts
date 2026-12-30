@@ -3,6 +3,7 @@ import { apiBaseUrl } from './config';
 import { getDb, write } from './db';
 import { session } from './session';
 import { toast } from './toast';
+import { currentLanguage, tr } from '@/i18n';
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
@@ -30,9 +31,9 @@ export function errorMessage(error: unknown): string {
     const data = error.response?.data;
     if (data?.errors) return Object.values(data.errors).flat().join('\n');
     if (data?.message) return data.message;
-    if (isOffline(error)) return 'Cannot reach the server. You may be offline.';
+    if (isOffline(error)) return tr('Cannot reach the server. You may be offline.');
   }
-  return 'Something went wrong. Please try again.';
+  return tr('Something went wrong. Please try again.');
 }
 
 function cacheKey(config: AxiosRequestConfig): string {
@@ -48,6 +49,9 @@ const cacheable = (c: AxiosRequestConfig) =>
 api.interceptors.request.use((config) => {
   config.sentToken = session.token;
   if (session.token) config.headers.Authorization = `Bearer ${session.token}`;
+
+  // The API answers in this language. Its own header, so that the English web app is not affected
+  config.headers['X-Language'] = currentLanguage();
 
   // Let the platform set the multipart boundary
   if (config.data instanceof FormData) config.headers['Content-Type'] = 'multipart/form-data';

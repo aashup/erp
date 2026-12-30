@@ -1,12 +1,13 @@
 import { dateToUtcIso, formatCurrency, fyDateBounds, toNumber } from '@/lib/utils';
 import type { FinancialYear, Voucher } from '@/types';
+import { msg, tr } from '@/i18n';
 
 /** Sums are done in whole paise, so totals carry no floating point dust. */
 export const paise = (n: number | string | null | undefined) => Math.round(Number(n ?? 0) * 100);
 export const sum = <T,>(rows: T[], amount: (row: T) => number | string) => rows.reduce((t, r) => t + paise(amount(r)), 0) / 100;
 
 /** Positive balances are debits. */
-export const drCr = (n: number) => (paise(n) === 0 ? formatCurrency(0) : `${formatCurrency(Math.abs(n))} ${n > 0 ? 'Dr' : 'Cr'}`);
+export const drCr = (n: number) => (paise(n) === 0 ? formatCurrency(0) : `${formatCurrency(Math.abs(n))} ${n > 0 ? tr('Dr') : tr('Cr')}`);
 /** Amounts against the normal side of a report are bracketed. */
 export const signed = (n: number) => (paise(n) < 0 ? `(${formatCurrency(Math.abs(n))})` : formatCurrency(Math.abs(n)));
 
@@ -38,14 +39,14 @@ export function readAmount(text: string): number | null {
 }
 
 export const MODES = [
-  { value: 'cash', label: 'Cash' }, { value: 'bank', label: 'Bank transfer' }, { value: 'cheque', label: 'Cheque' }, { value: 'upi', label: 'UPI' }, { value: 'other', label: 'Other' },
+  { value: 'cash', label: msg('Cash') }, { value: 'bank', label: msg('Bank transfer') }, { value: 'cheque', label: msg('Cheque') }, { value: 'upi', label: msg('UPI') }, { value: 'other', label: msg('Other') },
 ];
 
 // ── Vouchers ─────────────────────────────────────────────────────────────────
 
 export type EntryType = 'contra' | 'payment' | 'receipt' | 'journal';
 export const VOUCHER_LABEL: Record<Voucher['voucher_type'], string> = {
-  contra: 'Contra', payment: 'Payment', receipt: 'Receipt', journal: 'Journal', sales: 'Sales', purchase: 'Purchase', payroll: 'Payroll',
+  contra: msg('Contra'), payment: msg('Payment'), receipt: msg('Receipt'), journal: msg('Journal'), sales: msg('Sales'), purchase: msg('Purchase'), payroll: msg('Payroll'),
 };
 
 export interface EntryLine { key: string; ledger_id: string; side: 'dr' | 'cr'; amount: string; narration: string }
@@ -67,8 +68,8 @@ export function voucherLines(type: EntryType, accountId: string, lines: EntryLin
 // ── Report trees ─────────────────────────────────────────────────────────────
 
 export const TYPES = [
-  { type: 'asset', label: 'Assets' }, { type: 'liability', label: 'Liabilities' }, { type: 'equity', label: 'Equity' },
-  { type: 'income', label: 'Income' }, { type: 'expense', label: 'Expenses' },
+  { type: 'asset', label: msg('Assets') }, { type: 'liability', label: msg('Liabilities') }, { type: 'equity', label: msg('Equity') },
+  { type: 'income', label: msg('Income') }, { type: 'expense', label: msg('Expenses') },
 ] as const;
 
 export interface TreeRow { account_id: string; name: string; parent_id: string | null; is_group: boolean }

@@ -11,13 +11,15 @@ import { dateToUtcIso, formatCurrency, formatDate, fyDateBounds, toNumber, today
 import { useFYStore } from '@/store/fyStore';
 import type { PurchaseInvoice } from '@/types';
 import { round, useRefresh } from './shared';
+import { useT } from '@/hooks/useT';
+import { msg, tr, trOptions } from '@/i18n';
 
 const MODES = [
-  { value: 'cash', label: 'Cash', subtitle: 'From the cash account' },
-  { value: 'bank', label: 'Bank transfer', subtitle: 'From the bank account' },
-  { value: 'cheque', label: 'Cheque', subtitle: 'From the bank account' },
-  { value: 'upi', label: 'UPI', subtitle: 'From the bank account' },
-  { value: 'other', label: 'Other', subtitle: 'From the bank account' },
+  { value: 'cash', label: msg('Cash'), subtitle: msg('From the cash account') },
+  { value: 'bank', label: msg('Bank transfer'), subtitle: msg('From the bank account') },
+  { value: 'cheque', label: msg('Cheque'), subtitle: msg('From the bank account') },
+  { value: 'upi', label: msg('UPI'), subtitle: msg('From the bank account') },
+  { value: 'other', label: msg('Other'), subtitle: msg('From the bank account') },
 ];
 
 /** Same pattern as the web: the server requires a number but does not make one. */
@@ -25,6 +27,7 @@ const paymentNumber = () => `PAY-${todayLocalDate().replace(/-/g, '')}-${Math.fl
 
 /** @param due what is left to pay, less payments still waiting on this phone */
 export function PaymentSheet({ invoice, due, onClose }: { invoice: PurchaseInvoice; due: number; onClose: () => void }) {
+  const tr = useT();
   const colors = useColors();
   const [id] = useState(newId);
   const [receiptNumber] = useState(paymentNumber);
@@ -39,7 +42,7 @@ export function PaymentSheet({ invoice, due, onClose }: { invoice: PurchaseInvoi
     queryFn: async () => (await reportsApi.partyLedger({ party_id: invoice.party_id })).data,
     enabled: usePermissions().hasPermission('accounting.view'),
   });
-  const vendor = invoice.party?.name ?? 'Vendor';
+  const vendor = invoice.party?.name ?? tr('Vendor');
   const amount = toNumber(f.amount);
 
   const save = useMutation({
@@ -49,47 +52,47 @@ export function PaymentSheet({ invoice, due, onClose }: { invoice: PurchaseInvoi
     }, { title: `${vendor}, ${invoice.invoice_number}`, amount, date: f.date }),
     onSuccess: ({ queued }) => {
       refresh();
-      if (queued) toast.info("Saved on this phone. It will be sent when you're back online.");
-      else toast.success('Payment recorded');
+      if (queued) toast.info(tr('Saved on this phone. It will be sent when you\'re back online.'));
+      else toast.success(tr('Payment recorded'));
       onClose();
     },
     onError: (e) => setError(errorMessage(e)),
   });
   const submit = () => {
     const inFY = !allFYs.length || allFYs.some((fy) => { const b = fyDateBounds(fy); return f.date >= b.start && f.date <= b.end; });
-    const problem = amount < 0.01 ? 'Enter an amount' : amount > due ? `Amount cannot be more than ${formatCurrency(due)}`
+    const problem = amount < 0.01 ? tr('Enter an amount') : amount > due ? tr('Amount cannot be more than {amount}', { amount: formatCurrency(due) })
       // The server would save the payment but skip its accounting entry
-      : !inFY ? 'No financial year covers this date' : '';
+      : !inFY ? tr('No financial year covers this date') : '';
     setError(problem);
     if (!problem) save.mutate();
   };
 
   return (
-    <Sheet visible title="Record payment" onClose={onClose} footer={<>
+    <Sheet visible title={tr('Record payment')} onClose={onClose} footer={<>
       {error ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{error}</Txt> : null}
-      <Button title="Save payment" loading={save.isPending} onPress={submit} />
+      <Button title={tr('Save payment')} loading={save.isPending} onPress={submit} />
     </>}>
       <Card>
-        <KeyValue label="Invoice" value={invoice.invoice_number} />
-        <KeyValue label="Vendor" value={vendor} />
-        <KeyValue label="Total" value={formatCurrency(Number(invoice.grand_total))} />
-        <KeyValue label="Paid" value={formatCurrency(Number(invoice.amount_paid))} />
-        <KeyValue bold label="Balance due" value={formatCurrency(due)} />
+        <KeyValue label={tr('Invoice')} value={invoice.invoice_number} />
+        <KeyValue label={tr('Vendor')} value={vendor} />
+        <KeyValue label={tr('Total')} value={formatCurrency(Number(invoice.grand_total))} />
+        <KeyValue label={tr('Paid')} value={formatCurrency(Number(invoice.amount_paid))} />
+        <KeyValue bold label={tr('Balance due')} value={formatCurrency(due)} />
       </Card>
-      <NumberInput label="Amount (₹)" required value={f.amount} onChangeText={(v) => set({ amount: v })} />
-      {amount > 0 && amount < due ? <Txt size={13} color={colors.warning} style={{ marginBottom: 12 }}>Part payment: {formatCurrency(round(due - amount, 2))} will remain</Txt> : null}
-      <DateField label="Payment date" required value={f.date} onChange={(date) => set({ date })} />
-      <Select label="Paid by" required value={f.mode} onChange={(mode) => set({ mode })} options={MODES} />
-      {f.mode !== 'cash' ? <Input label="Reference number" value={f.reference} onChangeText={(reference) => set({ reference })} autoCorrect={false} /> : null}
-      <Input label="Notes" value={f.notes} onChangeText={(notes) => set({ notes })} />
+      <NumberInput label={tr('Amount (₹)')} required value={f.amount} onChangeText={(v) => set({ amount: v })} />
+      {amount > 0 && amount < due ? <Txt size={13} color={colors.warning} style={{ marginBottom: 12 }}>{tr('Part payment: {amount} will remain', { amount: formatCurrency(round(due - amount, 2)) })}</Txt> : null}
+      <DateField label={tr('Payment date')} required value={f.date} onChange={(date) => set({ date })} />
+      <Select label={tr('Paid by')} required value={f.mode} onChange={(mode) => set({ mode })} options={trOptions(MODES)} />
+      {f.mode !== 'cash' ? <Input label={tr('Reference number')} value={f.reference} onChangeText={(reference) => set({ reference })} autoCorrect={false} /> : null}
+      <Input label={tr('Notes')} value={f.notes} onChangeText={(notes) => set({ notes })} />
       {ledger ? (
-        <Card title={`${vendor}: account`}>
+        <Card title={tr('{vendor}: account', { vendor })}>
           {/* The report counts debit as positive, so money owed to a vendor is negative */}
-          <KeyValue bold label={ledger.closing_balance < 0 ? 'You owe' : ledger.closing_balance > 0 ? 'Paid in advance' : 'Balance'} value={formatCurrency(Math.abs(ledger.closing_balance))} />
+          <KeyValue bold label={ledger.closing_balance < 0 ? tr('You owe') : ledger.closing_balance > 0 ? tr('Paid in advance') : tr('Balance')} value={formatCurrency(Math.abs(ledger.closing_balance))} />
           {ledger.data.slice(-5).reverse().map((r, i) => (
             <Row key={i} style={{ paddingVertical: 4 }}>
               <Txt muted size={13} style={{ flex: 1 }}>{formatDate(r.voucher_date)}, {r.voucher_number}</Txt>
-              <Txt size={13}>{r.debit > 0 ? `${formatCurrency(r.debit)} Dr` : `${formatCurrency(r.credit)} Cr`}</Txt>
+              <Txt size={13}>{r.debit > 0 ? tr('{amount} Dr', { amount: formatCurrency(r.debit) }) : tr('{amount} Cr', { amount: formatCurrency(r.credit) })}</Txt>
             </Row>
           ))}
         </Card>

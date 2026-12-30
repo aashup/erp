@@ -10,6 +10,7 @@ import { Card, DateField, KeyValue, Loading, Message, Refresher, Select } from '
 import { useGodowns } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
+import { useT } from '@/hooks/useT';
 
 const NONE = { godownId: '', from: '', to: '' };
 
@@ -24,6 +25,7 @@ async function loadAll(itemId: string): Promise<Movement[]> {
 }
 
 export default function ItemMovements() {
+  const tr = useT();
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: item } = useQuery({ queryKey: ['items', id], queryFn: async () => (await itemsApi.get(id)).data.data });
@@ -37,26 +39,26 @@ export default function ItemMovements() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen options={{ title: item ? `${item.name} movements` : 'Movements' }} />
-      {isPending ? <Loading /> : !data ? <Message title="Could not load" detail={errorMessage(error)} action="Try again" onAction={refetch} /> : (
+      <Stack.Screen options={{ title: item ? tr('{name} movements', { name: item.name }) : tr('Movements') }} />
+      {isPending ? <Loading /> : !data ? <Message title={tr('Could not load')} detail={errorMessage(error)} action={tr('Try again')} onAction={refetch} /> : (
         <FlatList data={newestFirst} keyExtractor={(r) => r.movement.id} contentContainerStyle={{ padding: 16, flexGrow: 1 }}
           refreshControl={<Refresher refreshing={isRefetching} onRefresh={refetch} />}
           ListHeaderComponent={(
             <>
               <Filters count={Object.keys(activeFilters(filters)).length} onClear={() => setFilters(NONE)}>
-                <Select label="Godown" value={filters.godownId} onChange={(godownId) => set({ godownId })} allowClear placeholder="All godowns" options={godowns.map((g) => ({ value: g.id, label: g.name }))} />
-                <DateField label="From date" value={filters.from} onChange={(from) => set({ from })} allowClear />
-                <DateField label="To date" value={filters.to} onChange={(to) => set({ to })} allowClear />
+                <Select label={tr('Godown')} value={filters.godownId} onChange={(godownId) => set({ godownId })} allowClear placeholder={tr('All godowns')} options={godowns.map((g) => ({ value: g.id, label: g.name }))} />
+                <DateField label={tr('From date')} value={filters.from} onChange={(from) => set({ from })} allowClear />
+                <DateField label={tr('To date')} value={filters.to} onChange={(to) => set({ to })} allowClear />
               </Filters>
               <Card>
-                {filters.from ? <KeyValue label="Stock before" value={`${result.opening} ${unit}`} /> : null}
-                <KeyValue label="Total in" value={`${result.totalIn} ${unit}`} />
-                <KeyValue label="Total out" value={`${result.totalOut} ${unit}`} />
-                <KeyValue bold label="Closing stock" value={`${result.closing} ${unit}`} />
+                {filters.from ? <KeyValue label={tr('Stock before')} value={`${result.opening} ${unit}`} /> : null}
+                <KeyValue label={tr('Total in')} value={`${result.totalIn} ${unit}`} />
+                <KeyValue label={tr('Total out')} value={`${result.totalOut} ${unit}`} />
+                <KeyValue bold label={tr('Closing stock')} value={`${result.closing} ${unit}`} />
               </Card>
             </>
           )}
-          ListEmptyComponent={<Message title="No movements found" />}
+          ListEmptyComponent={<Message title={tr('No movements found')} />}
           renderItem={({ item: r }) => <MovementCard movement={r.movement} balance={r.balance} showItem={false} />} />
       )}
     </View>

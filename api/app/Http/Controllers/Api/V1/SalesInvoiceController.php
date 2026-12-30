@@ -100,7 +100,7 @@ class SalesInvoiceController extends Controller
             $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['invoice_date' => __('No financial year found for the selected date')]);
             }
 
             $validated['financial_year_id'] = $fy->id;
@@ -113,7 +113,7 @@ class SalesInvoiceController extends Controller
                     ->first();
 
                 if (! $counter) {
-                    throw ValidationException::withMessages(['invoice_date' => 'Document counter not initialized for this financial year']);
+                    throw ValidationException::withMessages(['invoice_date' => __('Document counter not initialized for this financial year')]);
                 }
 
                 $nextNumber = $counter->getAndIncrementCounter(
@@ -203,7 +203,7 @@ class SalesInvoiceController extends Controller
         $this->authorize('update', $salesInvoice);
 
         if ($salesInvoice->status !== 'draft') {
-            return response()->json(['message' => 'Only draft invoices can be edited'], 422);
+            return response()->json(['message' => __('Only draft invoices can be edited')], 422);
         }
 
         $validated = $request->validate([
@@ -234,7 +234,7 @@ class SalesInvoiceController extends Controller
             $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['invoice_date' => __('No financial year found for the selected date')]);
             }
 
             $salesInvoice->update([
@@ -318,7 +318,7 @@ class SalesInvoiceController extends Controller
 
         if (! in_array($newStatus, $allowedTransitions[$currentStatus] ?? [])) {
             throw ValidationException::withMessages([
-                'status' => ["Cannot change status from '{$currentStatus}' to '{$newStatus}'."],
+                'status' => [__('Cannot change status from \':from\' to \':to\'.', ['from' => __($currentStatus), 'to' => __($newStatus)])],
             ]);
         }
 
@@ -408,7 +408,7 @@ class SalesInvoiceController extends Controller
 
         return response()->json([
             'data' => $result,
-            'message' => "Sales invoice status changed to '{$newStatus}'.",
+            'message' => __('Sales invoice status changed to \':status\'.', ['status' => __($newStatus)]),
         ]);
     }
 
@@ -469,7 +469,7 @@ class SalesInvoiceController extends Controller
         });
 
         return response()->json([
-            'message' => "{$cancelled} invoice(s) cancelled.".($skipped ? " {$skipped} skipped (not confirmed)." : ''),
+            'message' => __(':count invoice(s) cancelled.', ['count' => $cancelled]).($skipped ? ' '.__(':count skipped (not confirmed).', ['count' => $skipped]) : ''),
             'cancelled' => $cancelled,
             'skipped' => $skipped,
         ]);
@@ -498,16 +498,14 @@ class SalesInvoiceController extends Controller
         $templateSlug = $request->query('template');
 
         $service = app(InvoicePdfService::class);
-        $pdf = $service->generate($salesInvoice, $templateSlug);
+        $pdf = $service->download($salesInvoice, $templateSlug);
 
         // Mark as printed on first download
         if (! $salesInvoice->is_printed) {
             $salesInvoice->update(['is_printed' => true]);
         }
 
-        $filename = "Invoice-{$salesInvoice->invoice_number}.pdf";
-
-        return $pdf->download($filename);
+        return $pdf;
     }
 
     /**
@@ -558,7 +556,7 @@ class SalesInvoiceController extends Controller
         $this->authorize('delete', $salesInvoice);
 
         if ($salesInvoice->status !== 'draft') {
-            return response()->json(['message' => 'Only draft invoices can be deleted'], 422);
+            return response()->json(['message' => __('Only draft invoices can be deleted')], 422);
         }
 
         DB::transaction(function () use ($salesInvoice) {
@@ -566,6 +564,6 @@ class SalesInvoiceController extends Controller
             $salesInvoice->delete();
         });
 
-        return response()->json(['message' => 'Sales invoice deleted']);
+        return response()->json(['message' => __('Sales invoice deleted')]);
     }
 }

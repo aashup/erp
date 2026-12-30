@@ -7,6 +7,7 @@ import { useSync } from '@/hooks/useSync';
 import { errorMessage } from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
+import { tr } from '@/i18n';
 
 /** A failed save, shown in the form. A toast alone would be hidden behind an open Sheet. */
 export function ErrorText({ error }: { error: unknown }) {
@@ -60,7 +61,7 @@ export async function pickImage(field: string, aspect?: [number, number]): Promi
   if (picked.canceled) return null;
   const { uri, mimeType = 'image/jpeg', fileSize } = picked.assets[0];
   if (fileSize && fileSize > MAX_BYTES) {
-    toast.error('Choose a photo smaller than 2 MB');
+    toast.error(tr('Choose a photo smaller than 2 MB'));
     return null;
   }
   const data = new FormData();

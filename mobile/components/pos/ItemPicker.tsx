@@ -9,9 +9,11 @@ import { makeStyles, useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { Item } from '@/types';
 import { useItemGroups } from './usePosData';
+import { useT } from '@/hooks/useT';
 
 /** Items from the phone's copy, so it works the same with or without a connection. */
 export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number>; onAdd: (item: Item) => void; onScan: () => void }) {
+  const tr = useT();
   const colors = useColors();
   const styles = useStyles();
   const { data: items = [], isPending } = useItems();
@@ -31,14 +33,14 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
   return (
     <View style={{ flex: 1 }}>
       <Row style={{ paddingHorizontal: 12, gap: 0 }}>
-        <Input accessibilityLabel="Search items" placeholder="Name, SKU or HSN" value={text} onChangeText={setText} onSubmitEditing={submit}
+        <Input accessibilityLabel={tr('Search items')} placeholder={tr('Name, SKU or HSN')} value={text} onChangeText={setText} onSubmitEditing={submit}
           submitBehavior="submit" autoCorrect={false} autoCapitalize="none" containerStyle={{ flex: 1, marginBottom: 8 }} />
-        <IconButton icon="camera" label="Scan barcode" onPress={onScan} />
+        <IconButton icon="camera" label={tr('Scan barcode')} onPress={onScan} />
       </Row>
       {groups.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingBottom: 8 }}>
-          {[{ id: '', name: 'All' }, ...groups].map((g) => (
+          {[{ id: '', name: tr('All') }, ...groups].map((g) => (
             <Pressable key={g.id} accessibilityRole="button" accessibilityState={{ selected: g.id === group }} onPress={() => setGroup(g.id)}
               style={[styles.chip, g.id === group && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
               <Txt size={13} bold color={g.id === group ? colors.onFill : colors.text}>{g.name}</Txt>
@@ -48,14 +50,14 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
       ) : null}
       {isPending ? <Loading /> : (
         <FlatList data={shown} keyExtractor={(i) => i.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}
-          ListEmptyComponent={items.length ? <Message title="No items found" />
-            : !hasPermission('inventory.view') ? <Message title="Your role cannot see items" detail="Billing needs the “inventory view” permission. Ask your administrator." />
-              : <Message title="No items on this phone yet" detail="Sync once while online. After that, billing works without a connection."
-                  action={running ? undefined : 'Sync now'} onAction={sync} />}
+          ListEmptyComponent={items.length ? <Message title={tr('No items found')} />
+            : !hasPermission('inventory.view') ? <Message title={tr('Your role cannot see items')} detail={tr('Billing needs the “inventory view” permission. Ask your administrator.')} />
+              : <Message title={tr('No items on this phone yet')} detail={tr('Sync once while online. After that, billing works without a connection.')}
+                  action={running ? undefined : tr('Sync now')} onAction={sync} />}
           renderItem={({ item }) => {
             const left = stock.get(item.id) ?? 0;
             return (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Add ${item.name}`} onPress={() => onAdd(item)}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('Add {name}', { name: item.name })} onPress={() => onAdd(item)}
                 style={({ pressed }) => [styles.item, pressed && { backgroundColor: colors.primaryLight }]}>
                 <View style={{ flex: 1 }}>
                   <Txt bold numberOfLines={2}>{item.name}</Txt>
@@ -63,7 +65,7 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
                   <Txt bold color={colors.primary}>{item.selling_price == null ? '—' : formatCurrency(Number(item.selling_price))}</Txt>
-                  <Badge label={left > 0 ? `${Number(left.toFixed(3))} ${item.unit}` : 'Out'} tone={left > 0 ? 'success' : 'danger'} />
+                  <Badge label={left > 0 ? `${Number(left.toFixed(3))} ${item.unit}` : tr('Out')} tone={left > 0 ? 'success' : 'danger'} />
                 </View>
               </Pressable>
             );

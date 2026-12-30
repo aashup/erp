@@ -15,6 +15,7 @@ import { apiDateToLocalDate, dateToUtcIso, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import type { Party, SalesInvoice, SalesInvoiceLine } from '@/types';
 import { CustomerPicker, StockOnHand, plainDay } from './shared';
+import { useT } from '@/hooks/useT';
 
 const toDraft = (l: SalesInvoiceLine & { godown_id?: string | null }): DraftLine => ({
   ...emptyLine(l.godown_id ?? ''), item_id: l.item_id, batch_id: l.batch_id ?? '', quantity: String(Number(l.quantity)), unit: l.unit ?? '',
@@ -23,6 +24,7 @@ const toDraft = (l: SalesInvoiceLine & { godown_id?: string | null }): DraftLine
 
 /** New invoice, or a draft when `invoice` is given. */
 export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
+  const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
   const company = useAuthStore((s) => s.user?.company);
@@ -55,8 +57,8 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
       return { queued, id };
     },
     onSuccess: (saved) => {
-      if (saved.queued) toast.info("Saved on this phone. It will be sent when you're back online.");
-      else toast.success(invoice ? 'Invoice updated' : 'Invoice created');
+      if (saved.queued) toast.info(tr('Saved on this phone. It will be sent when you\'re back online.'));
+      else toast.success(invoice ? tr('Invoice updated') : tr('Invoice created'));
       queryClient.invalidateQueries();
       if (saved.queued) router.dismissTo('/sales/invoices');
       else if (invoice) router.dismissTo(`/sales/invoices/${saved.id}`);
@@ -68,8 +70,8 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
     const defaultGodown = (godowns.find((g) => g.is_default) ?? godowns[0])?.id ?? '';
     const ready = lines.map((l) => (l.godown_id ? l : { ...l, godown_id: defaultGodown }));
     const found = {
-      party: party ? undefined : 'Customer is required',
-      date: fy && (date < fy.start || date > fy.end) ? `Date must be within FY ${fy.label}` : undefined,
+      party: party ? undefined : tr('Customer is required'),
+      date: fy && (date < fy.start || date > fy.end) ? tr('Date must be within FY {year}', { year: fy.label }) : undefined,
       lines: linesError(ready, items),
     };
     setErrors(found);
@@ -77,20 +79,20 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
   };
 
   return (
-    <Screen title={invoice ? `Edit ${invoice.invoice_number}` : 'New invoice'}
+    <Screen title={invoice ? tr('Edit {invoice_number}', { invoice_number: invoice.invoice_number }) : tr('New invoice')}
       footer={<>
         {save.error ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errorMessage(save.error)}</Txt> : null}
-        <Button title={invoice ? 'Update invoice' : 'Save invoice'} loading={save.isPending} onPress={submit} />
+        <Button title={invoice ? tr('Update invoice') : tr('Save invoice')} loading={save.isPending} onPress={submit} />
       </>}>
       {/* Lines already entered keep their GST rate when the state changes; only the CGST/SGST/IGST split moves, as on the web */}
       <CustomerPicker party={party} error={errors.party} onChange={(p) => { setParty(p); setInterState(isInterState(company, p)); }} />
-      <Input label="Invoice number" value={number} onChangeText={setNumber} placeholder="Automatic" autoCapitalize="characters" autoCorrect={false} />
-      <DateField label="Invoice date" required value={date} onChange={setDate} error={errors.date} />
-      <DateField label="Due date" value={dueDate} onChange={setDueDate} allowClear />
-      <Toggle label="Inter-state sale" hint="IGST instead of CGST and SGST" value={interState} onChange={setInterState} />
+      <Input label={tr('Invoice number')} value={number} onChangeText={setNumber} placeholder={tr('Automatic')} autoCapitalize="characters" autoCorrect={false} />
+      <DateField label={tr('Invoice date')} required value={date} onChange={setDate} error={errors.date} />
+      <DateField label={tr('Due date')} value={dueDate} onChange={setDueDate} allowClear />
+      <Toggle label={tr('Inter-state sale')} hint={tr('IGST instead of CGST and SGST')} value={interState} onChange={setInterState} />
       <LineItemsEditor lines={lines} onChange={setLines} side="sale" interState={interState} error={errors.lines} />
       <StockOnHand lines={lines} byGodown />
-      <Input label="Notes" value={notes} onChangeText={setNotes} multiline />
+      <Input label={tr('Notes')} value={notes} onChangeText={setNotes} multiline />
     </Screen>
   );
 }

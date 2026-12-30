@@ -144,20 +144,20 @@ class LedgerController extends Controller
         $this->authorize('delete', $ledger);
 
         if ($ledger->is_system) {
-            return response()->json(['message' => 'System ledgers cannot be deleted.'], 422);
+            return response()->json(['message' => __('System ledgers cannot be deleted.')], 422);
         }
 
         // Deleting a ledger that has entries would leave the trial balance unequal
         if ($ledger->voucherLines()->exists()) {
-            return response()->json(['message' => 'This ledger has entries, so it cannot be deleted.'], 422);
+            return response()->json(['message' => __('This ledger has entries, so it cannot be deleted.')], 422);
         }
 
         if ($ledger->ledgerable_id && $ledger->ledgerable) {
-            return response()->json(['message' => 'This ledger belongs to a party or employee, so it cannot be deleted.'], 422);
+            return response()->json(['message' => __('This ledger belongs to a party or employee, so it cannot be deleted.')], 422);
         }
 
         $ledger->delete();
 
-        return response()->json(['message' => 'Ledger deleted']);
+        return response()->json(['message' => __('Ledger deleted')]);
     }
 }

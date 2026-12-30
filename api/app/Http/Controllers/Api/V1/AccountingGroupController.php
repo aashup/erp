@@ -75,7 +75,7 @@ class AccountingGroupController extends Controller
 
         $accountingGroup->delete();
 
-        return response()->json(['message' => 'Account deleted']);
+        return response()->json(['message' => __('Account deleted')]);
     }
 
     /**
@@ -90,7 +90,7 @@ class AccountingGroupController extends Controller
         $loaded = CompanySetting::getValue($companyId, 'default_groups_loaded');
         if ($loaded) {
             return response()->json([
-                'message' => "Default groups already loaded ({$loaded}).",
+                'message' => __('Default groups already loaded (:count).', ['count' => $loaded]),
             ], 422);
         }
 
@@ -104,7 +104,7 @@ class AccountingGroupController extends Controller
             ->get();
 
         return response()->json([
-            'message' => 'Tally default groups loaded successfully.',
+            'message' => __('Tally default groups loaded successfully.'),
             'loaded_preset' => 'tally',
             'data' => $accounts,
         ]);

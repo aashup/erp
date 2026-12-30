@@ -9,9 +9,11 @@ import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/store/authStore';
 import type { SalesInvoice } from '@/types';
 import { useSlipWidth } from './usePosData';
+import { useT } from '@/hooks/useT';
 
 /** Print and share actions. `busy` is the id of the bill being printed. */
 export function useSlipPrinter() {
+  const tr = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const company = useAuthStore((s) => s.user?.company);
   const { data: items = [] } = useItems();
@@ -19,7 +21,7 @@ export function useSlipPrinter() {
 
   const run = async (id: string, job: () => Promise<void>) => {
     setBusy(id);
-    try { await job(); } catch (e) { toast.error(`Could not print. ${errorMessage(e)}`); } finally { setBusy(null); }
+    try { await job(); } catch (e) { toast.error(tr('Could not print. {error}', { error: errorMessage(e) })); } finally { setBusy(null); }
   };
   return {
     busy,
@@ -27,7 +29,7 @@ export function useSlipPrinter() {
     printProvisional: (id: string, bill: CheckoutPayload, customer: string | null) => run(id, () => printHtml(
       provisionalSlipHtml(bill, { company, customer, widthMm, itemName: (itemId) => items.find((i) => i.id === itemId)?.name ?? 'Item' }), widthMm)),
     share: (bill: SalesInvoice) => {
-      Linking.openURL(whatsAppUrl(bill, apiBaseUrl())).catch(() => toast.error('Could not open WhatsApp.'));
+      Linking.openURL(whatsAppUrl(bill, apiBaseUrl())).catch(() => toast.error(tr('Could not open WhatsApp.')));
     },
   };
 }

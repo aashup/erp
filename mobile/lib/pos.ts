@@ -1,6 +1,7 @@
 import type { Batch, Company, Item, Party, SalesInvoice } from '@/types';
 import type { OutboxEntry } from './outbox';
 import { calcGST, calcRoundOff, formatCurrency, formatDate, formatTime, toNumber } from './utils';
+import { tr } from '@/i18n';
 
 export interface CartLine {
   key: string;
@@ -101,15 +102,15 @@ export const splitTotal = (split: PaymentForm['split']) => round2(Object.values(
 
 /** The payment part of a checkout, or the reason it cannot be taken yet. */
 export function buildPayment(form: PaymentForm, net: number, customer: Party | null): { error: string } | { body: PaymentBody } {
-  if (net < 1) return { error: 'The bill comes to ₹0 after rounding, so there is nothing to collect.' };
+  if (net < 1) return { error: tr('The bill comes to ₹0 after rounding, so there is nothing to collect.') };
   const { tab, references } = form;
 
   if (tab === 'post') {
-    return isRegistered(customer) ? { body: { post_payment: true } } : { error: 'Choose a customer to sell on credit.' };
+    return isRegistered(customer) ? { body: { post_payment: true } } : { error: tr('Choose a customer to sell on credit.') };
   }
   if (tab === 'cash') {
     const tendered = round2(toNumber(form.tendered));
-    if (tendered < net) return { error: `${formatCurrency(net - tendered)} still to collect` };
+    if (tendered < net) return { error: tr('{amount} still to collect', { amount: formatCurrency(net - tendered) }) };
     return { body: { payments: [{ mode: 'cash', amount: net, reference: '' }], amount_tendered: tendered, change_amount: round2(tendered - net) } };
   }
   if (tab !== 'split') {
@@ -119,11 +120,11 @@ export function buildPayment(form: PaymentForm, net: number, customer: Party | n
   const payments = (['cash', 'upi', 'card', 'lend'] as const)
     .map((mode) => ({ mode, amount: round2(toNumber(form.split[mode])), reference: mode === 'upi' || mode === 'card' ? references[mode].trim() : '' }))
     .filter((p) => p.amount !== 0);
-  if (payments.some((p) => p.amount < 0)) return { error: 'Amounts cannot be negative.' };
-  if (payments.some((p) => p.mode === 'lend') && !isRegistered(customer)) return { error: 'Choose a customer to lend to.' };
+  if (payments.some((p) => p.amount < 0)) return { error: tr('Amounts cannot be negative.') };
+  if (payments.some((p) => p.mode === 'lend') && !isRegistered(customer)) return { error: tr('Choose a customer to lend to.') };
   const left = round2(net - payments.reduce((s, p) => s + p.amount, 0));
-  if (left > 0) return { error: `${formatCurrency(left)} still to collect` };
-  if (left < 0) return { error: `${formatCurrency(-left)} more than the bill` };
+  if (left > 0) return { error: tr('{amount} still to collect', { amount: formatCurrency(left) }) };
+  if (left < 0) return { error: tr('{amount} more than the bill', { amount: formatCurrency(-left) }) };
   return { body: { payments, amount_tendered: payments.find((p) => p.mode === 'cash')?.amount ?? 0, change_amount: 0 } };
 }
 
@@ -223,7 +224,7 @@ table { width: 100%; border-collapse: collapse; } td, th { padding: 1px 2px; tex
 <h3>${e(company?.name ?? '')}</h3>
 ${[company?.address, company?.phone && `Ph: ${company.phone}`, company?.gstin && `GSTIN: ${company.gstin}`].filter(Boolean).map((x) => `<p>${e(x)}</p>`).join('')}
 <p class="note">Provisional - invoice number pending</p>
-<p>${e(formatDate(bill.invoice_date))}, ${e(formatTime(bill.invoice_date))}</p>
+<p>${e(formatDate(bill.invoice_date, 'en-IN'))}, ${e(formatTime(bill.invoice_date, 'en-IN'))}</p>
 <p>${e(opts.customer ?? WALK_IN)}</p>
 <table><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amt</th></tr>
 ${lines.map((l) => `<tr><td>${e(l.name)}</td><td class="r">${e(l.quantity)} ${e(l.unit)}</td><td class="r">${money(l.rate)}</td><td class="r">${money(lineAmounts(l, bill.is_inter_state).taxable)}</td></tr>`).join('\n')}
@@ -245,7 +246,7 @@ export function whatsAppUrl(bill: SalesInvoice, apiBase: string): string {
     `*Invoice ${bill.invoice_number}*`,
     isRegistered(bill.party) ? `Customer: ${bill.party!.name}` : null,
     `Amount: ${formatCurrency(calcRoundOff(Number(bill.grand_total)).netPayable)}`,
-    `Date: ${formatDate(bill.invoice_date)}`,
+    `Date: ${formatDate(bill.invoice_date, 'en-IN')}`,
     bill.share_token ? `\nView and download the invoice:\n${apiBase}/api/v1/public/invoices/${bill.share_token}` : null,
     '\nThank you for your business!',
   ].filter(Boolean).join('\n');

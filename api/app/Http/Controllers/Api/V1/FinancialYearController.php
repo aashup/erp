@@ -106,16 +106,16 @@ class FinancialYearController extends Controller
         $this->authorize('delete', $financialYear);
 
         if ($financialYear->is_current) {
-            return response()->json(['message' => 'Cannot delete the current financial year.'], 422);
+            return response()->json(['message' => __('Cannot delete the current financial year.')], 422);
         }
 
         if ($financialYear->vouchers()->exists()) {
-            return response()->json(['message' => 'Cannot delete — vouchers exist in this financial year.'], 422);
+            return response()->json(['message' => __('Cannot delete — vouchers exist in this financial year.')], 422);
         }
 
         $financialYear->delete();
 
-        return response()->json(['message' => 'Financial year deleted']);
+        return response()->json(['message' => __('Financial year deleted')]);
     }
 
     /**
@@ -136,7 +136,7 @@ class FinancialYearController extends Controller
         });
 
         return response()->json([
-            'message' => "Financial year {$financialYear->label} set as current.",
+            'message' => __('Financial year :label set as current.', ['label' => $financialYear->label]),
             'data' => $financialYear->fresh(),
         ]);
     }

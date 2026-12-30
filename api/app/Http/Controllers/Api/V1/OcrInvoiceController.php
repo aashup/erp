@@ -18,7 +18,7 @@ class OcrInvoiceController extends Controller
         $user = $request->user();
 
         if (! $user->hasPermissionTo('purchase.create')) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            return response()->json(['message' => __('Unauthorized')], 403);
         }
 
         $request->validate([
@@ -32,7 +32,7 @@ class OcrInvoiceController extends Controller
 
         if (empty($apiKey)) {
             return response()->json([
-                'message' => 'OCR API key not configured. Go to Settings → Base and add your OpenAI API key.',
+                'message' => __('OCR API key not configured. Go to Settings → Base and add your OpenAI API key.'),
             ], 422);
         }
 
@@ -96,7 +96,7 @@ class OcrInvoiceController extends Controller
                 ]);
 
                 return response()->json([
-                    'message' => 'OCR service error. Please check your API key and try again.',
+                    'message' => __('OCR service error. Please check your API key and try again.'),
                 ], 502);
             }
 
@@ -135,7 +135,7 @@ class OcrInvoiceController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'OCR request failed: '.$e->getMessage(),
+                'message' => __('OCR request failed: :reason', ['reason' => $e->getMessage()]),
             ], 500);
         }
     }

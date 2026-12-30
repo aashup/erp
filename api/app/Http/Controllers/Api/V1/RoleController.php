@@ -84,12 +84,12 @@ class RoleController extends Controller
 
         $systemRoles = ['admin', 'manager', 'accountant', 'salesman'];
         if (in_array($role->name, $systemRoles)) {
-            return response()->json(['message' => 'Cannot delete system roles'], 403);
+            return response()->json(['message' => __('Cannot delete system roles')], 403);
         }
 
         $role->delete();
 
-        return response()->json(['message' => 'Role deleted']);
+        return response()->json(['message' => __('Role deleted')]);
     }
 
     public function permissions(): JsonResponse

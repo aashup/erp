@@ -5,12 +5,14 @@ import { Button, Card, Input, Loading, Message, Row, Screen, Toggle, Txt } from 
 import { errorMessage } from '@/lib/axios';
 import type { Role } from '@/types';
 import { ErrorText, useSave, useLeave } from './form';
+import { useT } from '@/hooks/useT';
 
 /** The API refuses to delete these, and the web keeps their names fixed. */
 export const SYSTEM_ROLES = ['admin', 'manager', 'accountant', 'salesman'];
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function RoleForm({ role }: { role?: Role }) {
+  const tr = useT();
   const leave = useLeave('/groups');
   const system = !!role && SYSTEM_ROLES.includes(role.name);
   const [name, setName] = useState(role?.name ?? '');
@@ -29,25 +31,25 @@ export function RoleForm({ role }: { role?: Role }) {
   const save = useSave(() => {
     const permissions = [...chosen];
     return role ? rolesApi.update(role.uuid, system ? { permissions } : { name: name.trim(), permissions }) : rolesApi.create({ name: name.trim(), permissions });
-  }, { keys: ['roles'], message: 'Group saved', onDone: leave });
+  }, { keys: ['roles'], message: tr('Group saved'), onDone: leave });
 
   return (
-    <Screen title={role ? 'Edit group' : 'New group'}
-      footer={<Button title="Save" loading={save.isPending} disabled={!name.trim() || !chosen.size || !groups.data} onPress={() => save.mutate()} />}>
-      <Input label="Group name" required value={name} onChangeText={setName} editable={!system} autoCapitalize="none" />
+    <Screen title={role ? tr('Edit group') : tr('New group')}
+      footer={<Button title={tr('Save')} loading={save.isPending} disabled={!name.trim() || !chosen.size || !groups.data} onPress={() => save.mutate()} />}>
+      <Input label={tr('Group name')} required value={name} onChangeText={setName} editable={!system} autoCapitalize="none" />
       <ErrorText error={save.error} />
       {groups.isPending ? <Loading /> : groups.isError
-        ? <Message title="Could not load permissions" detail={errorMessage(groups.error)} action="Try again" onAction={() => groups.refetch()} />
+        ? <Message title={tr('Could not load permissions')} detail={errorMessage(groups.error)} action={tr('Try again')} onAction={() => groups.refetch()} />
         : <>
           <Row style={{ marginBottom: 10 }}>
-            <Button small variant="secondary" title="Select all" style={{ flex: 1 }} onPress={() => change(all.map((p) => p.uuid), true)} />
-            <Button small variant="secondary" title="Clear all" style={{ flex: 1 }} onPress={() => setChosen(new Set())} />
+            <Button small variant="secondary" title={tr('Select all')} style={{ flex: 1 }} onPress={() => change(all.map((p) => p.uuid), true)} />
+            <Button small variant="secondary" title={tr('Clear all')} style={{ flex: 1 }} onPress={() => setChosen(new Set())} />
           </Row>
           {Object.entries(groups.data).map(([module, permissions]) => (
             <Card key={module}>
-              <Row><Txt bold>{title(module)}</Txt><Txt muted size={13}>{permissions.filter((p) => chosen.has(p.uuid)).length} of {permissions.length}</Txt></Row>
+              <Row><Txt bold>{tr(title(module))}</Txt><Txt muted size={13}>{tr('{count} of {count2}', { count: permissions.filter((p) => chosen.has(p.uuid)).length, count2: permissions.length })}</Txt></Row>
               {permissions.map((p) => (
-                <Toggle key={p.uuid} label={title(p.name.split('.').slice(1).join(' ') || p.name)} value={chosen.has(p.uuid)} onChange={(on) => change([p.uuid], on)} />
+                <Toggle key={p.uuid} label={tr(`${title(p.name.split('.').slice(1).join(' ') || p.name)}##permission`)} value={chosen.has(p.uuid)} onChange={(on) => change([p.uuid], on)} />
               ))}
             </Card>
           ))}

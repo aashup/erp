@@ -80,7 +80,7 @@ class SalesOrderController extends Controller
             $fy = FinancialYear::forDate($request->user()->company_id, $validated['so_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['so_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['so_date' => __('No financial year found for the selected date')]);
             }
 
             $validated['financial_year_id'] = $fy->id;
@@ -93,7 +93,7 @@ class SalesOrderController extends Controller
                     ->first();
 
                 if (! $counter) {
-                    throw ValidationException::withMessages(['so_date' => 'Document counter not initialized for this financial year']);
+                    throw ValidationException::withMessages(['so_date' => __('Document counter not initialized for this financial year')]);
                 }
 
                 $nextNumber = $counter->getAndIncrementCounter(
@@ -150,7 +150,7 @@ class SalesOrderController extends Controller
         $this->authorize('update', $salesOrder);
 
         if ($salesOrder->status !== 'draft') {
-            return response()->json(['message' => 'Only draft SOs can be edited'], 422);
+            return response()->json(['message' => __('Only draft SOs can be edited')], 422);
         }
 
         $validated = $request->validate([
@@ -198,7 +198,7 @@ class SalesOrderController extends Controller
 
         if (! in_array($newStatus, $allowedTransitions[$currentStatus] ?? [])) {
             throw ValidationException::withMessages([
-                'status' => ["Cannot change status from '{$currentStatus}' to '{$newStatus}'."],
+                'status' => [__('Cannot change status from \':from\' to \':to\'.', ['from' => __($currentStatus), 'to' => __($newStatus)])],
             ]);
         }
 
@@ -229,7 +229,7 @@ class SalesOrderController extends Controller
 
         return response()->json([
             'data' => $result,
-            'message' => "Sales order status changed to '{$newStatus}'.",
+            'message' => __('Sales order status changed to \':status\'.', ['status' => __($newStatus)]),
         ]);
     }
 
@@ -254,7 +254,7 @@ class SalesOrderController extends Controller
         $fyId = $so->financial_year_id ?? FinancialYear::forDate($so->company_id, $so->so_date)?->id;
 
         if (! $fyId) {
-            throw ValidationException::withMessages(['invoice_date' => 'No financial year found for invoice date']);
+            throw ValidationException::withMessages(['invoice_date' => __('No financial year found for invoice date')]);
         }
 
         $counter = DocumentCounter::where('company_id', $so->company_id)
@@ -263,7 +263,7 @@ class SalesOrderController extends Controller
             ->first();
 
         if (! $counter) {
-            throw ValidationException::withMessages(['invoice_date' => 'Document counter not initialized']);
+            throw ValidationException::withMessages(['invoice_date' => __('Document counter not initialized')]);
         }
 
         $nextNumber = $counter->getAndIncrementCounter($so->company_id, $fyId, 'sales_invoice');
@@ -347,11 +347,11 @@ class SalesOrderController extends Controller
         $this->authorize('delete', $salesOrder);
 
         if ($salesOrder->status !== 'draft') {
-            return response()->json(['message' => 'Only draft SOs can be deleted'], 422);
+            return response()->json(['message' => __('Only draft SOs can be deleted')], 422);
         }
 
         $salesOrder->delete();
 
-        return response()->json(['message' => 'Sales order deleted']);
+        return response()->json(['message' => __('Sales order deleted')]);
     }
 }

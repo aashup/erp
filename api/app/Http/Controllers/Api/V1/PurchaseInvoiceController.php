@@ -97,7 +97,7 @@ class PurchaseInvoiceController extends Controller
             $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['invoice_date' => __('No financial year found for the selected date')]);
             }
 
             $validated['financial_year_id'] = $fy->id;
@@ -110,7 +110,7 @@ class PurchaseInvoiceController extends Controller
                     ->first();
 
                 if (! $counter) {
-                    throw ValidationException::withMessages(['invoice_date' => 'Document counter not initialized for this financial year']);
+                    throw ValidationException::withMessages(['invoice_date' => __('Document counter not initialized for this financial year')]);
                 }
 
                 $nextNumber = $counter->getAndIncrementCounter(
@@ -181,11 +181,11 @@ class PurchaseInvoiceController extends Controller
             $voucher = app(AccountingService::class)->postPurchaseInvoice($invoice, $request->user()->id);
 
             if (! $voucher) {
-                throw new \RuntimeException(
+                throw new \RuntimeException(__(
                     'Purchase invoice cannot be saved: journal entry could not be created. '.
                     'Ensure the vendor has a creditor ledger, purchase_account ledger exists, '.
                     'and a financial year covers the invoice date.'
-                );
+                ));
             }
 
             return $invoice;
@@ -208,7 +208,7 @@ class PurchaseInvoiceController extends Controller
         $this->authorize('update', $purchaseInvoice);
 
         if ($purchaseInvoice->status !== 'draft') {
-            return response()->json(['message' => 'Only draft invoices can be edited'], 422);
+            return response()->json(['message' => __('Only draft invoices can be edited')], 422);
         }
 
         $validated = $request->validate([
@@ -239,7 +239,7 @@ class PurchaseInvoiceController extends Controller
             $fy = FinancialYear::forDate($request->user()->company_id, $validated['invoice_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['invoice_date' => __('No financial year found for the selected date')]);
             }
 
             $purchaseInvoice->update([
@@ -330,12 +330,12 @@ class PurchaseInvoiceController extends Controller
         $this->authorize('delete', $purchaseInvoice);
 
         if ($purchaseInvoice->status !== 'draft') {
-            return response()->json(['message' => 'Only draft invoices can be deleted'], 422);
+            return response()->json(['message' => __('Only draft invoices can be deleted')], 422);
         }
 
         $purchaseInvoice->delete();
 
-        return response()->json(['message' => 'Purchase invoice deleted']);
+        return response()->json(['message' => __('Purchase invoice deleted')]);
     }
 
     public function bulkCancel(Request $request): JsonResponse
@@ -403,7 +403,7 @@ class PurchaseInvoiceController extends Controller
         });
 
         return response()->json([
-            'message' => "{$cancelled} invoice(s) cancelled.".($skipped ? " {$skipped} skipped (not confirmed)." : ''),
+            'message' => __(':count invoice(s) cancelled.', ['count' => $cancelled]).($skipped ? ' '.__(':count skipped (not confirmed).', ['count' => $skipped]) : ''),
             'cancelled' => $cancelled,
             'skipped' => $skipped,
         ]);

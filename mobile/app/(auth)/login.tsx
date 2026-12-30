@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Device from 'expo-device';
 import { useRouter } from 'expo-router';
@@ -8,8 +8,13 @@ import { Button, Input, KeyboardArea, Txt } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
 import { useAuthStore } from '@/store/authStore';
+import { useT } from '@/hooks/useT';
+import { currentLanguage } from '@/i18n';
+import { useLanguageStore } from '@/store/languageStore';
 
 export default function Login() {
+  const tr = useT();
+  const choose = useLanguageStore((s) => s.choose);
   const colors = useColors();
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
@@ -19,7 +24,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    if (!email.trim() || !password) return setError('Enter your email and password');
+    if (!email.trim() || !password) return setError(tr('Enter your email and password'));
     setBusy(true);
     setError('');
     try {
@@ -37,13 +42,16 @@ export default function Login() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <KeyboardArea>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
-          <Txt bold size={28}>Sign in</Txt>
-          <Txt muted style={{ marginTop: 4, marginBottom: 24 }}>Use the same account as the web app.</Txt>
-          <Input label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" />
-          <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" />
+          <Txt bold size={28}>{tr('Sign in')}</Txt>
+          <Txt muted style={{ marginTop: 4, marginBottom: 24 }}>{tr('Use the same account as the web app.')}</Txt>
+          <Input label={tr('Email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" />
+          <Input label={tr('Password')} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" />
           {error ? <Txt color={colors.danger} style={{ marginBottom: 12 }}>{error}</Txt> : null}
-          <Button title="Sign in" onPress={submit} loading={busy} />
-          <Button title="Create a company" variant="secondary" onPress={() => router.push('/register')} style={{ marginTop: 12 }} />
+          <Button title={tr('Sign in')} onPress={submit} loading={busy} />
+          <Button title={tr('Create a company')} variant="secondary" onPress={() => router.push('/register')} style={{ marginTop: 12 }} />
+          <Pressable accessibilityRole="button" onPress={() => choose(currentLanguage() === 'hi' ? 'en' : 'hi')} style={{ alignSelf: 'center', padding: 12, marginTop: 12 }}>
+            <Txt color={colors.primary}>{currentLanguage() === 'hi' ? 'English' : 'हिंदी'}</Txt>
+          </Pressable>
         </ScrollView>
       </KeyboardArea>
     </SafeAreaView>

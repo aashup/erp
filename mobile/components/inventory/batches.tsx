@@ -9,11 +9,13 @@ import { formatCurrency, formatDate, todayLocalDate } from '@/lib/utils';
 import type { Batch } from '@/types';
 import { FormSheet } from './FormSheet';
 import { removeLocally, useRefreshMasters } from './masters';
+import { useT } from '@/hooks/useT';
+import { msg, tr } from '@/i18n';
 
 export type ExpiryStatus = 'expired' | 'soon' | 'ok' | 'none';
 export const EXPIRY: Record<ExpiryStatus, { label: string; tone: Tone }> = {
-  expired: { label: 'Expired', tone: 'danger' }, soon: { label: 'Expiring soon', tone: 'warning' },
-  ok: { label: 'OK', tone: 'success' }, none: { label: 'No expiry', tone: 'neutral' },
+  expired: { label: msg('Expired'), tone: 'danger' }, soon: { label: msg('Expiring soon'), tone: 'warning' },
+  ok: { label: msg('OK'), tone: 'success' }, none: { label: msg('No expiry'), tone: 'neutral' },
 };
 
 /** Batch dates are plain calendar dates, saved by the web app without a time zone. */
@@ -29,25 +31,27 @@ const showDay = (iso: string | null) => (iso ? formatDate(`${day(iso)}T00:00:00`
 const showPrice = (price: number | null) => (price == null ? '—' : formatCurrency(Number(price)));
 
 export function ExpiryWarning({ batches }: { batches: Batch[] }) {
+  const tr = useT();
   const colors = useColors();
   const count = (s: ExpiryStatus) => batches.filter((b) => expiryStatus(b.expiry_date) === s).length;
   const [expired, soon] = [count('expired'), count('soon')];
   if (!expired && !soon) return null;
   return (
     <Card style={{ backgroundColor: expired ? colors.dangerLight : colors.warningLight }}>
-      {expired ? <Txt bold color={colors.danger}>{expired} expired</Txt> : null}
-      {soon ? <Txt bold color={colors.warning}>{soon} expiring within 30 days</Txt> : null}
+      {expired ? <Txt bold color={colors.danger}>{tr('{expired} expired', { expired })}</Txt> : null}
+      {soon ? <Txt bold color={colors.warning}>{tr('{soon} expiring within 30 days', { soon })}</Txt> : null}
     </Card>
   );
 }
 
 export function BatchCard({ batch, unit, title, onEdit }: { batch: Batch; unit?: string; title?: string; onEdit: () => void }) {
+  const tr = useT();
   const colors = useColors();
   const refresh = useRefreshMasters();
   const remove = useMutation({
     mutationFn: () => batchesApi.delete(batch.id),
     onSuccess: async () => {
-      toast.success('Batch deleted');
+      toast.success(tr('Batch deleted'));
       // Sync does not report deleted batches
       await removeLocally('batches', batch.id);
       refresh();
@@ -57,15 +61,15 @@ export function BatchCard({ batch, unit, title, onEdit }: { batch: Batch; unit?:
   return (
     <Card>
       <Row><Txt bold style={{ flex: 1 }}>{title ?? batch.batch_number}</Txt><Badge {...status} /></Row>
-      {title ? <Txt>Batch {batch.batch_number}</Txt> : null}
-      <Txt muted size={13}>Made {showDay(batch.manufacturing_date)} · Expires {showDay(batch.expiry_date)}</Txt>
-      <Txt muted size={13}>Buy {showPrice(batch.purchase_price)} · Sell {showPrice(batch.selling_price)}</Txt>
+      {title ? <Txt>{tr('Batch {batch_number}', { batch_number: batch.batch_number })}</Txt> : null}
+      <Txt muted size={13}>{tr('Made {manufacturing_date} · Expires {expiry_date}', { manufacturing_date: showDay(batch.manufacturing_date), expiry_date: showDay(batch.expiry_date) })}</Txt>
+      <Txt muted size={13}>{tr('Buy {purchase_price} · Sell {selling_price}', { purchase_price: showPrice(batch.purchase_price), selling_price: showPrice(batch.selling_price) })}</Txt>
       <Row>
-        <Txt bold style={{ flex: 1 }}>Stock: {Number(batch.current_stock ?? 0)} {unit ?? ''}</Txt>
-        <CanAccess permission="inventory.edit"><IconButton icon="edit-2" label={`Edit batch ${batch.batch_number}`} onPress={onEdit} /></CanAccess>
+        <Txt bold style={{ flex: 1 }}>{tr('Stock: {current_stock} {unit}', { current_stock: Number(batch.current_stock ?? 0), unit: unit ?? '' })}</Txt>
+        <CanAccess permission="inventory.edit"><IconButton icon="edit-2" label={tr('Edit batch {batch_number}', { batch_number: batch.batch_number })} onPress={onEdit} /></CanAccess>
         <CanAccess permission="inventory.delete">
-          <IconButton icon="trash-2" label={`Delete batch ${batch.batch_number}`} color={colors.danger} disabled={remove.isPending}
-            onPress={() => confirm(`Delete batch ${batch.batch_number}?`, 'This cannot be undone. A batch with stock cannot be deleted.', 'Delete', () => remove.mutate())} />
+          <IconButton icon="trash-2" label={tr('Delete batch {batch_number}', { batch_number: batch.batch_number })} color={colors.danger} disabled={remove.isPending}
+            onPress={() => confirm(tr('Delete batch {batch_number}?', { batch_number: batch.batch_number }), tr('This cannot be undone. A batch with stock cannot be deleted.'), tr('Delete'), () => remove.mutate())} />
         </CanAccess>
       </Row>
     </Card>
@@ -74,6 +78,7 @@ export function BatchCard({ batch, unit, title, onEdit }: { batch: Batch; unit?:
 
 /** Without itemId the form also asks for the item. */
 export function BatchFormSheet({ itemId, batch, onClose }: { itemId?: string; batch?: Batch; onClose: () => void }) {
+  const tr = useT();
   const { data: items = [] } = useItems();
   const [item, setItem] = useState(itemId ?? batch?.item_id ?? '');
   const [number, setNumber] = useState(batch?.batch_number ?? '');
@@ -89,16 +94,16 @@ export function BatchFormSheet({ itemId, batch, onClose }: { itemId?: string; ba
   };
   return (
     // The API asks for the edit permission to add a batch: it counts as a change to the item
-    <FormSheet title={batch ? 'Edit batch' : 'New batch'} permission="inventory.edit" invalid={!item || !number.trim() || badDates}
-      save={save} success={batch ? 'Batch updated' : 'Batch added'} onClose={onClose}>
+    <FormSheet title={batch ? tr('Edit batch') : tr('New batch')} permission="inventory.edit" invalid={!item || !number.trim() || badDates}
+      save={save} success={batch ? tr('Batch updated') : tr('Batch added')} onClose={onClose}>
       {itemId || batch ? null : (
-        <Select label="Item" required value={item} onChange={setItem} options={items.filter((i) => i.is_batch_tracked).map((i) => ({ value: i.id, label: i.name, subtitle: i.sku ?? '' }))} />
+        <Select label={tr('Item')} required value={item} onChange={setItem} options={items.filter((i) => i.is_batch_tracked).map((i) => ({ value: i.id, label: i.name, subtitle: i.sku ?? '' }))} />
       )}
-      <Input label="Batch number" required value={number} onChangeText={setNumber} autoCapitalize="characters" autoCorrect={false} maxLength={100} />
-      <DateField label="Manufacturing date" value={made} onChange={setMade} allowClear />
-      <DateField label="Expiry date" value={expiry} onChange={setExpiry} allowClear error={badDates ? 'Expiry must be on or after the manufacturing date' : undefined} />
-      <NumberInput label="Purchase price (₹)" value={buy} onChangeText={setBuy} />
-      <NumberInput label="Selling price (₹)" value={sell} onChangeText={setSell} />
+      <Input label={tr('Batch number')} required value={number} onChangeText={setNumber} autoCapitalize="characters" autoCorrect={false} maxLength={100} />
+      <DateField label={tr('Manufacturing date')} value={made} onChange={setMade} allowClear />
+      <DateField label={tr('Expiry date')} value={expiry} onChange={setExpiry} allowClear error={badDates ? tr('Expiry must be on or after the manufacturing date') : undefined} />
+      <NumberInput label={tr('Purchase price (₹)')} value={buy} onChangeText={setBuy} />
+      <NumberInput label={tr('Selling price (₹)')} value={sell} onChangeText={setSell} />
     </FormSheet>
   );
 }

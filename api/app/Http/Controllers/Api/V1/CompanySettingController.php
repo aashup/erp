@@ -47,7 +47,7 @@ class CompanySettingController extends Controller
         foreach (array_keys($settings) as $key) {
             if (in_array($key, self::READ_ONLY_KEYS, true)) {
                 throw ValidationException::withMessages([
-                    "settings.{$key}" => 'This setting cannot be changed directly.',
+                    "settings.{$key}" => __('This setting cannot be changed directly.'),
                 ]);
             }
 
@@ -75,7 +75,7 @@ class CompanySettingController extends Controller
 
                 if ($normalizedUnits === []) {
                     throw ValidationException::withMessages([
-                        'settings.item_units' => 'At least one item unit is required.',
+                        'settings.item_units' => __('At least one item unit is required.'),
                     ]);
                 }
 
@@ -86,7 +86,7 @@ class CompanySettingController extends Controller
 
             if ($value !== null && (! is_string($value) || mb_strlen($value) > 1000)) {
                 throw ValidationException::withMessages([
-                    "settings.{$key}" => 'This setting must be a string up to 1000 characters.',
+                    "settings.{$key}" => __('This setting must be a string up to 1000 characters.'),
                 ]);
             }
 
@@ -94,7 +94,7 @@ class CompanySettingController extends Controller
         }
 
         return response()->json([
-            'message' => 'Settings updated successfully',
+            'message' => __('Settings updated successfully'),
             'data' => $this->maskSecrets(CompanySetting::getFormattedSettings($companyId)),
         ]);
     }

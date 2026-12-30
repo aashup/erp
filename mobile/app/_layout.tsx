@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
@@ -13,7 +14,9 @@ import { reportCrash, sendCrashReports, setCrashPage } from '@/lib/crashReport';
 import { session } from '@/lib/session';
 import { toast } from '@/lib/toast';
 import { useAuthStore } from '@/store/authStore';
+import { useLanguageStore } from '@/store/languageStore';
 import { useThemeStore } from '@/store/themeStore';
+import { tr } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -29,7 +32,7 @@ session.onExpired = () => {
   if (!session.token) return; // several requests can fail at once
   queryClient.clear();
   useAuthStore.getState().logout();
-  toast.error('Your session has ended. Please sign in again.');
+  toast.error(tr('Your session has ended. Please sign in again.'));
 };
 
 export default function RootLayout() {
@@ -40,7 +43,9 @@ function Root() {
   const { ready, isAuthenticated, user, loadAuth } = useAuthStore();
 
   const { dark, colors, load: loadTheme } = useThemeStore();
+  const { load: loadLanguage, follow } = useLanguageStore();
   const [themeReady, setThemeReady] = useState(false);
+  const [languageReady, setLanguageReady] = useState(false);
   const online = useOnlineStatus();
   const pathname = usePathname();
 
@@ -48,13 +53,16 @@ function Root() {
   useEffect(() => { if (ready && online) sendCrashReports(); }, [ready, online]); // from the last run, or while offline
   useEffect(() => { loadAuth().catch((e) => reportCrash(e, 'error')); }, [loadAuth]);
   useEffect(() => { loadTheme().catch(() => undefined).finally(() => setThemeReady(true)); }, [loadTheme]);
+  useEffect(() => { loadLanguage().catch(() => undefined).finally(() => setLanguageReady(true)); }, [loadLanguage]);
+  // The phone's language may have been changed while the app was in the background
+  useEffect(() => { const s = AppState.addEventListener('change', (state) => { if (state === 'active') follow(); }); return () => s.remove(); }, [follow]);
   // Behind the screens; the phone remembers it for the next start
   useEffect(() => { if (themeReady) SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined); }, [themeReady, colors.bg]);
-  useEffect(() => { if (ready && themeReady) SplashScreen.hideAsync(); }, [ready, themeReady]);
+  useEffect(() => { if (ready && themeReady && languageReady) SplashScreen.hideAsync(); }, [ready, themeReady, languageReady]);
   // Never show one user's data to the next
   useEffect(() => () => queryClient.clear(), [user?.id]);
 
-  if (!ready || !themeReady) return null;
+  if (!ready || !themeReady || !languageReady) return null;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

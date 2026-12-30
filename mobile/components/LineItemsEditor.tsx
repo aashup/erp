@@ -5,6 +5,7 @@ import { applyItem, emptyLine, invoiceTotals, lineTaxable, type DraftLine } from
 import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Button, Card, IconButton, KeyValue, NumberInput, Row, Select, Sheet, Txt } from './ui';
+import { useT } from '@/hooks/useT';
 
 /** Item lines for invoices and orders: a list of cards, each edited in its own sheet. */
 export function LineItemsEditor({ lines, onChange, side, interState, batches = true, godown = true, error }: {
@@ -12,6 +13,7 @@ export function LineItemsEditor({ lines, onChange, side, interState, batches = t
   /** Set false for orders, which have no batch or godown. */
   batches?: boolean; godown?: boolean; error?: string | null;
 }) {
+  const tr = useT();
   const colors = useColors();
   const { data: items = [] } = useItems();
   const { data: godowns = [] } = useGodowns();
@@ -30,27 +32,24 @@ export function LineItemsEditor({ lines, onChange, side, interState, batches = t
       {lines.map((line) => (
         <Card key={line.key} onPress={() => setEditing(line)}>
           <Row>
-            <Txt bold style={{ flex: 1 }}>{names.get(line.item_id)?.name ?? 'Unknown item'}</Txt>
-            <IconButton icon="trash-2" label={`Remove ${names.get(line.item_id)?.name ?? 'item'}`} onPress={() => onChange(lines.filter((l) => l.key !== line.key))} />
+            <Txt bold style={{ flex: 1 }}>{names.get(line.item_id)?.name ?? tr('Unknown item')}</Txt>
+            <IconButton icon="trash-2" label={tr('Remove {name}', { name: names.get(line.item_id)?.name ?? 'item' })} onPress={() => onChange(lines.filter((l) => l.key !== line.key))} />
           </Row>
           <Row>
-            <Txt muted size={13} style={{ flex: 1 }}>
-              {line.quantity || 0} {line.unit}{line.conversion_factor !== 1 ? ` (×${line.conversion_factor})` : ''} @ ₹{line.rate || 0}
-              {line.discount_percent ? `, ${line.discount_percent}% off` : ''}, GST {line.gst_rate || 0}%
-            </Txt>
+            <Txt muted size={13} style={{ flex: 1 }}>{tr('{quantity} {unit}{conversion_factor} @ ₹{rate}{discount_percent}, GST {gst_rate}%', { quantity: line.quantity || 0, unit: line.unit, conversion_factor: line.conversion_factor !== 1 ? ` (×${line.conversion_factor})` : '', rate: line.rate || 0, discount_percent: line.discount_percent ? tr(', {discount_percent}% off', { discount_percent: line.discount_percent }) : '', gst_rate: line.gst_rate || 0 })}</Txt>
             <Txt bold>{formatCurrency(lineTaxable(line))}</Txt>
           </Row>
         </Card>
       ))}
       {error ? <Txt size={13} color={colors.danger} style={{ marginBottom: 8 }}>{error}</Txt> : null}
-      <Button title="Add item" icon="plus" variant="secondary" onPress={() => setEditing(emptyLine(defaultGodown))} />
+      <Button title={tr('Add item')} icon="plus" variant="secondary" onPress={() => setEditing(emptyLine(defaultGodown))} />
 
       <Card style={{ marginTop: 12 }}>
-        <KeyValue label="Taxable" value={formatCurrency(totals.taxable)} />
-        {interState ? <KeyValue label="IGST" value={formatCurrency(totals.igst)} /> : (
-          <><KeyValue label="CGST" value={formatCurrency(totals.cgst)} /><KeyValue label="SGST" value={formatCurrency(totals.sgst)} /></>
+        <KeyValue label={tr('Taxable')} value={formatCurrency(totals.taxable)} />
+        {interState ? <KeyValue label={tr('IGST')} value={formatCurrency(totals.igst)} /> : (
+          <><KeyValue label={tr('CGST')} value={formatCurrency(totals.cgst)} /><KeyValue label={tr('SGST')} value={formatCurrency(totals.sgst)} /></>
         )}
-        <KeyValue bold label="Total" value={formatCurrency(totals.grand)} />
+        <KeyValue bold label={tr('Total')} value={formatCurrency(totals.grand)} />
       </Card>
 
       {editing ? (
@@ -65,6 +64,7 @@ function LineSheet({ line, side, interState, showBatch, showGodown, usedItems, o
   line: DraftLine; side: 'sale' | 'purchase'; interState: boolean; showBatch: boolean; showGodown: boolean;
   usedItems: string[]; onClose: () => void; onSave: (line: DraftLine) => void;
 }) {
+  const tr = useT();
   const [draft, setDraft] = useState(line);
   const { data: items = [] } = useItems();
   const { data: godowns = [] } = useGodowns();
@@ -84,28 +84,28 @@ function LineSheet({ line, side, interState, showBatch, showGodown, usedItems, o
   };
 
   return (
-    <Sheet visible title="Item" onClose={onClose}
-      footer={<Button title="Done" disabled={!draft.item_id} onPress={() => onSave(draft)} />}>
-      <Select label="Item" required value={draft.item_id} onChange={pickItem}
+    <Sheet visible title={tr('Item')} onClose={onClose}
+      footer={<Button title={tr('Done')} disabled={!draft.item_id} onPress={() => onSave(draft)} />}>
+      <Select label={tr('Item')} required value={draft.item_id} onChange={pickItem}
         options={items.filter((i) => showBatch || !usedItems.includes(i.id)).map((i) => ({ value: i.id, label: i.name, subtitle: i.sku ?? i.hsn_code ?? '' }))} />
-      {showGodown ? <Select label="Godown" required value={draft.godown_id} onChange={(godown_id) => set({ godown_id })} options={godowns.map((g) => ({ value: g.id, label: g.name }))} /> : null}
+      {showGodown ? <Select label={tr('Godown')} required value={draft.godown_id} onChange={(godown_id) => set({ godown_id })} options={godowns.map((g) => ({ value: g.id, label: g.name }))} /> : null}
       {showBatch && item?.is_batch_tracked ? (
-        <Select label="Batch" value={draft.batch_id} allowClear onChange={(batch_id) => set({ batch_id })} placeholder={batches.length ? 'Select batch' : 'No batches for this item yet'}
-          options={batches.map((b) => ({ value: b.id, label: b.batch_number, subtitle: b.expiry_date ? `Expires ${formatDate(b.expiry_date)}` : 'No expiry' }))} />
+        <Select label={tr('Batch')} value={draft.batch_id} allowClear onChange={(batch_id) => set({ batch_id })} placeholder={batches.length ? tr('Select batch') : tr('No batches for this item yet')}
+          options={batches.map((b) => ({ value: b.id, label: b.batch_number, subtitle: b.expiry_date ? tr('Expires {expiry_date}', { expiry_date: formatDate(b.expiry_date) }) : tr('No expiry') }))} />
       ) : null}
       <Row style={{ alignItems: 'flex-start' }}>
-        <NumberInput label="Quantity" required value={draft.quantity} onChangeText={(quantity) => set({ quantity })} containerStyle={{ flex: 1 }} />
+        <NumberInput label={tr('Quantity')} required value={draft.quantity} onChangeText={(quantity) => set({ quantity })} containerStyle={{ flex: 1 }} />
         <View style={{ flex: 1 }}>
-          <Select label="Unit" value={draft.unit} onChange={pickUnit} disabled={!item}
-            options={units.map((u) => ({ value: u.unit, label: u.unit, subtitle: Number(u.conversion_factor) === 1 ? 'Base unit' : `${Number(u.conversion_factor)} ${item?.unit}` }))} />
+          <Select label={tr('Unit')} value={draft.unit} onChange={pickUnit} disabled={!item}
+            options={units.map((u) => ({ value: u.unit, label: u.unit, subtitle: Number(u.conversion_factor) === 1 ? tr('Base unit') : `${Number(u.conversion_factor)} ${item?.unit}` }))} />
         </View>
       </Row>
-      <NumberInput label={`Rate per ${item?.unit ?? 'base unit'} (₹)`} required value={draft.rate} onChangeText={(rate) => set({ rate })} />
+      <NumberInput label={tr('Rate per {unit} (₹)', { unit: item?.unit ?? tr('base unit') })} required value={draft.rate} onChangeText={(rate) => set({ rate })} />
       <Row style={{ alignItems: 'flex-start' }}>
-        <NumberInput label="Discount %" value={draft.discount_percent} onChangeText={(discount_percent) => set({ discount_percent })} containerStyle={{ flex: 1 }} />
-        <NumberInput label="GST %" value={draft.gst_rate} onChangeText={(gst_rate) => set({ gst_rate })} containerStyle={{ flex: 1 }} />
+        <NumberInput label={tr('Discount %')} value={draft.discount_percent} onChangeText={(discount_percent) => set({ discount_percent })} containerStyle={{ flex: 1 }} />
+        <NumberInput label={tr('GST %')} value={draft.gst_rate} onChangeText={(gst_rate) => set({ gst_rate })} containerStyle={{ flex: 1 }} />
       </Row>
-      <KeyValue bold label="Taxable" value={formatCurrency(lineTaxable(draft))} />
+      <KeyValue bold label={tr('Taxable')} value={formatCurrency(lineTaxable(draft))} />
     </Sheet>
   );
 }

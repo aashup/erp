@@ -17,7 +17,7 @@ class CompanyController extends Controller
 
         // Users can only view their own company
         if ($user->company_id !== $company->id) {
-            abort(403, 'Unauthorized');
+            abort(403, __('Unauthorized'));
         }
 
         return response()->json(['data' => $company]);
@@ -67,7 +67,7 @@ class CompanyController extends Controller
         $company->update(['logo_path' => $path]);
 
         return response()->json([
-            'message' => 'Logo updated successfully',
+            'message' => __('Logo updated successfully'),
             'data' => $company->fresh(),
         ]);
     }

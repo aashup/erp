@@ -67,6 +67,6 @@ class DesignationController extends Controller
 
         $designation->delete();
 
-        return response()->json(['message' => 'Designation deleted']);
+        return response()->json(['message' => __('Designation deleted')]);
     }
 }

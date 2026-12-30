@@ -94,6 +94,11 @@
                 padding: 10px;
             }
         }
+        @if($mpdf ?? false)
+        /* It draws no border around a table whose borders are collapsed */
+        .border { border-collapse: separate; border-spacing: 0; }
+        .items-table { border-collapse: collapse; }
+        @endif
     </style>
 </head>
 <body>
@@ -302,6 +307,7 @@
             </td>
             <td style="width: 40%; vertical-align: bottom; padding: 8px; text-align: right;">
                 <div style="margin-bottom: 40px;">For <strong>{{ $company->name ?? '' }}</strong></div>
+                @if($mpdf ?? false)<br><br><br>@endif {{-- it leaves out margins inside table cells --}}
                 <div style="border-top: 1px solid #333; display: inline-block; padding-top: 4px;">
                     Authorised Signatory
                 </div>

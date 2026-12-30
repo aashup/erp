@@ -73,12 +73,12 @@ class BatchController extends Controller
         // Check if batch has stock
         $stock = StockLedger::where('batch_id', $batch->id)->sum('quantity');
         if ($stock != 0) {
-            return response()->json(['message' => 'Cannot delete batch with existing stock'], 422);
+            return response()->json(['message' => __('Cannot delete batch with existing stock')], 422);
         }
 
         $batch->delete();
 
-        return response()->json(['message' => 'Batch deleted']);
+        return response()->json(['message' => __('Batch deleted')]);
     }
 
     public function allBatches(Request $request): JsonResponse

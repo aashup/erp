@@ -11,8 +11,10 @@ import { Badge, Button, CanAccess, Card, IconButton, Input, Message, Row, Screen
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { ItemGroup } from '@/types';
+import { useT } from '@/hooks/useT';
 
 export default function ItemGroups() {
+  const tr = useT();
   const colors = useColors();
   const refresh = useRefreshMasters();
   const { data: groups, isPending, error, refetch, isRefetching } = useQuery({
@@ -25,7 +27,7 @@ export default function ItemGroups() {
   const parents = useMemo(() => new Set((groups ?? []).map((g) => g.parent_id).filter((id): id is string => !!id)), [groups]);
   const remove = useMutation({
     mutationFn: (id: string) => itemGroupsApi.delete(id),
-    onSuccess: () => { toast.success('Item group deleted'); refresh(); },
+    onSuccess: () => { toast.success(tr('Item group deleted')); refresh(); },
   });
   const term = search.trim().toLowerCase();
   const toggle = (id: string) => setOpen((prev) => {
@@ -45,12 +47,12 @@ export default function ItemGroups() {
             style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Feather name={!children.length ? 'folder' : isOpen ? 'chevron-down' : 'chevron-right'} size={18} color={colors.muted} />
             <Txt bold={!!children.length} style={{ flexShrink: 1 }}>{group.name}</Txt>
-            {group.is_active ? null : <Badge label="Inactive" />}
+            {group.is_active ? null : <Badge label={tr('Inactive')} />}
           </Pressable>
-          <CanAccess permission="inventory.edit"><IconButton icon="edit-2" label={`Edit ${group.name}`} onPress={() => setEditing(group)} /></CanAccess>
+          <CanAccess permission="inventory.edit"><IconButton icon="edit-2" label={tr('Edit {name}', { name: group.name })} onPress={() => setEditing(group)} /></CanAccess>
           <CanAccess permission="inventory.delete">
-            <IconButton icon="trash-2" label={`Delete ${group.name}`} color={colors.danger} disabled={remove.isPending}
-              onPress={() => confirm(`Delete ${group.name}?`, 'Items in this group are kept, without a group name.', 'Delete', () => remove.mutate(group.id))} />
+            <IconButton icon="trash-2" label={tr('Delete {name}', { name: group.name })} color={colors.danger} disabled={remove.isPending}
+              onPress={() => confirm(tr('Delete {name}?', { name: group.name }), tr('Items in this group are kept, without a group name.'), tr('Delete'), () => remove.mutate(group.id))} />
           </CanAccess>
         </Row>
         {isOpen ? children.map((c) => renderNode(c, depth + 1)) : null}
@@ -60,12 +62,12 @@ export default function ItemGroups() {
   const allOpen = parents.size > 0 && [...parents].every((id) => open.has(id));
 
   return (
-    <Screen title="Item groups" loading={isPending} error={groups ? null : error} refreshing={isRefetching} onRefresh={refetch}
-      headerRight={() => <AddButton label="Add item group" permission="inventory.create" onPress={() => setEditing('new')} />}>
-      <Input value={search} onChangeText={setSearch} placeholder="Search groups" accessibilityLabel="Search" autoCorrect={false} autoCapitalize="none" />
-      {parents.size && !term ? <Button small variant="secondary" title={allOpen ? 'Collapse all' : 'Expand all'} onPress={() => setOpen(allOpen ? new Set() : parents)} style={{ marginBottom: 12 }} /> : null}
-      {!groups?.length ? <Message title="No item groups yet" />
-        : term && !tree.some((n) => matches(n, term)) ? <Message title={`No results for “${search.trim()}”`} />
+    <Screen title={tr('Item groups')} loading={isPending} error={groups ? null : error} refreshing={isRefetching} onRefresh={refetch}
+      headerRight={() => <AddButton label={tr('Add item group')} permission="inventory.create" onPress={() => setEditing('new')} />}>
+      <Input value={search} onChangeText={setSearch} placeholder={tr('Search groups')} accessibilityLabel={tr('Search')} autoCorrect={false} autoCapitalize="none" />
+      {parents.size && !term ? <Button small variant="secondary" title={allOpen ? tr('Collapse all') : tr('Expand all')} onPress={() => setOpen(allOpen ? new Set() : parents)} style={{ marginBottom: 12 }} /> : null}
+      {!groups?.length ? <Message title={tr('No item groups yet')} />
+        : term && !tree.some((n) => matches(n, term)) ? <Message title={tr('No results for “{search}”', { search: search.trim() })} />
           : <Card style={{ paddingVertical: 0 }}>{tree.map((n) => renderNode(n, 0))}</Card>}
       {editing ? <ItemGroupFormSheet group={editing === 'new' ? undefined : editing} groups={groups ?? []} onClose={() => setEditing(null)} /> : null}
     </Screen>

@@ -87,6 +87,6 @@ class BranchController extends Controller
 
         $branch->delete();
 
-        return response()->json(['message' => 'Branch deleted']);
+        return response()->json(['message' => __('Branch deleted')]);
     }
 }

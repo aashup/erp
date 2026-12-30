@@ -55,12 +55,12 @@ trait CreatesOnce
             return null;
         }
 
-        abort_if($existing->company_id !== request()->user()->company_id, 409, 'This ID is already in use.');
+        abort_if($existing->company_id !== request()->user()->company_id, 409, __('This ID is already in use.'));
 
         $number = $existing->invoice_number ?? $existing->receipt_number;
 
-        abort_if($existing->trashed(), 409, "Already saved as {$number} and later deleted.");
-        abort_unless($isSame($existing), 409, "Already saved as {$number} with different details. Check it before saving again.");
+        abort_if($existing->trashed(), 409, __('Already saved as :number and later deleted.', ['number' => $number]));
+        abort_unless($isSame($existing), 409, __('Already saved as :number with different details. Check it before saving again.', ['number' => $number]));
 
         return $existing;
     }

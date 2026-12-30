@@ -9,33 +9,35 @@ import { Badge, CanAccess, Card, IconButton, Input, ListScreen, Row, Toggle, Txt
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { Godown } from '@/types';
+import { useT } from '@/hooks/useT';
 
 export default function Godowns() {
+  const tr = useT();
   const colors = useColors();
   const refresh = useRefreshMasters();
   const [editing, setEditing] = useState<Godown | 'new' | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => godownsApi.delete(id),
-    onSuccess: () => { toast.success('Godown deleted'); refresh(); },
+    onSuccess: () => { toast.success(tr('Godown deleted')); refresh(); },
   });
   return (
     <>
-      <ListScreen<Godown> title="Godowns" queryKey="godowns" fetch={godownsApi.list} searchable={false} emptyText="No godowns yet"
+      <ListScreen<Godown> title={tr('Godowns')} queryKey="godowns" fetch={godownsApi.list} searchable={false} emptyText={tr('No godowns yet')}
         header={<View /* keeps the space above the first card */ />}
-        headerRight={() => <AddButton label="Add godown" permission="inventory.create" onPress={() => setEditing('new')} />}
+        headerRight={() => <AddButton label={tr('Add godown')} permission="inventory.create" onPress={() => setEditing('new')} />}
         renderItem={(g) => (
           <Card>
             <Row>
               <Txt bold style={{ flex: 1 }}>{g.name}{g.code ? ` (${g.code})` : ''}</Txt>
-              {g.is_default ? <Badge label="Default" tone="primary" /> : null}
-              {g.is_active ? null : <Badge label="Inactive" />}
+              {g.is_default ? <Badge label={tr('Default')} tone="primary" /> : null}
+              {g.is_active ? null : <Badge label={tr('Inactive')} />}
             </Row>
             <Row>
               <Txt muted size={13} style={{ flex: 1 }}>{[g.address, g.branch?.name].filter(Boolean).join(' · ')}</Txt>
-              <CanAccess permission="inventory.edit"><IconButton icon="edit-2" label={`Edit ${g.name}`} onPress={() => setEditing(g)} /></CanAccess>
+              <CanAccess permission="inventory.edit"><IconButton icon="edit-2" label={tr('Edit {name}', { name: g.name })} onPress={() => setEditing(g)} /></CanAccess>
               <CanAccess permission="inventory.delete">
-                <IconButton icon="trash-2" label={`Delete ${g.name}`} color={colors.danger} disabled={remove.isPending}
-                  onPress={() => confirm(`Delete ${g.name}?`, 'It will no longer be available for new entries. Past stock movements are kept.', 'Delete', () => remove.mutate(g.id))} />
+                <IconButton icon="trash-2" label={tr('Delete {name}', { name: g.name })} color={colors.danger} disabled={remove.isPending}
+                  onPress={() => confirm(tr('Delete {name}?', { name: g.name }), tr('It will no longer be available for new entries. Past stock movements are kept.'), tr('Delete'), () => remove.mutate(g.id))} />
               </CanAccess>
             </Row>
           </Card>
@@ -46,6 +48,7 @@ export default function Godowns() {
 }
 
 function GodownSheet({ godown, onClose }: { godown?: Godown; onClose: () => void }) {
+  const tr = useT();
   const [name, setName] = useState(godown?.name ?? '');
   const [code, setCode] = useState(godown?.code ?? '');
   const [address, setAddress] = useState(godown?.address ?? '');
@@ -56,13 +59,13 @@ function GodownSheet({ godown, onClose }: { godown?: Godown; onClose: () => void
     return godown ? godownsApi.update(godown.id, { ...body, is_active: active }) : godownsApi.create(body);
   };
   return (
-    <FormSheet title={godown ? 'Edit godown' : 'New godown'} permission={godown ? 'inventory.edit' : 'inventory.create'} invalid={!name.trim()}
-      save={save} success={godown ? 'Godown updated' : 'Godown created'} onClose={onClose}>
-      <Input label="Name" required value={name} onChangeText={setName} maxLength={255} />
-      <Input label="Code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={50} />
-      <Input label="Address" value={address} onChangeText={setAddress} multiline />
-      <Toggle label="Default godown" value={isDefault} onChange={setDefault} hint="Chosen first on new bills" />
-      {godown ? <Toggle label="Active" value={active} onChange={setActive} /> : null}
+    <FormSheet title={godown ? tr('Edit godown') : tr('New godown')} permission={godown ? 'inventory.edit' : 'inventory.create'} invalid={!name.trim()}
+      save={save} success={godown ? tr('Godown updated') : tr('Godown created')} onClose={onClose}>
+      <Input label={tr('Name')} required value={name} onChangeText={setName} maxLength={255} />
+      <Input label={tr('Code')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={50} />
+      <Input label={tr('Address')} value={address} onChangeText={setAddress} multiline />
+      <Toggle label={tr('Default godown')} value={isDefault} onChange={setDefault} hint={tr('Chosen first on new bills')} />
+      {godown ? <Toggle label={tr('Active')} value={active} onChange={setActive} /> : null}
     </FormSheet>
   );
 }

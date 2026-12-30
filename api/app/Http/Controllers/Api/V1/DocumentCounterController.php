@@ -49,7 +49,7 @@ class DocumentCounterController extends Controller
 
         if ($isLocked) {
             return response()->json([
-                'message' => 'Cannot edit counters after transactions have been recorded for this financial year.',
+                'message' => __('Cannot edit counters after transactions have been recorded for this financial year.'),
             ], 422);
         }
 

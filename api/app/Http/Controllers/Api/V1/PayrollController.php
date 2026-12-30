@@ -9,7 +9,7 @@ use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Services\AccountingService;
 use App\Services\PayrollService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\PdfRenderer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -59,7 +59,7 @@ class PayrollController extends Controller
             ->first();
 
         if ($existing) {
-            return response()->json(['message' => 'Payroll run already exists for this month/year.'], 422);
+            return response()->json(['message' => __('Payroll run already exists for this month/year.')], 422);
         }
 
         $run = $this->payrollService->generate($companyId, $month, $year, $workingDays);
@@ -85,7 +85,7 @@ class PayrollController extends Controller
         $this->authorize('update', $payrollRun);
 
         if ($payrollRun->status !== 'draft') {
-            return response()->json(['message' => 'Only draft runs can be edited.'], 422);
+            return response()->json(['message' => __('Only draft runs can be edited.')], 422);
         }
 
         $validated = $request->validate([
@@ -105,7 +105,7 @@ class PayrollController extends Controller
         $this->authorize('update', $payrollRun);
 
         if ($payrollRun->status !== 'draft') {
-            return response()->json(['message' => 'Only draft runs can be approved.'], 422);
+            return response()->json(['message' => __('Only draft runs can be approved.')], 422);
         }
 
         $userId = auth()->id();
@@ -127,7 +127,7 @@ class PayrollController extends Controller
         $this->authorize('update', $payrollRun);
 
         if ($payrollRun->status !== 'approved') {
-            return response()->json(['message' => 'Only approved runs can be marked as paid.'], 422);
+            return response()->json(['message' => __('Only approved runs can be marked as paid.')], 422);
         }
 
         $companyId = auth()->user()->company_id;
@@ -149,7 +149,7 @@ class PayrollController extends Controller
             ->get();
 
         if ($entries->isEmpty()) {
-            return response()->json(['message' => 'No unpaid entries found for the given IDs.'], 422);
+            return response()->json(['message' => __('No unpaid entries found for the given IDs.')], 422);
         }
 
         $voucher = $this->accountingService->postPayrollPayment(
@@ -160,7 +160,7 @@ class PayrollController extends Controller
         );
 
         if (! $voucher) {
-            return response()->json(['message' => 'Failed to post payment voucher.'], 500);
+            return response()->json(['message' => __('Failed to post payment voucher.')], 500);
         }
 
         DB::transaction(function () use ($entries, $voucher, $payrollRun) {
@@ -188,12 +188,12 @@ class PayrollController extends Controller
         $this->authorize('delete', $payrollRun);
 
         if ($payrollRun->status !== 'draft') {
-            return response()->json(['message' => 'Only draft runs can be deleted.'], 422);
+            return response()->json(['message' => __('Only draft runs can be deleted.')], 422);
         }
 
         $payrollRun->delete();
 
-        return response()->json(['message' => 'Payroll run deleted']);
+        return response()->json(['message' => __('Payroll run deleted')]);
     }
 
     public function payslip(PayrollRun $payrollRun, Employee $employee): Response
@@ -215,11 +215,8 @@ class PayrollController extends Controller
             'period' => date('F Y', mktime(0, 0, 0, $payrollRun->month, 1, $payrollRun->year)),
         ];
 
-        $pdf = Pdf::loadView('payroll.payslip', $data)
-            ->setPaper([0, 0, 595.28, 841.89], 'portrait');
-
         $filename = "Payslip-{$employee->name}-{$payrollRun->year}-{$payrollRun->month}.pdf";
 
-        return $pdf->download($filename);
+        return app(PdfRenderer::class)->download('payroll.payslip', $data, $filename);
     }
 }

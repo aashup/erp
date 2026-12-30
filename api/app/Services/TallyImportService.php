@@ -38,13 +38,13 @@ class TallyImportService
                 return [
                     'connected' => true,
                     'url'       => $url,
-                    'message'   => 'Connected to Tally successfully',
+                    'message'   => __('Connected to Tally successfully'),
                     'company'   => $company,
                     'dev'       => ['response_snippet' => substr($body, 0, 200)],
                 ];
             }
 
-            return ['connected' => false, 'url' => $url, 'message' => 'Tally returned HTTP ' . $response->status()];
+            return ['connected' => false, 'url' => $url, 'message' => __('Tally returned HTTP :status', ['status' => $response->status()])];
         } catch (\Exception $e) {
             return ['connected' => false, 'url' => $url, 'message' => $e->getMessage()];
         }
@@ -71,10 +71,10 @@ class TallyImportService
     {
         // Tally Prime does not expose stock items via HTTP XML export.
         // Use ODBC mode or file upload instead.
-        throw new \RuntimeException(
+        throw new \RuntimeException(__(
             'Stock item export via XML is not supported in Tally Prime. ' .
             'Use ODBC connection mode or export XML from Tally manually and use File Upload.'
-        );
+        ));
     }
 
     public function fetchVouchers(string $url, string $dateFrom, string $dateTo): array
@@ -122,7 +122,7 @@ XML;
             ->send('POST', $url, ['body' => $xml]);
 
         if (! $response->successful()) {
-            throw new \RuntimeException('Tally returned HTTP ' . $response->status());
+            throw new \RuntimeException(__('Tally returned HTTP :status', ['status' => $response->status()]));
         }
 
         return $response->body();
@@ -152,7 +152,7 @@ XML;
     private function connectOdbc(string $host, int $port): mixed
     {
         if (! function_exists('odbc_connect')) {
-            throw new \RuntimeException('PHP ODBC extension is not available on this server. Install php-odbc and the Tally ODBC driver.');
+            throw new \RuntimeException(__('PHP ODBC extension is not available on this server. Install php-odbc and the Tally ODBC driver.'));
         }
 
         // Try Tally Prime driver first, fall back to Tally ERP 9 driver
@@ -169,7 +169,7 @@ XML;
             }
         }
 
-        throw new \RuntimeException('Could not connect to Tally via ODBC. Ensure Tally is running and the ODBC driver is installed.');
+        throw new \RuntimeException(__('Could not connect to Tally via ODBC. Ensure Tally is running and the ODBC driver is installed.'));
     }
 
     public function testOdbcConnection(string $url): array
@@ -181,10 +181,10 @@ XML;
             $result = @odbc_exec($conn, 'SELECT Name FROM Company');
             odbc_close($conn);
             if ($result !== false) {
-                return ['connected' => true, 'url' => $url, 'message' => 'ODBC connection to Tally successful'];
+                return ['connected' => true, 'url' => $url, 'message' => __('ODBC connection to Tally successful')];
             }
 
-            return ['connected' => false, 'url' => $url, 'message' => 'ODBC connected but query failed'];
+            return ['connected' => false, 'url' => $url, 'message' => __('ODBC connected but query failed')];
         } catch (\Exception $e) {
             return ['connected' => false, 'url' => $url, 'message' => $e->getMessage()];
         }
@@ -199,7 +199,7 @@ XML;
             $sql = 'SELECT Name, Parent, OpeningBalance, GSTRegistrationNumber, LedMobile, Email FROM Ledger';
             $result = odbc_exec($conn, $sql);
             if ($result === false) {
-                throw new \RuntimeException('ODBC query failed for Ledger: ' . odbc_errormsg($conn));
+                throw new \RuntimeException(__('ODBC query failed for :what: :reason', ['what' => 'Ledger', 'reason' => odbc_errormsg($conn)]));
             }
 
             $ledgers = [];
@@ -222,7 +222,7 @@ XML;
             $sql = 'SELECT Name, Parent, BaseUnits, HSNCode, GSTRate FROM StockItem';
             $result = odbc_exec($conn, $sql);
             if ($result === false) {
-                throw new \RuntimeException('ODBC query failed for StockItem: ' . odbc_errormsg($conn));
+                throw new \RuntimeException(__('ODBC query failed for :what: :reason', ['what' => 'StockItem', 'reason' => odbc_errormsg($conn)]));
             }
 
             $items = [];
@@ -253,7 +253,7 @@ XML;
 
             $result = odbc_exec($conn, $sql);
             if ($result === false) {
-                throw new \RuntimeException('ODBC query failed for DayBook: ' . odbc_errormsg($conn));
+                throw new \RuntimeException(__('ODBC query failed for :what: :reason', ['what' => 'DayBook', 'reason' => odbc_errormsg($conn)]));
             }
 
             return $this->groupOdbcVoucherRows($result);
@@ -394,7 +394,7 @@ XML;
         $xml = simplexml_load_string($this->sanitizeXml($xmlString), 'SimpleXMLElement', LIBXML_NOCDATA);
 
         if ($xml === false) {
-            throw new \RuntimeException('Invalid XML received from Tally');
+            throw new \RuntimeException(__('Invalid XML received from Tally'));
         }
 
         $groupNodes = [];
@@ -458,7 +458,7 @@ XML;
         $xml = simplexml_load_string($this->sanitizeXml($xmlString), 'SimpleXMLElement', LIBXML_NOCDATA);
 
         if ($xml === false) {
-            throw new \RuntimeException('Invalid XML received from Tally');
+            throw new \RuntimeException(__('Invalid XML received from Tally'));
         }
 
         $ledgerNodes = [];
@@ -541,7 +541,7 @@ XML;
         $xml = simplexml_load_string($this->sanitizeXml($xmlString), 'SimpleXMLElement', LIBXML_NOCDATA);
 
         if ($xml === false) {
-            throw new \RuntimeException('Invalid XML received from Tally');
+            throw new \RuntimeException(__('Invalid XML received from Tally'));
         }
 
         $itemNodes = [];
@@ -613,7 +613,7 @@ XML;
         $xml = simplexml_load_string($this->sanitizeXml($xmlString), 'SimpleXMLElement', LIBXML_NOCDATA);
 
         if ($xml === false) {
-            throw new \RuntimeException('Invalid XML received from Tally');
+            throw new \RuntimeException(__('Invalid XML received from Tally'));
         }
 
         $typeMap = [
@@ -778,7 +778,7 @@ XML;
                         $result['errors'][] = [
                             'entity' => 'Ledger',
                             'name'   => $ledger['name'],
-                            'reason' => "Parent group '{$ledger['parent']}' not found. Load default account groups first.",
+                            'reason' => __('Parent group \':name\' not found. Load default account groups first.', ['name' => $ledger['parent']]),
                         ];
                         DB::rollBack();
                         continue;
@@ -938,15 +938,15 @@ XML;
                 }
 
                 if (! empty($unresolved)) {
-                    throw new \RuntimeException('Unresolved ledgers: ' . implode(', ', array_unique($unresolved)) . '. Import Masters first.');
+                    throw new \RuntimeException(__('Unresolved ledgers: :names. Import Masters first.', ['names' => implode(', ', array_unique($unresolved))]));
                 }
 
                 if (count($lines) < 2) {
-                    throw new \RuntimeException('Voucher has fewer than 2 resolvable lines.');
+                    throw new \RuntimeException(__('Voucher has fewer than 2 resolvable lines.'));
                 }
 
                 if (abs($totalDebit - $totalCredit) > 0.02) {
-                    throw new \RuntimeException("Does not balance: Dr={$totalDebit} Cr={$totalCredit}");
+                    throw new \RuntimeException(__('Does not balance: Dr=:debit Cr=:credit', ['debit' => $totalDebit, 'credit' => $totalCredit]));
                 }
 
                 $voucherNumber = $this->generateVoucherNumber($companyId, $vch['vch_type']);

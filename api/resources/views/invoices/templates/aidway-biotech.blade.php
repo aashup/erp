@@ -506,6 +506,7 @@
             </td>
             <td class="border-t" style="width: 50%; vertical-align: top; padding: 8px; text-align: right;">
                 <div style="margin-bottom: 6px;">For <strong>{{ strtoupper($company->name ?? '') }}</strong></div>
+                @if($mpdf ?? false)<br><br><br>@endif {{-- it leaves out margins inside table cells --}}
                 <div style="margin-top: 40px;">
                     <table style="width: 100%;">
                         <tr>

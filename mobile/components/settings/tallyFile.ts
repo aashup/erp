@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /** Read a Tally export. Tally usually writes UTF-16, which File.text() would turn into nonsense. */
 export function readTallyXml(bytes: Uint8Array): string {
   const [a, b] = bytes;
@@ -12,6 +13,6 @@ export function readTallyXml(bytes: Uint8Array): string {
   text = text.replace(/^\uFEFF/, '');
   // The text is now a string, so an encoding written inside it would be wrong
   if (little || big) text = text.replace(/^(<\?xml[^>]*?)\s+encoding=(["'])[^"']*\2/i, '$1');
-  if (!text.trimStart().startsWith('<')) throw new Error('This is not an XML file. Export from Tally as XML and choose that file.');
+  if (!text.trimStart().startsWith('<')) throw new Error(tr('This is not an XML file. Export from Tally as XML and choose that file.'));
   return text;
 }

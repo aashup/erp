@@ -5,12 +5,14 @@ import { Button, Card, DateField, KeyValue, NumberInput, Sheet, Txt, toNumber } 
 import { formatCurrency, todayLocalDate } from '@/lib/utils';
 import type { Employee, SalaryComponentDefinition, SalaryStructure } from '@/types';
 import { FIXED_EARNINGS, salaryTotals, splitSalary } from './shared';
+import { useT } from '@/hooks/useT';
 
 const OTHER = ['professional_tax', 'tds_amount'] as const;
 
 export function SalarySheet({ employee, structure, heads, distribution, onClose }: {
   employee: Employee; structure: SalaryStructure | null; heads: SalaryComponentDefinition[]; distribution: Record<string, number>; onClose: () => void;
 }) {
+  const tr = useT();
   const active = heads.filter((h) => h.is_active);
   const [from, setFrom] = useState(structure?.effective_from?.slice(0, 10) ?? todayLocalDate());
   const [total, setTotal] = useState('');
@@ -37,29 +39,29 @@ export function SalarySheet({ employee, structure, heads, distribution, onClose 
     effective_from: from, custom_components: custom.length ? custom : null,
   };
   const totals = salaryTotals(data);
-  const save = useSave(() => employeesApi.createSalaryStructure(employee.id, data), { keys: ['employees'], message: 'Salary saved', onDone: onClose });
+  const save = useSave(() => employeesApi.createSalaryStructure(employee.id, data), { keys: ['employees'], message: tr('Salary saved'), onDone: onClose });
   const box = (key: string, label: string) => <NumberInput key={key} label={label} value={amounts[key] ?? ''} onChangeText={set(key)} />;
 
   return (
-    <Sheet visible title={`Salary of ${employee.name}`} onClose={onClose}
-      footer={<Button title="Save salary" loading={save.isPending} disabled={!from || !data.basic} onPress={() => save.mutate()} />}>
+    <Sheet visible title={tr('Salary of {name}', { name: employee.name })} onClose={onClose}
+      footer={<Button title={tr('Save salary')} loading={save.isPending} disabled={!from || !data.basic} onPress={() => save.mutate()} />}>
       <ErrorText error={save.error} />
-      <DateField label="Applies from" required value={from} onChange={setFrom} />
-      {canSplit ? <><NumberInput label="Total monthly salary" value={total} onChangeText={changeTotal} />
-        <Txt muted size={13} style={{ marginBottom: 12 }}>Fills in the earnings below, by the percentages in payroll settings.</Txt></> : null}
-      <Card title="Earnings">
-        {FIXED_EARNINGS.map((f) => box(f.key, f.label))}
+      <DateField label={tr('Applies from')} required value={from} onChange={setFrom} />
+      {canSplit ? <><NumberInput label={tr('Total monthly salary')} value={total} onChangeText={changeTotal} />
+        <Txt muted size={13} style={{ marginBottom: 12 }}>{tr('Fills in the earnings below, by the percentages in payroll settings.')}</Txt></> : null}
+      <Card title={tr('Earnings')}>
+        {FIXED_EARNINGS.map((f) => box(f.key, tr(f.label)))}
         {active.filter((h) => h.type === 'earning').map((h) => box(h.id, h.name))}
       </Card>
-      <Card title="Deductions">
-        {box('professional_tax', 'Professional tax')}{box('tds_amount', 'TDS')}
+      <Card title={tr('Deductions')}>
+        {box('professional_tax', tr('Professional tax'))}{box('tds_amount', tr('TDS'))}
         {active.filter((h) => h.type === 'deduction').map((h) => box(h.id, h.name))}
       </Card>
       <Card>
-        <KeyValue label="Gross" value={formatCurrency(totals.gross)} />
-        <KeyValue label="Deductions" value={formatCurrency(totals.deductions)} />
-        <KeyValue bold label="Net" value={formatCurrency(totals.net)} />
-        <Txt muted size={13}>PF and ESI are worked out in each payroll run.</Txt>
+        <KeyValue label={tr('Gross')} value={formatCurrency(totals.gross)} />
+        <KeyValue label={tr('Deductions')} value={formatCurrency(totals.deductions)} />
+        <KeyValue bold label={tr('Net')} value={formatCurrency(totals.net)} />
+        <Txt muted size={13}>{tr('PF and ESI are worked out in each payroll run.')}</Txt>
       </Card>
     </Sheet>
   );

@@ -6,8 +6,10 @@ import { useAllLedgers } from '@/components/accounting/queries';
 import { Statement } from '@/components/accounting/Statement';
 import { useReportRange } from '@/components/accounting/Report';
 import { Select } from '@/components/ui';
+import { useT } from '@/hooks/useT';
 
 export default function LedgerBook() {
+  const tr = useT();
   const params = useLocalSearchParams<{ ledgerId?: string; from?: string; to?: string }>();
   const range = useReportRange(params);
   const [ledgerId, setLedgerId] = useState(params.ledgerId ?? '');
@@ -22,8 +24,8 @@ export default function LedgerBook() {
     },
   });
   return (
-    <Statement title="Ledger" query={query} range={range} noLedger="Select a ledger to see its account statement"
-      picker={<Select label="Ledger" value={ledgerId} onChange={setLedgerId} placeholder={isPending ? 'Loading ledgers…' : 'Select ledger'}
+    <Statement title={tr('Ledger')} query={query} range={range} noLedger={tr('Select a ledger to see its account statement')}
+      picker={<Select label={tr('Ledger')} value={ledgerId} onChange={setLedgerId} placeholder={isPending ? tr('Loading ledgers…') : tr('Select ledger')}
         options={ledgers.map((l) => ({ value: l.id, label: l.name, subtitle: l.group?.name }))} />} />
   );
 }

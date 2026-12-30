@@ -4,19 +4,20 @@ import { errorMessage, isOffline } from '@/lib/axios';
 import { emptyLine, linesError, type DraftLine } from '@/lib/invoice';
 import { toNumber } from '@/lib/utils';
 import type { Item, PurchaseInvoice, PurchaseInvoiceLine, PurchaseOrder } from '@/types';
+import { msg, tr } from '@/i18n';
 
 export const ORDER_STATUS: Record<PurchaseOrder['status'], { label: string; tone: Tone }> = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  confirmed: { label: 'Confirmed', tone: 'primary' },
-  partially_received: { label: 'Partially received', tone: 'warning' },
-  received: { label: 'Received', tone: 'success' },
-  cancelled: { label: 'Cancelled', tone: 'danger' },
+  draft: { label: msg('Draft'), tone: 'neutral' },
+  confirmed: { label: msg('Confirmed'), tone: 'primary' },
+  partially_received: { label: msg('Partially received'), tone: 'warning' },
+  received: { label: msg('Received'), tone: 'success' },
+  cancelled: { label: msg('Cancelled'), tone: 'danger' },
 };
 
 export const INVOICE_STATUS: Record<PurchaseInvoice['status'], { label: string; tone: Tone }> = {
-  draft: { label: 'Draft', tone: 'neutral' },
-  confirmed: { label: 'Confirmed', tone: 'success' },
-  cancelled: { label: 'Cancelled', tone: 'danger' },
+  draft: { label: msg('Draft'), tone: 'neutral' },
+  confirmed: { label: msg('Confirmed'), tone: 'success' },
+  cancelled: { label: msg('Cancelled'), tone: 'danger' },
 };
 
 /** "10.000" from the API reads as 10. */
@@ -32,7 +33,7 @@ export function useRefresh() {
 
 /** For actions the server cannot recognise as a repeat: after a timeout they may have been done. */
 export const onceError = (e: unknown) => isOffline(e)
-  ? 'Cannot reach the server. If the connection dropped while saving, this may already be saved: check before trying again.'
+  ? tr('Cannot reach the server. If the connection dropped while saving, this may already be saved: check before trying again.')
   : errorMessage(e);
 
 /** Orders are stored in base units: the API has no unit on an order line. */

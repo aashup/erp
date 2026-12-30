@@ -69,6 +69,6 @@ class ItemGroupController extends Controller
 
         $itemGroup->delete();
 
-        return response()->json(['message' => 'Item group deleted']);
+        return response()->json(['message' => __('Item group deleted')]);
     }
 }

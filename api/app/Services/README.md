@@ -5,7 +5,8 @@ Business logic shared by controllers: journal posting, invoice rendering, payrol
 | File | Purpose |
 |---|---|
 | [`AccountingService.php`](AccountingService.php) | Auto-creates balanced vouchers (double entry) for business documents |
-| [`InvoicePdfService.php`](InvoicePdfService.php) | A4 PDF (DomPDF) and HTML rendering of a sales invoice from a Blade template |
+| [`InvoicePdfService.php`](InvoicePdfService.php) | A4 PDF and HTML rendering of a sales invoice from a Blade template |
+| [`PdfRenderer.php`](PdfRenderer.php) | Blade view to PDF download: DomPDF, or mPDF when the page contains Hindi. mPDF gets the view with `$mpdf = true` |
 | [`InvoiceTemplateRegistry.php`](InvoiceTemplateRegistry.php) | Static list of Blade invoice templates (slug to view) |
 | [`ThermalTemplateRenderer.php`](ThermalTemplateRenderer.php) | Renders user-editable thermal HTML templates by `{{variable}}` substitution |
 | [`PayrollService.php`](PayrollService.php) | Generates payroll runs and computes entries with Indian statutory deductions |
@@ -41,7 +42,7 @@ Opening balance of every ledger on a report's first day, worked out live from po
 
 ## InvoicePdfService
 
-- `generate(SalesInvoice $invoice, ?string $slug = null): PDF` loads lines, items, batches, godowns, party and branch, then resolves the template: the `$slug` argument, else the `default_invoice_template` setting, else `pharma-distributor`. It renders A4 portrait.
+- `download(SalesInvoice $invoice, ?string $slug = null): Response` loads lines, items, batches, godowns, party and branch, then resolves the template: the `$slug` argument, else the `default_invoice_template` setting, else `pharma-distributor`. It renders A4 portrait.
 - `generateHtml($invoice, ?$slug, ?$paperSize)` renders the same data as an HTML string. It is used for browser print and the built-in thermal fallback, with `paperSize` defaulting to `2inch`.
 - Round-off rule: a fractional part above 0.60 rounds up, otherwise it rounds down. Amount in words comes from [`NumberToWords`](../Helpers/README.md).
 

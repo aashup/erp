@@ -80,7 +80,7 @@ class PurchaseOrderController extends Controller
             $fy = FinancialYear::forDate($request->user()->company_id, $validated['po_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['po_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['po_date' => __('No financial year found for the selected date')]);
             }
 
             $validated['financial_year_id'] = $fy->id;
@@ -93,7 +93,7 @@ class PurchaseOrderController extends Controller
                     ->first();
 
                 if (! $counter) {
-                    throw ValidationException::withMessages(['po_date' => 'Document counter not initialized for this financial year']);
+                    throw ValidationException::withMessages(['po_date' => __('Document counter not initialized for this financial year')]);
                 }
 
                 $nextNumber = $counter->getAndIncrementCounter(
@@ -150,7 +150,7 @@ class PurchaseOrderController extends Controller
         $this->authorize('update', $purchaseOrder);
 
         if ($purchaseOrder->status !== 'draft') {
-            return response()->json(['message' => 'Only draft POs can be edited'], 422);
+            return response()->json(['message' => __('Only draft POs can be edited')], 422);
         }
 
         $validated = $request->validate([
@@ -197,7 +197,7 @@ class PurchaseOrderController extends Controller
 
         if (! in_array($newStatus, $allowedTransitions[$currentStatus] ?? [])) {
             throw ValidationException::withMessages([
-                'status' => ["Cannot change status from '{$currentStatus}' to '{$newStatus}'."],
+                'status' => [__('Cannot change status from \':from\' to \':to\'.', ['from' => __($currentStatus), 'to' => __($newStatus)])],
             ]);
         }
 
@@ -210,7 +210,7 @@ class PurchaseOrderController extends Controller
 
         return response()->json([
             'data' => $purchaseOrder->load('lines.item', 'party', 'branch'),
-            'message' => "Purchase order status changed to '{$newStatus}'.",
+            'message' => __('Purchase order status changed to \':status\'.', ['status' => __($newStatus)]),
         ]);
     }
 
@@ -224,7 +224,7 @@ class PurchaseOrderController extends Controller
         $this->authorize('update', $purchaseOrder);
 
         if (! in_array($purchaseOrder->status, ['confirmed', 'partially_received'])) {
-            return response()->json(['message' => 'PO must be confirmed or partially received to record a receipt'], 422);
+            return response()->json(['message' => __('PO must be confirmed or partially received to record a receipt')], 422);
         }
 
         $validated = $request->validate([
@@ -242,11 +242,11 @@ class PurchaseOrderController extends Controller
             // Validate per-line quantities against pending balance
             foreach ($validated['lines'] as $n => $input) {
                 $poLine = $poLinesMap[$input['po_line_id']] ?? null;
-                abort_if(! $poLine, 422, 'Invalid po_line_id');
+                abort_if(! $poLine, 422, __('Invalid po_line_id'));
                 $pending = round($poLine->quantity - $poLine->received_quantity, 3);
                 if ($input['quantity'] > $pending + 0.001) {
                     throw ValidationException::withMessages([
-                        "lines.{$n}.quantity" => ["Cannot receive more than pending quantity ({$pending})."],
+                        "lines.{$n}.quantity" => [__('Cannot receive more than pending quantity (:pending).', ['pending' => $pending])],
                     ]);
                 }
             }
@@ -270,7 +270,7 @@ class PurchaseOrderController extends Controller
                 ->first();
 
             if (! $counter) {
-                throw ValidationException::withMessages(['receipt_date' => 'Document counter not initialized for this financial year']);
+                throw ValidationException::withMessages(['receipt_date' => __('Document counter not initialized for this financial year')]);
             }
 
             $nextNumber = $counter->getAndIncrementCounter($purchaseOrder->company_id, $fyId, 'purchase_invoice');
@@ -372,7 +372,7 @@ class PurchaseOrderController extends Controller
         return response()->json([
             'data' => $updatedPo,
             'invoice' => $invoice->load('lines.item'),
-            'message' => "Items received. PO status: {$updatedPo->status}.",
+            'message' => __('Items received. PO status: :status.', ['status' => __($updatedPo->status)]),
         ], 201);
     }
 
@@ -381,11 +381,11 @@ class PurchaseOrderController extends Controller
         $this->authorize('delete', $purchaseOrder);
 
         if ($purchaseOrder->status !== 'draft') {
-            return response()->json(['message' => 'Only draft POs can be deleted'], 422);
+            return response()->json(['message' => __('Only draft POs can be deleted')], 422);
         }
 
         $purchaseOrder->delete();
 
-        return response()->json(['message' => 'Purchase order deleted']);
+        return response()->json(['message' => __('Purchase order deleted')]);
     }
 }

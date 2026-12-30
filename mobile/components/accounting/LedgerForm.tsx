@@ -9,8 +9,10 @@ import type { ApiResponse, Ledger } from '@/types';
 import { NATURE } from './GroupSheet';
 import { readAmount } from './logic';
 import { useAllGroups } from './queries';
+import { useT } from '@/hooks/useT';
 
 export function LedgerForm({ ledger }: { ledger?: Ledger }) {
+  const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
   const { data: groups = [] } = useAllGroups();
@@ -26,8 +28,8 @@ export function LedgerForm({ ledger }: { ledger?: Ledger }) {
   const blankOrZero = !form.opening_balance.trim() || Number(form.opening_balance) === 0;
   const opening = blankOrZero ? 0 : readAmount(form.opening_balance);
   const errors = checked ? {
-    name: form.name.trim() ? '' : 'Name is required', group: form.group_id ? '' : 'Group is required',
-    opening: opening === null ? 'Enter an amount with at most 2 decimals' : '',
+    name: form.name.trim() ? '' : tr('Name is required'), group: form.group_id ? '' : tr('Group is required'),
+    opening: opening === null ? tr('Enter an amount with at most 2 decimals') : '',
   } : { name: '', group: '', opening: '' };
 
   const save = useMutation({
@@ -37,29 +39,29 @@ export function LedgerForm({ ledger }: { ledger?: Ledger }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries();
-      toast.success(ledger ? 'Ledger updated' : 'Ledger created');
+      toast.success(ledger ? tr('Ledger updated') : tr('Ledger created'));
       router.dismissTo(ledger ? `/accounting/ledgers/${ledger.id}` : '/accounting/ledgers');
     },
   });
   const submit = () => { setChecked(true); if (form.name.trim() && form.group_id && opening !== null) save.mutate(); };
 
   return (
-    <Screen title={ledger ? 'Edit ledger' : 'New ledger'} footer={(
+    <Screen title={ledger ? tr('Edit ledger') : tr('New ledger')} footer={(
       <>
         {save.isError ? <Txt color={colors.danger} style={{ marginBottom: 8 }}>{errorMessage(save.error)}</Txt> : null}
-        <Button title="Save ledger" loading={save.isPending} onPress={submit} />
+        <Button title={tr('Save ledger')} loading={save.isPending} onPress={submit} />
       </>
     )}>
-      <Input label="Ledger name" required value={form.name} error={errors.name} maxLength={255} onChangeText={(name) => set({ name })} />
-      <Input label="Alias" value={form.alias} maxLength={255} onChangeText={(alias) => set({ alias })} />
-      <Select label="Under group" required value={form.group_id} error={errors.group} onChange={(group_id) => set({ group_id })}
+      <Input label={tr('Ledger name')} required value={form.name} error={errors.name} maxLength={255} onChangeText={(name) => set({ name })} />
+      <Input label={tr('Alias')} value={form.alias} maxLength={255} onChangeText={(alias) => set({ alias })} />
+      <Select label={tr('Under group')} required value={form.group_id} error={errors.group} onChange={(group_id) => set({ group_id })}
         options={groups.map((g) => ({ value: g.id, label: g.name, subtitle: g.code }))} />
-      <NumberInput label="Opening balance (₹)" value={form.opening_balance} error={errors.opening} onChangeText={(opening_balance) => set({ opening_balance })} />
+      <NumberInput label={tr('Opening balance (₹)')} value={form.opening_balance} error={errors.opening} onChangeText={(opening_balance) => set({ opening_balance })} />
       <Segmented options={NATURE} value={form.opening_type} onChange={(opening_type) => set({ opening_type })} />
-      <DateField label="Opening date" value={form.opening_date} allowClear onChange={(opening_date) => set({ opening_date })} />
-      <Toggle label="Bill-wise" value={form.is_bill_wise} onChange={(is_bill_wise) => set({ is_bill_wise })} />
-      <Toggle label="Cost centre" value={form.is_cost_center_applicable} onChange={(is_cost_center_applicable) => set({ is_cost_center_applicable })} />
-      <Toggle label="Allow manual entry" value={form.allow_manual_entry} onChange={(allow_manual_entry) => set({ allow_manual_entry })} />
+      <DateField label={tr('Opening date')} value={form.opening_date} allowClear onChange={(opening_date) => set({ opening_date })} />
+      <Toggle label={tr('Bill-wise')} value={form.is_bill_wise} onChange={(is_bill_wise) => set({ is_bill_wise })} />
+      <Toggle label={tr('Cost centre')} value={form.is_cost_center_applicable} onChange={(is_cost_center_applicable) => set({ is_cost_center_applicable })} />
+      <Toggle label={tr('Allow manual entry')} value={form.allow_manual_entry} onChange={(allow_manual_entry) => set({ allow_manual_entry })} />
     </Screen>
   );
 }

@@ -145,7 +145,7 @@ class EmployeeController extends Controller
 
         $employee->delete();
 
-        return response()->json(['message' => 'Employee deleted']);
+        return response()->json(['message' => __('Employee deleted')]);
     }
 
     public function salaryStructure(Employee $employee): JsonResponse
@@ -184,7 +184,7 @@ class EmployeeController extends Controller
         );
 
         if (! $voucher) {
-            return response()->json(['message' => 'Failed to post advance voucher. Ensure default account groups are loaded.'], 500);
+            return response()->json(['message' => __('Failed to post advance voucher. Ensure default account groups are loaded.')], 500);
         }
 
         return response()->json(['data' => $voucher->load('lines.ledger')], 201);

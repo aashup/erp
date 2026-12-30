@@ -174,6 +174,6 @@ class ItemController extends Controller
 
         $item->delete();
 
-        return response()->json(['message' => 'Item deleted']);
+        return response()->json(['message' => __('Item deleted')]);
     }
 }

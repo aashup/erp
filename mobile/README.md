@@ -32,6 +32,7 @@ npm test
 | `lib/sync.ts` | Sends the outbox, then downloads master data |
 | `lib/axios.ts` | API client: token, financial year, saved copies, errors |
 | `lib/crashReport.ts` | Sends crashes to the API. `components/CrashBoundary.tsx` wraps the app and each screen |
+| `i18n/` | English to Hindi texts. `store/languageStore.ts` holds the choice |
 | `lib/invoice.ts` | Line and tax arithmetic |
 | `lib/print.ts` | Thermal and A4 printing and sharing |
 | `testing/server.ts` | Fake API and role permissions for tests |
@@ -51,4 +52,5 @@ npm test
 - Put `selectedFY?.id` in the query key of anything filtered by financial year. `ListScreen` already does.
 - The API client shows a message for every failed action. Pass `{ silent: true }` if the screen shows its own.
 - Hide actions the user may not perform with `<CanAccess permission="module.action">`.
+- Show text with `tr('Delete {name}?', { name })`, taken from `useT()` in components, and add the Hindi to `i18n/hi.ts`; a test lists what is missing. Mark texts in constants with `msg()` and call `tr()` where they are shown. Never translate what is saved, or what a customer receives.
 - Use `confirm()` before anything that cannot be undone.

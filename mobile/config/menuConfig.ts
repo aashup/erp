@@ -272,6 +272,11 @@ export const MENU_CONFIG: MenuItem[] = [
         href: "/settings/theme", // each user's own choice, so it needs no permission
       },
       {
+        id: "language",
+        label: "Language",
+        href: "/settings/language", // each user's own choice too
+      },
+      {
         id: "invoice-settings",
         label: "Invoice",
         href: "/settings/invoice",

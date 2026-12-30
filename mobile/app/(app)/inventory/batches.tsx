@@ -9,10 +9,12 @@ import { Input, Loading, Message, Refresher, Segmented } from '@/components/ui';
 import { errorMessage } from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
 import type { Batch } from '@/types';
+import { useT } from '@/hooks/useT';
 
 type Filter = 'all' | 'expired' | 'soon' | 'ok' | 'none';
 
 export default function AllBatches() {
+  const tr = useT();
   const colors = useColors();
   const { data, isPending, error, refetch, isRefetching } = useQuery({ queryKey: ['batches', 'all'], queryFn: async () => (await batchesApi.listAll()).data.data });
   const [filter, setFilter] = useState<Filter>('all');
@@ -24,19 +26,19 @@ export default function AllBatches() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen options={{ title: 'Item batches', headerRight: () => <AddButton label="Add batch" permission="inventory.edit" onPress={() => setEditing('new')} /> }} />
+      <Stack.Screen options={{ title: tr('Item batches'), headerRight: () => <AddButton label={tr('Add batch')} permission="inventory.edit" onPress={() => setEditing('new')} /> }} />
       <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-        <Input value={search} onChangeText={setSearch} placeholder="Search item or batch number" accessibilityLabel="Search" autoCorrect={false} autoCapitalize="none" />
+        <Input value={search} onChangeText={setSearch} placeholder={tr('Search item or batch number')} accessibilityLabel={tr('Search')} autoCorrect={false} autoCapitalize="none" />
         <Segmented value={filter} onChange={setFilter} options={[
-          { value: 'all', label: 'All' }, { value: 'expired', label: 'Expired' }, { value: 'soon', label: '30 days' }, { value: 'ok', label: 'OK' }, { value: 'none', label: 'No date' },
+          { value: 'all', label: tr('All') }, { value: 'expired', label: tr('Expired') }, { value: 'soon', label: tr('30 days') }, { value: 'ok', label: tr('OK') }, { value: 'none', label: tr('No date') },
         ]} />
       </View>
-      {isPending ? <Loading /> : !data ? <Message title="Could not load" detail={errorMessage(error)} action="Try again" onAction={refetch} /> : (
+      {isPending ? <Loading /> : !data ? <Message title={tr('Could not load')} detail={errorMessage(error)} action={tr('Try again')} onAction={refetch} /> : (
         <FlatList data={shown} keyExtractor={(b) => b.id} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
           refreshControl={<Refresher refreshing={isRefetching} onRefresh={refetch} />}
           ListHeaderComponent={filter === 'all' && !term ? <ExpiryWarning batches={data} /> : null}
-          ListEmptyComponent={<Message title={data.length ? 'No batches match' : 'No batches yet'} />}
-          renderItem={({ item: b }) => <BatchCard batch={b} title={b.item?.name ?? 'Deleted item'} unit={b.item?.unit} onEdit={() => setEditing(b)} />} />
+          ListEmptyComponent={<Message title={data.length ? tr('No batches match') : tr('No batches yet')} />}
+          renderItem={({ item: b }) => <BatchCard batch={b} title={b.item?.name ?? tr('Deleted item')} unit={b.item?.unit} onEdit={() => setEditing(b)} />} />
       )}
       {editing ? <BatchFormSheet batch={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
     </View>

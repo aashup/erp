@@ -61,6 +61,6 @@ class SalaryComponentDefinitionController extends Controller
 
         $salaryComponentDefinition->delete();
 
-        return response()->json(['message' => 'Component definition deleted']);
+        return response()->json(['message' => __('Component definition deleted')]);
     }
 }

@@ -50,7 +50,8 @@
           "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera to photograph invoices and scan barcodes.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "scheme": "erp"
   }

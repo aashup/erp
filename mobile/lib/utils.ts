@@ -1,4 +1,5 @@
-// Same rules as fe/src/lib/utils.ts. Keep the two in step.
+// Same rules as fe/src/lib/utils.ts, apart from the language of dates. Keep the two in step.
+import { locale } from '@/i18n';
 
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -27,17 +28,18 @@ export function apiDateToLocalDate(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('en-IN', {
+/** In the app's language. Bills for customers pass 'en-IN': their labels are English. */
+export function formatDate(date: string, language = locale()): string {
+  return new Date(date).toLocaleDateString(language, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 }
 
-export function formatTime(isoString: string | null | undefined): string {
+export function formatTime(isoString: string | null | undefined, language = locale()): string {
   if (!isoString) return '';
-  return new Date(isoString).toLocaleTimeString('en-IN', {
+  return new Date(isoString).toLocaleTimeString(language, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

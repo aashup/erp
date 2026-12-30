@@ -84,6 +84,6 @@ class GodownController extends Controller
 
         $godown->delete();
 
-        return response()->json(['message' => 'Godown deleted']);
+        return response()->json(['message' => __('Godown deleted')]);
     }
 }

@@ -3,6 +3,7 @@ import api, { errorMessage, isOffline } from './axios';
 import { getKv, setKvIn, write } from './db';
 import { sendOutbox } from './outbox';
 import { session } from './session';
+import { tr } from '@/i18n';
 
 /** The permission needed to keep each synced table on the phone. Unlisted tables are not kept. */
 const TABLE_PERMISSION: Record<string, string | null> = {
@@ -50,7 +51,7 @@ export async function pullChanges(permissions: string[]): Promise<void> {
     const { data } = page;
 
     await write(async (db) => {
-      if (session.token !== token) throw new Error('Signed out during sync');
+      if (session.token !== token) throw new Error(tr('Signed out during sync'));
       for (const [table, rows] of Object.entries(data)) {
         const needed = TABLE_PERMISSION[table];
         if (needed === undefined || (needed && !permissions.includes(needed))) continue;

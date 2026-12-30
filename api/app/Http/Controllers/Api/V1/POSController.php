@@ -102,14 +102,14 @@ class POSController extends Controller
         // Post payment requires a real registered customer — not Walk-in
         if ($isPostPayment && empty($validated['party_id'])) {
             throw ValidationException::withMessages([
-                'party_id' => 'Post payment requires a registered customer to be selected.',
+                'party_id' => __('Post payment requires a registered customer to be selected.'),
             ]);
         }
 
         // Normal payment mode requires at least one payment entry
         if (! $isPostPayment && empty($validated['payments'])) {
             throw ValidationException::withMessages([
-                'payments' => 'At least one payment is required.',
+                'payments' => __('At least one payment is required.'),
             ]);
         }
 
@@ -117,7 +117,7 @@ class POSController extends Controller
         $hasLend = ! empty($validated['payments']) && collect($validated['payments'])->contains('mode', 'lend');
         if ($hasLend && empty($validated['party_id'])) {
             throw ValidationException::withMessages([
-                'party_id' => 'Lend requires a registered customer to be selected.',
+                'party_id' => __('Lend requires a registered customer to be selected.'),
             ]);
         }
 
@@ -150,7 +150,7 @@ class POSController extends Controller
             $fy = FinancialYear::forDate($companyId, $validated['invoice_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['invoice_date' => __('No financial year found for the selected date')]);
             }
 
             $counter = DocumentCounter::where('company_id', $companyId)
@@ -159,7 +159,7 @@ class POSController extends Controller
                 ->first();
 
             if (! $counter) {
-                throw ValidationException::withMessages(['invoice_date' => 'Document counter not initialized for this financial year']);
+                throw ValidationException::withMessages(['invoice_date' => __('Document counter not initialized for this financial year')]);
             }
 
             $nextNumber = $counter->getAndIncrementCounter($companyId, $fy->id, 'sales_invoice');
@@ -379,7 +379,7 @@ class POSController extends Controller
             $fy = FinancialYear::forDate($companyId, $validated['invoice_date']);
 
             if (! $fy) {
-                throw ValidationException::withMessages(['invoice_date' => 'No financial year found for the selected date']);
+                throw ValidationException::withMessages(['invoice_date' => __('No financial year found for the selected date')]);
             }
 
             $invoice = SalesInvoice::create([
@@ -460,13 +460,13 @@ class POSController extends Controller
         $this->requireAnyPermission('pos.delete', 'pos.create');
 
         if (! $salesInvoice->pos_held || $salesInvoice->status !== 'draft') {
-            return response()->json(['message' => 'Not a held bill'], 422);
+            return response()->json(['message' => __('Not a held bill')], 422);
         }
 
         $salesInvoice->lines()->delete();
         $salesInvoice->delete();
 
-        return response()->json(['message' => 'Held bill deleted']);
+        return response()->json(['message' => __('Held bill deleted')]);
     }
 
     /**

@@ -5,6 +5,8 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { makeStyles, useColors } from '@/hooks/useColors';
 import type { Colors } from '@/lib/theme';
 import { useHasFieldErrors, useReportFieldError } from './FieldErrors';
+import { useT } from '@/hooks/useT';
+import { tr } from '@/i18n';
 
 export { toNumber } from '@/lib/utils';
 
@@ -58,13 +60,15 @@ export function KeyValue({ label, value, bold }: { label: string; value: ReactNo
   );
 }
 
+/** The label may be a constant or a word from the server, such as a status: it is translated here. */
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+  const tr = useT();
   const colors = useColors();
   const styles = useStyles();
   const { bg, fg } = tones(colors)[tone];
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Txt size={12} bold color={fg}>{label}</Txt>
+      <Txt size={12} bold color={fg}>{tr(label)}</Txt>
     </View>
   );
 }
@@ -118,11 +122,12 @@ export function FieldShell({ label, error, required, children, style }: {
 
 /** The bar with Save buttons under a form. */
 export function FormFooter({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const tr = useT();
   const colors = useColors();
   const wrong = useHasFieldErrors();
   return (
     <View style={[{ padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border }, style]}>
-      {wrong ? <Txt size={13} color={colors.danger} style={{ marginBottom: 8 }}>Check the fields marked in red.</Txt> : null}
+      {wrong ? <Txt size={13} color={colors.danger} style={{ marginBottom: 8 }}>{tr('Check the fields marked in red.')}</Txt> : null}
       {children}
     </View>
   );
@@ -159,9 +164,11 @@ export function Toggle({ label, value, onChange, hint }: { label: string; value:
   );
 }
 
+/** Option labels are translated here. */
 export function Segmented<T extends string>({ options, value, onChange }: {
   options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
 }) {
+  const tr = useT();
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -169,7 +176,7 @@ export function Segmented<T extends string>({ options, value, onChange }: {
       {options.map((o) => (
         <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)}
           style={[styles.segment, o.value === value && { backgroundColor: colors.card }]}>
-          <Txt size={13} bold={o.value === value} color={o.value === value ? colors.primary : colors.muted}>{o.label}</Txt>
+          <Txt size={13} bold={o.value === value} color={o.value === value ? colors.primary : colors.muted}>{tr(o.label)}</Txt>
         </Pressable>
       ))}
     </View>
@@ -196,7 +203,7 @@ export function Message({ title, detail, action, onAction }: { title: string; de
 /** Ask before anything that cannot be undone. */
 export function confirm(title: string, message: string, action: string, onConfirm: () => void) {
   Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
+    { text: tr('Cancel'), style: 'cancel' },
     { text: action, style: 'destructive', onPress: onConfirm },
   ]);
 }

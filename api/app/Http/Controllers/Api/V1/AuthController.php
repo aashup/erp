@@ -46,7 +46,7 @@ class AuthController extends Controller
         });
 
         return response()->json([
-            'message' => 'Registration successful',
+            'message' => __('Registration successful'),
             'data' => $data,
         ], 201);
     }
@@ -57,13 +57,13 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'email' => [__('The provided credentials are incorrect.')],
             ]);
         }
 
         if (! $user->is_active) {
             throw ValidationException::withMessages([
-                'email' => ['Your account has been deactivated.'],
+                'email' => [__('Your account has been deactivated.')],
             ]);
         }
 
@@ -71,7 +71,7 @@ class AuthController extends Controller
         $user->load('company', 'branch');
 
         return response()->json([
-            'message' => 'Login successful',
+            'message' => __('Login successful'),
             'data' => [
                 'user' => $user,
                 'permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
@@ -94,14 +94,14 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Logged out successfully']);
+        return response()->json(['message' => __('Logged out successfully')]);
     }
 
     public function logoutAll(Request $request): JsonResponse
     {
         $request->user()->tokens()->delete();
 
-        return response()->json(['message' => 'All sessions terminated']);
+        return response()->json(['message' => __('All sessions terminated')]);
     }
 
     public function updateProfile(Request $request): JsonResponse
@@ -117,7 +117,7 @@ class AuthController extends Controller
         $user->load('company', 'branch');
 
         return response()->json([
-            'message' => 'Profile updated successfully',
+            'message' => __('Profile updated successfully'),
             'data' => $user,
         ]);
     }
@@ -145,7 +145,7 @@ class AuthController extends Controller
         $user->load('company', 'branch');
 
         return response()->json([
-            'message' => 'Avatar updated successfully',
+            'message' => __('Avatar updated successfully'),
             'data' => $user,
         ]);
     }
@@ -162,12 +162,12 @@ class AuthController extends Controller
 
         if (! Hash::check($request->current_password, $user->password)) {
             throw ValidationException::withMessages([
-                'current_password' => ['The current password is incorrect.'],
+                'current_password' => [__('The current password is incorrect.')],
             ]);
         }
 
         $user->update(['password' => Hash::make($request->password)]);
 
-        return response()->json(['message' => 'Password changed successfully']);
+        return response()->json(['message' => __('Password changed successfully')]);
     }
 }

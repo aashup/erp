@@ -12,6 +12,9 @@ function StartupCrash() {
       <Text style={{ fontSize: 15, marginTop: 8, textAlign: 'center' }}>
         We have recorded the problem. Close the app and open it again. If this keeps happening, install the latest version. Bills waiting to be sent are still saved on this phone.
       </Text>
+      <Text style={{ fontSize: 15, marginTop: 16, textAlign: 'center' }}>
+        ऐप शुरू नहीं हो सका। समस्या दर्ज कर ली गई है। ऐप बंद करके फिर से खोलें। अगर ऐसा बार-बार हो, तो नया वर्शन इंस्टॉल करें। जो बिल भेजे जाने बाकी हैं, वे इस फ़ोन में सुरक्षित हैं।
+      </Text>
     </View>
   );
 }

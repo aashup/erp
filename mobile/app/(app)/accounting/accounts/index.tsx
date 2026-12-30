@@ -12,6 +12,7 @@ import api from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import type { AccountingGroup, Ledger } from '@/types';
+import { useT } from '@/hooks/useT';
 
 interface AccountRow extends TreeRow { type: AccountingGroup['type']; group?: AccountingGroup; ledger?: Ledger }
 
@@ -35,6 +36,7 @@ function filterTree(nodes: TreeNode<AccountRow>[], keep: (row: AccountRow) => bo
 type Item = { section: string; count: number } | FlatNode<AccountRow>;
 
 export default function ChartOfAccounts() {
+  const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
   const query = useAllGroups();
@@ -47,11 +49,11 @@ export default function ChartOfAccounts() {
 
   const remove = useMutation({
     mutationFn: (id: string) => accountingGroupsApi.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries(); toast.success('Group deleted'); },
+    onSuccess: () => { queryClient.invalidateQueries(); toast.success(tr('Group deleted')); },
   });
   const loadDefaults = useMutation({
     mutationFn: () => api.post('/accounting-groups/load-defaults', {}),
-    onSuccess: () => { queryClient.invalidateQueries(); toast.success('Default groups loaded'); },
+    onSuccess: () => { queryClient.invalidateQueries(); toast.success(tr('Default groups loaded')); },
   });
 
   const text = search.trim().toLowerCase();
@@ -61,7 +63,7 @@ export default function ChartOfAccounts() {
       let nodes = buildTree(rows.filter((r) => r.type === t.type), () => []);
       if (hideInactive) nodes = filterTree(nodes, (r) => !r.group || r.group.is_active, false);
       if (text) nodes = filterTree(nodes, (r) => `${r.name} ${r.group?.code ?? r.ledger?.alias ?? ''}`.toLowerCase().includes(text), true);
-      return { section: t.label, nodes };
+      return { section: tr(t.label), nodes };
     }).filter((s) => s.nodes.length);
   }, [groups, type, hideInactive, text]);
 
@@ -72,48 +74,48 @@ export default function ChartOfAccounts() {
 
   return (
     <>
-      <ReportList title="Chart of accounts" query={query} rows={items} keyOf={(i) => ('section' in i ? i.section : i.node.row.account_id)}
+      <ReportList title={tr('Chart of accounts')} query={query} rows={items} keyOf={(i) => ('section' in i ? i.section : i.node.row.account_id)}
         bar={(
           <>
-            <Input value={search} onChangeText={setSearch} placeholder="Search name or code" accessibilityLabel="Search" autoCorrect={false} autoCapitalize="none" />
-            <Select value={type} onChange={setType} allowClear placeholder="All types" options={TYPES.map((t) => ({ value: t.type, label: t.label }))} />
-            <Toggle label="Hide inactive groups" value={hideInactive} onChange={setHideInactive} />
-            <CanAccess permission="accounting.create"><Button title="New group" icon="plus" style={{ marginVertical: 8 }} onPress={() => setEditing('new')} /></CanAccess>
+            <Input value={search} onChangeText={setSearch} placeholder={tr('Search name or code')} accessibilityLabel={tr('Search')} autoCorrect={false} autoCapitalize="none" />
+            <Select value={type} onChange={setType} allowClear placeholder={tr('All types')} options={TYPES.map((t) => ({ value: t.type, label: tr(t.label) }))} />
+            <Toggle label={tr('Hide inactive groups')} value={hideInactive} onChange={setHideInactive} />
+            <CanAccess permission="accounting.create"><Button title={tr('New group')} icon="plus" style={{ marginVertical: 8 }} onPress={() => setEditing('new')} /></CanAccess>
           </>
         )}
         header={groups?.length ? (
           <>
-            <Txt muted size={13} style={{ marginBottom: 8 }}>{groups.length} groups, {groups.reduce((n, g) => n + (g.ledgers?.length ?? 0), 0)} ledgers</Txt>
+            <Txt muted size={13} style={{ marginBottom: 8 }}>{tr('{count} groups, {ledgers} ledgers', { count: groups.length, ledgers: groups.reduce((n, g) => n + (g.ledgers?.length ?? 0), 0) })}</Txt>
             {text ? null : <ExpandButtons onExpand={() => setExpanded(new Set(sections.flatMap((s) => groupIds(s.nodes))))} onCollapse={() => setExpanded(new Set())} />}
           </>
         ) : null}
-        empty={groups?.length ? <Message title="Nothing found" /> : (
+        empty={groups?.length ? <Message title={tr('Nothing found')} /> : (
           <View>
-            <Message title="No accounts yet" detail="Load the default Tally groups, or add your own." />
+            <Message title={tr('No accounts yet')} detail={tr('Load the default Tally groups, or add your own.')} />
             <CanAccess permission="accounting.create">
-              <Button title="Load default groups" variant="secondary" loading={loadDefaults.isPending} onPress={() => loadDefaults.mutate()} />
+              <Button title={tr('Load default groups')} variant="secondary" loading={loadDefaults.isPending} onPress={() => loadDefaults.mutate()} />
             </CanAccess>
           </View>
         )}
         renderRow={(item) => {
-          if ('section' in item) return <SectionTitle title={item.section} amounts={[`${item.count} ledgers`]} />;
+          if ('section' in item) return <SectionTitle title={item.section} amounts={[tr('{count} ledgers', { count: item.count })]} />;
           const { group, ledger, account_id: id } = item.node.row;
           return (
             <TreeItem item={item} expanded={!!text || expanded.has(id)} onPress={() => (ledger ? router.push(`/accounting/ledgers/${id}`) : toggle(id))}
-              amounts={group ? [group.balance_type === 'cr' ? 'Credit' : 'Debit'] : undefined}
+              amounts={group ? [group.balance_type === 'cr' ? tr('Credit') : tr('Debit')] : undefined}
               badges={(group ?? ledger)?.is_system || group?.is_active === false ? (
                 <Row style={{ justifyContent: 'flex-start' }}>
-                  {(group ?? ledger)?.is_system ? <Badge label="System" /> : null}
-                  {group?.is_active === false ? <Badge label="Inactive" tone="warning" /> : null}
+                  {(group ?? ledger)?.is_system ? <Badge label={tr('System')} /> : null}
+                  {group?.is_active === false ? <Badge label={tr('Inactive')} tone="warning" /> : null}
                 </Row>
               ) : null}
               actions={group ? (
                 <>
-                  <CanAccess permission="accounting.edit"><IconButton icon="edit-2" label={`Edit ${group.name}`} onPress={() => setEditing(group)} /></CanAccess>
+                  <CanAccess permission="accounting.edit"><IconButton icon="edit-2" label={tr('Edit {name}', { name: group.name })} onPress={() => setEditing(group)} /></CanAccess>
                   {group.is_system ? null : (
                     <CanAccess permission="accounting.delete">
-                      <IconButton icon="trash-2" label={`Delete ${group.name}`} color={colors.danger} disabled={remove.isPending}
-                        onPress={() => confirm(`Delete ${group.name}?`, 'Move its ledgers to another group first. Ledgers left in it lose their group in reports.', 'Delete', () => remove.mutate(group.id))} />
+                      <IconButton icon="trash-2" label={tr('Delete {name}', { name: group.name })} color={colors.danger} disabled={remove.isPending}
+                        onPress={() => confirm(tr('Delete {name}?', { name: group.name }), tr('Move its ledgers to another group first. Ledgers left in it lose their group in reports.'), tr('Delete'), () => remove.mutate(group.id))} />
                     </CanAccess>
                   )}
                 </>

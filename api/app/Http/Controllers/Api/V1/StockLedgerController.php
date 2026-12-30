@@ -144,7 +144,7 @@ class StockLedgerController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        return response()->json(['data' => $entry, 'message' => 'Opening stock recorded'], 201);
+        return response()->json(['data' => $entry, 'message' => __('Opening stock recorded')], 201);
     }
 
     /**
@@ -177,7 +177,7 @@ class StockLedgerController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        return response()->json(['data' => $entry, 'message' => 'Stock adjustment recorded'], 201);
+        return response()->json(['data' => $entry, 'message' => __('Stock adjustment recorded')], 201);
     }
 
     /**
@@ -206,8 +206,8 @@ class StockLedgerController extends Controller
 
         if ($currentStock < $validated['quantity']) {
             return response()->json([
-                'message' => 'Insufficient stock in source godown',
-                'errors' => ['quantity' => ["Available stock: {$currentStock}"]],
+                'message' => __('Insufficient stock in source godown'),
+                'errors' => ['quantity' => [__('Available stock: :stock', ['stock' => $currentStock])]],
             ], 422);
         }
 
@@ -252,7 +252,7 @@ class StockLedgerController extends Controller
             return [$out, $in];
         });
 
-        return response()->json(['data' => $entries, 'message' => 'Stock transferred successfully'], 201);
+        return response()->json(['data' => $entries, 'message' => __('Stock transferred successfully')], 201);
     }
 
     /**

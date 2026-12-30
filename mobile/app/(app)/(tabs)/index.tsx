@@ -15,25 +15,28 @@ import { useColors } from '@/hooks/useColors';
 import { formatCurrency, formatTime, periodToDateRange, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useFYStore } from '@/store/fyStore';
+import { useT } from '@/hooks/useT';
+import { msg } from '@/i18n';
 
 type Period = Parameters<typeof periodToDateRange>[0];
 const PERIODS: { value: Period; label: string }[] = [
-  { value: 'today', label: 'Today' }, { value: 'this_week', label: 'Week' }, { value: 'this_month', label: 'Month' }, { value: 'this_year', label: 'Year' },
+  { value: 'today', label: msg('Today') }, { value: 'this_week', label: msg('Week') }, { value: 'this_month', label: msg('Month') }, { value: 'this_year', label: msg('Year') },
 ];
 const COUNTS = [
-  { label: 'Items', permission: 'inventory.view', href: '/inventory/items', list: itemsApi.list },
-  { label: 'Parties', permission: 'party.view', href: '/parties', list: partiesApi.list },
-  { label: 'Purchase orders', permission: 'purchase.view', href: '/purchase/orders', list: purchaseOrdersApi.list },
-  { label: 'Sales invoices', permission: 'sales.view', href: '/sales/invoices', list: salesInvoicesApi.list },
+  { label: msg('Items'), permission: 'inventory.view', href: '/inventory/items', list: itemsApi.list },
+  { label: msg('Parties'), permission: 'party.view', href: '/parties', list: partiesApi.list },
+  { label: msg('Purchase orders'), permission: 'purchase.view', href: '/purchase/orders', list: purchaseOrdersApi.list },
+  { label: msg('Sales invoices'), permission: 'sales.view', href: '/sales/invoices', list: salesInvoicesApi.list },
 ];
 const ACTIONS = [
-  { title: 'New sales invoice', icon: 'file-text', permission: 'sales.create', href: '/sales/invoices/new' },
-  { title: 'New purchase order', icon: 'shopping-bag', permission: 'purchase.create', href: '/purchase/orders/new' },
-  { title: 'Add item', icon: 'package', permission: 'inventory.create', href: '/inventory/items/new' },
-  { title: 'Add party', icon: 'user-plus', permission: 'party.create', href: '/parties/new' },
+  { title: msg('New sales invoice'), icon: 'file-text', permission: 'sales.create', href: '/sales/invoices/new' },
+  { title: msg('New purchase order'), icon: 'shopping-bag', permission: 'purchase.create', href: '/purchase/orders/new' },
+  { title: msg('Add item'), icon: 'package', permission: 'inventory.create', href: '/inventory/items/new' },
+  { title: msg('Add party'), icon: 'user-plus', permission: 'party.create', href: '/parties/new' },
 ] as const;
 
 export default function Dashboard() {
+  const tr = useT();
   const colors = useColors();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -60,13 +63,13 @@ export default function Dashboard() {
       refreshControl={<Refresher refreshing={refreshing} onRefresh={() => queryClient.invalidateQueries({ queryKey: ['dashboard'] })} />}>
       <Txt bold size={20}>{user?.company?.name}</Txt>
       <Txt muted size={13} style={{ marginBottom: 12 }}>
-        {rejected ? `${rejected} not accepted by the server` : pending ? `${pending} waiting to be sent` : lastSyncedAt ? `Up to date at ${formatTime(lastSyncedAt)}` : 'Not synced yet'}
+        {rejected ? tr('{rejected} not accepted by the server', { rejected }) : pending ? tr('{pending} waiting to be sent', { pending }) : lastSyncedAt ? tr('Up to date at {lastSyncedAt}', { lastSyncedAt: formatTime(lastSyncedAt) }) : tr('Not synced yet')}
       </Txt>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         {ACTIONS.map((a) => (
           <CanAccess key={a.href} permission={a.permission}>
-            <Button small variant="secondary" title={a.title} icon={a.icon} style={{ flexGrow: 1, flexBasis: '47%' }} onPress={() => go(a.href)} />
+            <Button small variant="secondary" title={tr(a.title)} icon={a.icon} style={{ flexGrow: 1, flexBasis: '47%' }} onPress={() => go(a.href)} />
           </CanAccess>
         ))}
       </View>
@@ -82,24 +85,24 @@ export default function Dashboard() {
       </View>
 
       {low.data?.length ? (
-        <Card title="Low stock" onPress={() => go('/inventory/stock-summary')}>
+        <Card title={tr('Low stock')} onPress={() => go('/inventory/stock-summary')}>
           {low.data.slice(0, 5).map((a) => (
             <Row key={a.item_id} style={{ paddingVertical: 4 }}>
               <Txt style={{ flex: 1 }} numberOfLines={1}>{a.item_name}</Txt>
-              <Txt size={13} color={colors.danger}>{toNumber(a.current_stock)} of {toNumber(a.reorder_level)} {a.unit}</Txt>
+              <Txt size={13} color={colors.danger}>{tr('{current_stock} of {reorder_level} {unit}', { current_stock: toNumber(a.current_stock), reorder_level: toNumber(a.reorder_level), unit: a.unit })}</Txt>
             </Row>
           ))}
-          {low.data.length > 5 ? <Txt muted size={13}>and {low.data.length - 5} more</Txt> : null}
+          {low.data.length > 5 ? <Txt muted size={13}>{tr('and {more} more', { more: low.data.length - 5 })}</Txt> : null}
         </Card>
       ) : null}
 
-      {recent.data?.length ? <Txt bold style={{ marginBottom: 8 }}>Recent sales</Txt> : null}
+      {recent.data?.length ? <Txt bold style={{ marginBottom: 8 }}>{tr('Recent sales')}</Txt> : null}
       {recent.data?.map((i) => (
         <Card key={i.id} onPress={() => go(`/sales/invoices/${i.id}`)}>
           <Row><Txt bold>{i.invoice_number}</Txt><Txt bold>{formatCurrency(toNumber(i.grand_total))}</Txt></Row>
           <Row>
             <Txt muted size={13} style={{ flex: 1 }} numberOfLines={1}>{i.party?.name}</Txt>
-            {toNumber(i.balance_due) > 0 ? <Txt size={13} color={colors.warning}>Due {formatCurrency(toNumber(i.balance_due))}</Txt> : null}
+            {toNumber(i.balance_due) > 0 ? <Txt size={13} color={colors.warning}>{tr('Due {amount}', { amount: formatCurrency(toNumber(i.balance_due)) })}</Txt> : null}
             <Badge label={i.status} />
           </Row>
         </Card>
@@ -109,6 +112,7 @@ export default function Dashboard() {
 }
 
 function Count({ label, list, fyId, onPress }: { label: string; list: (params: Record<string, string>) => Promise<{ data: unknown }>; fyId?: string; onPress: () => void }) {
+  const tr = useT();
   const { data } = useQuery({
     queryKey: ['dashboard', 'count', label, fyId],
     queryFn: async () => {
@@ -116,5 +120,5 @@ function Count({ label, list, fyId, onPress }: { label: string; list: (params: R
       return page.total ?? page.meta?.total ?? 0;
     },
   });
-  return <View style={{ flexGrow: 1, flexBasis: '46%' }}><Card onPress={onPress}><Txt muted size={13}>{label}</Txt><Txt bold size={22}>{data ?? '–'}</Txt></Card></View>;
+  return <View style={{ flexGrow: 1, flexBasis: '46%' }}><Card onPress={onPress}><Txt muted size={13}>{tr(label)}</Txt><Txt bold size={22}>{data ?? '–'}</Txt></Card></View>;
 }

@@ -4,8 +4,10 @@ import { reportsApi } from '@/api/accounting';
 import { Statement } from '@/components/accounting/Statement';
 import { useReportRange } from '@/components/accounting/Report';
 import { Select } from '@/components/ui';
+import { useT } from '@/hooks/useT';
 
 export default function BankBook() {
+  const tr = useT();
   const range = useReportRange();
   const [bankId, setBankId] = useState('');
   const query = useQuery({
@@ -18,9 +20,9 @@ export default function BankBook() {
   });
   const banks = query.data?.banks ?? [];
   return (
-    <Statement title="Bank book" query={query} range={range} noLedger="No bank accounts found. Add bank ledgers under the Bank Accounts group."
+    <Statement title={tr('Bank book')} query={query} range={range} noLedger={tr('No bank accounts found. Add bank ledgers under the Bank Accounts group.')}
       picker={banks.length > 1 ? (
-        <Select label="Bank account" value={bankId || query.data?.ledger?.id} onChange={setBankId} options={banks.map((b) => ({ value: b.id, label: b.name }))} />
+        <Select label={tr('Bank account')} value={bankId || query.data?.ledger?.id} onChange={setBankId} options={banks.map((b) => ({ value: b.id, label: b.name }))} />
       ) : null} />
   );
 }

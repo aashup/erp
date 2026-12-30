@@ -13,6 +13,7 @@ Laravel REST backend for the offline-first, GST-compliant ERP (Marg / Tally styl
 | `spatie/laravel-permission` ^7.2 | Roles and permissions (UUID primary keys, see [config](config/README.md)) |
 | `spatie/laravel-activitylog` ^4.12 | Audit trail (`activity_log`), shown by `GET /reports/audit-trail` |
 | `barryvdh/laravel-dompdf` ^3.1 | A4 invoice PDFs and payslip PDFs |
+| `mpdf/mpdf` ^8.3 | The same PDFs when they contain Hindi, which DomPDF cannot draw |
 | `laravel/tinker` | REPL |
 | dev: `laravel/telescope`, `laravel/pint`, `laravel/pail`, `phpunit/phpunit` ^12, `fakerphp/faker`, `mockery` | Debugging, formatting, logs, tests |
 
@@ -85,6 +86,7 @@ The existing [`CLAUDE.md`](CLAUDE.md) and [`PLAN.md`](PLAN.md) hold deeper desig
 
 ## Key conventions
 
+- Messages for users go through `__()`, with their Hindi in `lang/hi.json`. The mobile app asks for Hindi with the `X-Language: hi` header (`SetLanguage` middleware); everyone else gets English.
 - **UUID primary keys everywhere** ([`HasUuid`](app/Traits/README.md)). Spatie `roles`/`permissions` use a `uuid` PK column, not `id`.
 - **Sync columns.** Almost every table has `sync_status` (`pending|synced|conflict`), `device_id`, `synced_at` and `updated_at_local` ([`HasSyncColumns`](app/Traits/README.md)). `POST /sync/push` and `GET /sync/pull` exchange them.
 - **Multi-tenancy.** [`BelongsToCompany`](app/Traits/README.md) adds a global scope `company_id = auth()->user()->company_id` and auto-fills `company_id` on create. Line tables (`*_lines`, `batches`, `payroll_entries`) have no `company_id` and are scoped through their parent. `User` is **not** company-scoped.

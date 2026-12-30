@@ -18,6 +18,6 @@ abstract class Controller extends BaseController
     {
         $user = request()->user();
 
-        abort_unless($user && $user->hasAnyPermission($permissions), 403, 'This action is unauthorized.');
+        abort_unless($user && $user->hasAnyPermission($permissions), 403, __('This action is unauthorized.'));
     }
 }

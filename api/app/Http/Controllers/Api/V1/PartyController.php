@@ -107,7 +107,7 @@ class PartyController extends Controller
 
         $party->delete();
 
-        return response()->json(['message' => 'Party deleted']);
+        return response()->json(['message' => __('Party deleted')]);
     }
 
     /**

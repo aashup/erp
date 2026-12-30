@@ -1,13 +1,14 @@
 import { toQR } from 'toqr';
+import { msg, tr } from '@/i18n';
 
 export type BarcodeFormat = 'QR' | 'CODE128' | 'CODE39' | 'EAN13' | 'EAN8' | 'UPC';
 export const FORMATS: { value: BarcodeFormat; label: string; subtitle: string }[] = [
-  { value: 'QR', label: 'QR code', subtitle: 'Any characters' },
-  { value: 'CODE128', label: 'CODE 128', subtitle: 'Letters, digits and symbols' },
-  { value: 'CODE39', label: 'CODE 39', subtitle: 'Uppercase letters and digits' },
-  { value: 'EAN13', label: 'EAN-13', subtitle: 'Exactly 12 digits; the check digit is added' },
-  { value: 'EAN8', label: 'EAN-8', subtitle: 'Exactly 7 digits; the check digit is added' },
-  { value: 'UPC', label: 'UPC-A', subtitle: 'Exactly 11 digits; the check digit is added' },
+  { value: 'QR', label: msg('QR code'), subtitle: msg('Any characters') },
+  { value: 'CODE128', label: 'CODE 128', subtitle: msg('Letters, digits and symbols') },
+  { value: 'CODE39', label: 'CODE 39', subtitle: msg('Uppercase letters and digits') },
+  { value: 'EAN13', label: 'EAN-13', subtitle: msg('Exactly 12 digits; the check digit is added') },
+  { value: 'EAN8', label: 'EAN-8', subtitle: msg('Exactly 7 digits; the check digit is added') },
+  { value: 'UPC', label: 'UPC-A', subtitle: msg('Exactly 11 digits; the check digit is added') },
 ];
 
 /** Numbered codes, zero-padded to the same length, as on the web's label pages. */
@@ -53,17 +54,17 @@ function ean(left: string, sets: string, right: string): Runs {
 /** The code as printed (with its check digit) and its bars. Throws a message for the user if the format cannot hold it. */
 export function encodeBarcode(format: Exclude<BarcodeFormat, 'QR'>, code: string): { text: string; runs: Runs } {
   if (format === 'CODE128') {
-    if (!/^[ -~]+$/.test(code)) throw new Error('CODE 128 cannot hold these characters');
+    if (!/^[ -~]+$/.test(code)) throw new Error(tr('CODE 128 cannot hold these characters'));
     const values = [104, ...[...code].map((c) => c.charCodeAt(0) - 32)];
     const check = values.reduce((t, v, i) => t + v * (i || 1), 0) % 103;
     return { text: code, runs: digits([...values, check].map((v) => CODE128[v]).join('') + CODE128_STOP) };
   }
   if (format === 'CODE39') {
-    if (!/^[0-9A-Z\-. $/+%]+$/.test(code)) throw new Error('CODE 39 holds only capital letters, digits and - . $ / + %');
+    if (!/^[0-9A-Z\-. $/+%]+$/.test(code)) throw new Error(tr('CODE 39 holds only capital letters, digits and - . $ / + %'));
     return { text: code, runs: [...`*${code}*`].flatMap((c, i) => [...(i ? [1] : []), ...[...CODE39[c]].map((w) => (w === '1' ? 3 : 1))]) };
   }
   const length = { EAN13: 12, EAN8: 7, UPC: 11 }[format];
-  if (!new RegExp(`^\\d{${length}}$`).test(code)) throw new Error(`Each code must be exactly ${length} digits. This one is “${code}”`);
+  if (!new RegExp(`^\\d{${length}}$`).test(code)) throw new Error(tr('Each code must be exactly {length} digits. This one is “{code}”', { length, code }));
   const full = code + checkDigit(code);
   if (format === 'EAN8') return { text: full, runs: ean(full.slice(0, 4), 'LLLL', full.slice(4)) };
   const thirteen = format === 'UPC' ? `0${full}` : full; // UPC-A is an EAN-13 that starts with 0

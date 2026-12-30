@@ -12,12 +12,14 @@ import { KeyboardArea, useBottomSpace } from './KeyboardArea';
 import { FieldErrors } from './FieldErrors';
 import { Refresher } from './Refresher';
 import { FormFooter, Input, Loading, Message } from './primitives';
+import { useT } from '@/hooks/useT';
 
 /** A scrolling page. `footer` stays visible above the keyboard: use it for Save buttons. */
 export function Screen({ title, children, footer, headerRight, loading, error, onRefresh, refreshing }: {
   title: string; children?: ReactNode; footer?: ReactNode; headerRight?: () => ReactNode;
   loading?: boolean; error?: unknown; onRefresh?: () => void; refreshing?: boolean;
 }) {
+  const tr = useT();
   const colors = useColors();
   const bottomSpace = useBottomSpace();
   return (
@@ -25,7 +27,7 @@ export function Screen({ title, children, footer, headerRight, loading, error, o
       <KeyboardArea backgroundColor={colors.bg}>
         <Stack.Screen options={{ title, headerRight }} />
         {loading ? <Loading /> : error
-          ? <Message title="Could not load" detail={errorMessage(error)} action={onRefresh ? 'Try again' : undefined} onAction={onRefresh} />
+          ? <Message title={tr('Could not load')} detail={errorMessage(error)} action={onRefresh ? tr('Try again') : undefined} onAction={onRefresh} />
           : <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled"
               refreshControl={onRefresh ? <Refresher refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>{children}</ScrollView>}
         {footer && !loading && !error ? <FormFooter style={{ paddingBottom: 12 + bottomSpace }}>{footer}</FormFooter> : null}
@@ -38,11 +40,12 @@ export function Screen({ title, children, footer, headerRight, loading, error, o
  * A searchable, endlessly scrolling list over a paginated endpoint. Search text is sent as
  * `search`; `params` are extra filters. The financial year is part of the query key.
  */
-export function ListScreen<T extends { id: string }>({ title, queryKey, fetch, params, renderItem, header, headerRight, searchable = true, searchPlaceholder = 'Search', emptyText = 'Nothing here yet' }: {
+export function ListScreen<T extends { id: string }>({ title, queryKey, fetch, params, renderItem, header, headerRight, searchable = true, searchPlaceholder, emptyText }: {
   title: string; queryKey: string; fetch: (params: Record<string, string>) => Promise<AxiosResponse<PaginatedResponse<T>>>;
   params?: Record<string, string>; renderItem: (item: T) => ReactElement; header?: ReactElement;
   headerRight?: () => ReactNode; searchable?: boolean; searchPlaceholder?: string; emptyText?: string;
 }) {
+  const tr = useT();
   const colors = useColors();
   const fyId = useFYStore((s) => s.selectedFY?.id);
   const [text, setText] = useState('');
@@ -69,17 +72,17 @@ export function ListScreen<T extends { id: string }>({ title, queryKey, fetch, p
       <Stack.Screen options={{ title, headerRight }} />
       {searchable || header ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-          {searchable ? <Input value={text} onChangeText={setText} placeholder={searchPlaceholder} accessibilityLabel="Search" autoCorrect={false} autoCapitalize="none" /> : null}
+          {searchable ? <Input value={text} onChangeText={setText} placeholder={searchPlaceholder ?? tr('Search')} accessibilityLabel={tr('Search')} autoCorrect={false} autoCapitalize="none" /> : null}
           {header}
         </View>
       ) : null}
       {query.isPending ? <Loading /> : query.isError && !rows.length
-        ? <Message title="Could not load" detail={errorMessage(query.error)} action="Try again" onAction={() => query.refetch()} />
+        ? <Message title={tr('Could not load')} detail={errorMessage(query.error)} action={tr('Try again')} onAction={() => query.refetch()} />
         : <FlatList data={rows} keyExtractor={(r) => r.id} renderItem={({ item }) => renderItem(item)}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 }} keyboardShouldPersistTaps="handled"
             refreshControl={<Refresher refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => query.refetch()} />}
             onEndReachedThreshold={0.4} onEndReached={() => { if (query.hasNextPage && !query.isFetching) query.fetchNextPage(); }}
-            ListEmptyComponent={<Message title={search ? `No results for “${search}”` : emptyText} />}
+            ListEmptyComponent={<Message title={search ? tr('No results for “{search}”', { search }) : emptyText ?? tr('Nothing here yet')} />}
             ListFooterComponent={query.isFetchingNextPage ? <Loading /> : null} />}
     </View>
   );
