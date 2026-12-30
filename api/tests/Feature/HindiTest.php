@@ -63,6 +63,13 @@ class HindiTest extends OfflineTestCase
             ->assertJsonPath('message', 'आप साइन इन नहीं हैं। कृपया फिर से साइन इन करें।');
     }
 
+    public function test_invoice_designs_are_described_in_hindi(): void
+    {
+        foreach ($this->getJson('/api/v1/invoice-templates', self::HINDI)->assertOk()->json('data') as $design) {
+            $this->assertMatchesRegularExpression('/\p{Devanagari}/u', $design['description']);
+        }
+    }
+
     public function test_every_message_and_rule_used_has_hindi(): void
     {
         $hindi = json_decode(file_get_contents(lang_path('hi.json')), true);

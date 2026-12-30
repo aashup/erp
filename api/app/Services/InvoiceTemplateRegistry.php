@@ -33,7 +33,7 @@ class InvoiceTemplateRegistry
         return array_map(fn ($t) => [
             'slug' => $t['slug'],
             'name' => $t['name'],
-            'description' => $t['description'],
+            'description' => __($t['description']),
         ], self::$templates);
     }
 

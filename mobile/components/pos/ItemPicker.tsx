@@ -39,7 +39,7 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
       </Row>
       {groups.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingBottom: 8 }}>
+          style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingBottom: 8 }}>
           {[{ id: '', name: tr('All') }, ...groups].map((g) => (
             <Pressable key={g.id} accessibilityRole="button" accessibilityState={{ selected: g.id === group }} onPress={() => setGroup(g.id)}
               style={[styles.chip, g.id === group && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
