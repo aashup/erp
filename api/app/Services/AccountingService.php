@@ -22,6 +22,7 @@ class AccountingService
      * Dr: Party Debtor Ledger (grand_total)
      *   Cr: Sales Ledger (taxable_amount)
      *   Cr: Output CGST/SGST/IGST Ledgers
+     *   Cr or Dr: Round Off Ledger (what is left)
      */
     public function postSalesInvoice(SalesInvoice $invoice, string $userId): ?Voucher
     {
@@ -80,8 +81,9 @@ class AccountingService
             // Cr: GST output ledgers
             $this->addGstCreditLines($entry, $companyId, $invoice->cgst_total, $invoice->sgst_total, $invoice->igst_total, 'output');
 
-            // Round-off balancing line
-            $roundOff = (float) ($invoice->round_off ?? 0);
+            // Round-off balancing line: the bill's own round off, and the paisa by which CGST and SGST,
+            // rounded one by one, can differ from the total
+            $roundOff = round($invoice->grand_total - $invoice->taxable_amount - $invoice->cgst_total - $invoice->sgst_total - $invoice->igst_total, 2);
             if (abs($roundOff) > 0.001) {
                 $roundOffLedger = Ledger::findBySystemKey($companyId, 'round_off');
                 if (! $roundOffLedger) {
