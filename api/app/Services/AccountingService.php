@@ -22,6 +22,7 @@ class AccountingService
      * Dr: Party Debtor Ledger (grand_total)
      *   Cr: Sales Ledger (taxable_amount)
      *   Cr: Output CGST/SGST/IGST Ledgers
+     *   Cr or Dr: Round Off Ledger (what is left)
      */
     public function postSalesInvoice(SalesInvoice $invoice, string $userId): ?Voucher
     {
