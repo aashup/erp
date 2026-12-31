@@ -3,6 +3,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
 using static Erp.Core.Texts;
@@ -10,9 +11,11 @@ using static Erp.Core.Texts;
 namespace Erp.App;
 
 /// <param name="Width">"auto" does not work here: every row is measured on its own.</param>
-record Column<T>(string Name, string Width, Func<T, string> Text, bool Right = false, Func<T, Brush?>? Colour = null);
+/// <param name="Indent">Moves the text to the right, all its lines alike.</param>
+record Column<T>(string Name, string Width, Func<T, string> Text, bool Right = false, Func<T, Brush?>? Colour = null, Func<T, double>? Indent = null);
 
-/// <summary>A list with columns. Only the visible rows exist as controls. Scrolls sideways when the window is too small for it.</summary>
+/// <summary>A list with columns. Only the visible rows exist as controls. Scrolls sideways when the window is too small for it;
+/// the buttons of the rows then stay at the edge.</summary>
 sealed class Table<T> where T : notnull
 {
     readonly Column<T>[] columns;
@@ -21,7 +24,10 @@ sealed class Table<T> where T : notnull
     readonly Func<T, bool>? isBold;
     /// <summary>The heading and every row made so far, also those that wait to be used again.</summary>
     readonly List<Grid> lines = [];
+    readonly List<StackPanel> buttons = [];
     double[]? widths;
+    /// <summary>How far the buttons are moved to stay in sight, 0 or less.</summary>
+    double shift;
 
     public FrameworkElement View { get; }
 
@@ -53,7 +59,14 @@ sealed class Table<T> where T : notnull
             widths = ColumnFit.Widths([.. columns.Select(c => c.Width)], e.NewSize.Width - rest);
             all.Width = Math.Max(e.NewSize.Width, widths.Sum() + rest);
             lines.ForEach(Fit);
+            Shift();
         };
+        sideways.ViewChanged += (_, _) => Shift();
+        void Shift()
+        {
+            shift = Math.Min(0, sideways.HorizontalOffset + sideways.ActualWidth - all.Width);
+            foreach (var panel in buttons) ((TranslateTransform)panel.RenderTransform).X = shift;
+        }
         View = sideways;
     }
 
@@ -106,7 +119,14 @@ sealed class Table<T> where T : notnull
             IsTabStop = open != null,
         };
         button.Click += (_, _) => open?.Invoke((T)button.Tag);
-        return Ui.Columns($"* {actionsWidth}", button, Ui.Row(4));
+        if (actionsWidth == 0) return Ui.Columns("* 0", button);
+        // As opaque as the page, because the columns scroll under it; read as XAML so that the colour follows the theme
+        var panel = (StackPanel)XamlReader.Load("""<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Orientation="Horizontal" Spacing="4" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />""");
+        panel.RenderTransform = new TranslateTransform { X = shift };
+        buttons.Add(panel);
+        var row = Ui.Columns($"* {actionsWidth}", button, panel);
+        panel.VerticalAlignment = VerticalAlignment.Stretch;
+        return row;
     }
 
     void Fill(Grid row, T data, Func<T, UIElement[]>? actions)
@@ -118,12 +138,13 @@ sealed class Table<T> where T : notnull
         {
             var cell = (TextBlock)cells[i];
             cell.Text = columns[i].Text(data);
+            if (columns[i].Indent is { } indent) cell.Margin = new(indent(data), 0, 0, 0);
             if (columns[i].Colour?.Invoke(data) is { } colour) cell.Foreground = colour;
             else cell.ClearValue(TextBlock.ForegroundProperty);
             if (isBold != null) cell.FontWeight = isBold(data) ? FontWeights.SemiBold : FontWeights.Normal;
         }
         AutomationProperties.SetName(button, columns[0].Text(data));
-        if (actions == null) return;
+        if (actions == null || row.Children.Count < 2) return;
         var panel = (StackPanel)row.Children[1];
         panel.Children.Clear();
         foreach (var action in actions(data)) panel.Children.Add(action);

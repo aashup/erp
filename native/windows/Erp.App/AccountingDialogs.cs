@@ -23,7 +23,7 @@ static class VoucherDialogs
         var about = $"{Format.VoucherType(voucher.VoucherType)} · {Format.Date(voucher.VoucherDate)}";
         if (voucher.Source == "auto") about += $" · {Tr("Made automatically")}";
         if (voucher.Narration != null) about += $"\n{voucher.Narration}";
-        if (savedAt is { } at) about += $"\n{Tr("Offline: saved {time}", ("time", at.ToLocalTime().ToString("g")))}";
+        if (savedAt is { } at) about += $"\n{Tr("Offline: saved {time}", ("time", Format.Minute(at)))}";
         await DetailsDialog.Show(erp, $"{Tr("Voucher")} {voucher.VoucherNumber}", [Ui.Text(about), lines.View, Ui.Text($"{Tr("Total")}: {Format.Money(voucher.Amount)}", "Subtitle")]);
     });
 

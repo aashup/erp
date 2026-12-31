@@ -46,7 +46,7 @@ sealed class Loader<T>(ErpSession erp, Func<Task<Answer<T>>?> ask, Action<T?> sh
             changed = false;
             error.IsOpen = false;
             saved.Visibility = answer?.SavedAt == null ? Visibility.Collapsed : Visibility.Visible;
-            saved.Text = answer?.SavedAt is { } at ? Tr("Offline: saved {time}", ("time", at.ToLocalTime().ToString("g"))) : "";
+            saved.Text = answer?.SavedAt is { } at ? Tr("Offline: saved {time}", ("time", Format.Minute(at))) : "";
             show(answer?.Value);
         }
         catch (Exception e)
@@ -182,7 +182,7 @@ sealed class TreeTable
     {
         table = new(
         [
-            new(Tr("Name"), "*", Name),
+            new(Tr("Name"), "*", Name, Indent: Indent),
             .. columns.Select(c => new Column<Row>(c.Name, c.Width, r => c.Text(r.Node), c.Right, c.Colour == null ? null : r => c.Colour(r.Node))),
         ], emptyText, row =>
         {
@@ -210,7 +210,10 @@ sealed class TreeTable
 
     bool IsOpen(Node node) => allOpen || open.Contains(node.Id);
 
-    string Name(Row row) => new string('\u2003', row.Depth * 2) + (row.Node.Children.Count == 0 ? "" : IsOpen(row.Node) ? "▾ " : "▸ ") + row.Node.Name;
+    /// <summary>A row without an arrow starts where the names of the others do.</summary>
+    static double Indent(Row row) => row.Depth * 16 + (row.Node.Children.Count == 0 ? 16 : 0);
+
+    string Name(Row row) => (row.Node.Children.Count == 0 ? "" : IsOpen(row.Node) ? "▾ " : "▸ ") + row.Node.Name;
 
     /// <param name="allOpen">For a search, whose matches must all be seen.</param>
     public void Show(List<Node> nodes, bool allOpen = false)

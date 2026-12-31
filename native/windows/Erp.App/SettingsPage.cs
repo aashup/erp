@@ -72,6 +72,8 @@ sealed class SettingsPage : IScreen
             {
                 GroupName = "accent",
                 MinWidth = 0,
+                // Puts the middle of the colour beside the middle of the button
+                Padding = new(8, 2, 0, 0),
                 IsChecked = id == Theme.Accent(erp),
                 Content = new Border { Width = 28, Height = 28, CornerRadius = new(14), Background = new SolidColorBrush(Theme.Rgb(colour)) },
             };

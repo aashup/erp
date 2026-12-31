@@ -136,4 +136,8 @@ public class InventoryTests
         await app.Erp.Sync();
         Assert.Null(app.Erp.Catalogue!.Batch(batch.Id));
     }
+
+    [Fact]
+    public void Times_are_those_of_India_with_the_day_first() =>
+        Assert.Equal("01/01/2027 00:04", Format.Minute(DateTimeOffset.Parse("2026-12-31T18:34:59Z", System.Globalization.CultureInfo.InvariantCulture)));
 }

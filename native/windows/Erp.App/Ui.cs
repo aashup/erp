@@ -49,7 +49,12 @@ static class Ui
     static StackPanel Panel(Orientation orientation, double spacing, UIElement[] children)
     {
         var panel = new StackPanel { Orientation = orientation, Spacing = spacing };
-        foreach (var child in children) panel.Children.Add(child);
+        foreach (var child in children)
+        {
+            // In line with the buttons beside it
+            if (orientation == Orientation.Horizontal && child is TextBlock text) text.VerticalAlignment = VerticalAlignment.Center;
+            panel.Children.Add(child);
+        }
         return panel;
     }
 
@@ -63,7 +68,7 @@ static class Ui
         var grid = new Grid { ColumnSpacing = columns ? 8 : 0, RowSpacing = columns ? 0 : 8 };
         foreach (var size in sizes.Split(' '))
         {
-            var length = size switch { "auto" => GridLength.Auto, "*" => new GridLength(1, GridUnitType.Star), "2*" => new GridLength(2, GridUnitType.Star), _ => new GridLength(double.Parse(size)) };
+            var length = size switch { "auto" => GridLength.Auto, "*" => new GridLength(1, GridUnitType.Star), "2*" => new GridLength(2, GridUnitType.Star), "3*" => new GridLength(3, GridUnitType.Star), _ => new GridLength(double.Parse(size)) };
             if (columns) grid.ColumnDefinitions.Add(new() { Width = length });
             else grid.RowDefinitions.Add(new() { Height = length });
         }
