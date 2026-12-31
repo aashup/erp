@@ -23,20 +23,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Test
         shell: pwsh
-        run: |
-          dotnet test Erp.Core.Tests | Tee-Object -Variable lines
-          $code = $LASTEXITCODE
-          # The log needs a sign-in; the messages of a run do not
-          $text = ($lines | Where-Object { $_ -notmatch '^\s*at (System|Xunit|InvokeStub)' }) -join "`n"
-          if ($code) {
-            $failures = [regex]::Matches($text, '(?ms)^\s+Failed \S.*?(?=^\s+Failed \S|\z)|^[^\n]*error [A-Z]+\d+[^\n]*$')
-            foreach ($failure in $failures | Select-Object -First 9) {
-              $message = $failure.Value.Trim()
-              $message = $message.Substring(0, [Math]::Min(3000, $message.Length))
-              Write-Output "::error::$($message.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))"
-            }
-          }
-          exit $code
+        run: ./test.ps1
       # These run after failed tests too, to show all faults at once; only a good build is uploaded
       - name: Build the app
         if: ${{ !cancelled() }}
@@ -65,14 +52,17 @@ jobs:
           if-no-files-found: error
       # The installer is there for download by now: a fault of the test server does not hold it back
       - name: Start a test server with the demo data
+        id: server
         shell: pwsh
         timeout-minutes: 12
         run: ./test-server.ps1
       - name: Test with the server
+        shell: pwsh
         env:
           ERP_TEST_SERVER: http://127.0.0.1:8000
-        run: dotnet test Erp.Core.Tests --no-build --filter LiveTests
+        run: ./test.ps1 --no-build --filter LiveTests
       - name: Sign in and open every screen
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 12
         run: ./try-screens.ps1

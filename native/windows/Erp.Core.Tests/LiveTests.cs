@@ -67,6 +67,7 @@ public class LiveTests
         Assert.DoesNotContain(await erp.HeldBills(), h => h.Bill.Id == held.Bill.Id);
 
         await erp.SignOut();
+        store.Dispose();
         File.Delete(path);
     }
 
@@ -177,6 +178,7 @@ public class LiveTests
         Assert.False(erp.Catalogue.Groups.Single(g => g.Name == name).IsActive);
 
         await erp.SignOut();
+        store.Dispose();
         File.Delete(path);
     }
 
@@ -304,6 +306,7 @@ public class LiveTests
         Assert.DoesNotContain(erp.Accounts.Ledgers, l => l.Name == name + " unused");
 
         await erp.SignOut();
+        store.Dispose();
         File.Delete(path);
     }
 
@@ -450,6 +453,7 @@ public class LiveTests
         Assert.DoesNotContain((await erp.Offices()).Value.Departments, d => d.Name == name);
         await Settled(erp);
         await erp.SignOut();
+        store.Dispose();
         File.Delete(path);
     }
 
