@@ -22,7 +22,13 @@ sealed class PurchasePage : IScreen
     {
         (this.erp, this.isOrder) = (erp, isOrder);
         list = isOrder ? Orders() : Invoices();
-        View = Ui.Rows("auto *", message, content);
+        // Without a message the page starts as high as the others
+        var page = Ui.Rows("auto *", message, content);
+        page.RowSpacing = 0;
+        message.Margin = new(0, 0, 0, 8);
+        message.Visibility = Visibility.Collapsed;
+        message.Closed += (_, _) => message.Visibility = Visibility.Collapsed;
+        View = page;
     }
 
     public void Refresh()
@@ -47,6 +53,7 @@ sealed class PurchasePage : IScreen
     void Saved(bool waits)
     {
         message.Message = waits ? Tr("Saved offline. It is sent when the server can be reached.") : Tr("Saved");
+        message.Visibility = Visibility.Visible;
         message.IsOpen = true;
         Refresh();
     }
@@ -81,12 +88,12 @@ sealed class PurchasePage : IScreen
         var search = new TextBox { PlaceholderText = Tr("Search number or vendor") };
         var table = new Table<PurchaseInvoice>(
         [
-            new(Tr("Number"), "170", p => p.InvoiceNumber),
+            new(Tr("Number"), "140", p => p.InvoiceNumber),
             new(Tr("Vendor invoice no."), "130", p => p.VendorInvoiceNumber ?? ""),
             new(Tr("Vendor"), "*", p => Vendor(p.PartyId)),
             new(Tr("Date"), "100", p => Format.Date(p.InvoiceDate)),
-            new(Tr("Total"), "120", p => Format.Money(p.GrandTotal), true),
-            new(Tr("Balance Due"), "120", p => p.Due is { } due ? Format.Money(due) : "", true),
+            new(Tr("Total"), "105", p => Format.Money(p.GrandTotal), true),
+            new(Tr("Balance Due"), "105", p => p.Due is { } due ? Format.Money(due) : "", true),
             SalesPages.Status<PurchaseInvoice>(p => waiting.GetValueOrDefault(p.Id), p => Format.Status(p.Status)),
         ], Tr("Nothing found"), invoice => Ui.Run(() => Open(invoice, waiting.ContainsKey(invoice.Id))), invoice => PaymentDialogs.Button(erp, () => erp.PaymentFor(invoice)), 48);
         return new ListPage(Tr("Purchase Invoices"), AddButton(Tr("New purchase invoice")), [search], table.View, () =>

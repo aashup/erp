@@ -97,6 +97,7 @@ sealed partial class MainWindow : Window
             PaneTitle = erp.User?.Company?.Name ?? Program.Name,
             PaneFooter = new Border { Padding = new(16, 8, 16, 16), Child = Ui.Column(6, connection, synced, sync) },
         };
+        // Symbol has no payment card, bank or page in outline; the numbers are theirs in the font of the icons
         void Head(string text) => navigation.MenuItems.Add(new NavigationViewItemHeader { Content = text });
         void Add(string id, string text, Symbol symbol) => navigation.MenuItems.Add(items[id] = Item(id, text, symbol));
         Head(Tr("Sales"));
@@ -122,7 +123,7 @@ sealed partial class MainWindow : Window
         if (erp.Has("accounting.view") || erp.Has("audit.view")) Head(Tr("Accounting"));
         if (erp.Has("accounting.view"))
         {
-            Add("vouchers", Tr("Vouchers"), Symbol.Page);
+            Add("vouchers", Tr("Vouchers"), (Symbol)0xE7C3);
             Add("payments", Tr("Payments"), Symbol.Calculator);
             Add("ledgers", Tr("Ledgers"), Symbol.Bookmarks);
             Add("chart", Tr("Chart of Accounts"), Symbol.ShowResults);
@@ -132,8 +133,8 @@ sealed partial class MainWindow : Window
         {
             Head(Tr("Reports"));
             Add("statement", Tr("Ledger Statement"), Symbol.List);
-            Add("cashbook", Tr("Cash Book"), Symbol.Account);
-            Add("bankbook", Tr("Bank Book"), Symbol.Street);
+            Add("cashbook", Tr("Cash Book"), (Symbol)0xE8C7);
+            Add("bankbook", Tr("Bank Book"), (Symbol)0xE825);
             Add("daybook", Tr("Day Book"), Symbol.CalendarDay);
             Add("trial", Tr("Trial Balance"), Symbol.AlignCenter);
             Add("profit", Tr("Profit & Loss"), Symbol.Sort);
@@ -167,6 +168,7 @@ sealed partial class MainWindow : Window
                 navigation.SelectedItem = items[next];
                 open.Refresh();
             });
+            items[id].StartBringIntoView();
             open.View.Margin = new(16);
             navigation.Content = open.View;
         }
@@ -182,7 +184,7 @@ sealed partial class MainWindow : Window
         {
             connection.Text = erp.IsSyncing ? Tr("Syncing…") : erp.IsOnline ? Tr("Online") : Tr("Offline");
             connection.Foreground = erp.IsOnline ? Ui.Good : Ui.Warning;
-            synced.Text = erp.LastSync is { } at ? Tr("Last sync {time}", ("time", at.ToLocalTime().ToString("g")))
+            synced.Text = erp.LastSync is { } at ? Tr("Last sync {time}", ("time", Format.Minute(at)))
                 : erp.IsSyncing ? Tr("Downloading your data…") : Tr("Never synced");
             sync.IsEnabled = !erp.IsSyncing;
             var waiting = erp.Waiting().Count;

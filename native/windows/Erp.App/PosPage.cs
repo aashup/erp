@@ -13,6 +13,7 @@ sealed class PosPage : IScreen
     readonly TextBox search = new() { PlaceholderText = Tr("Search item or scan barcode") };
     readonly StackPanel groups = Ui.Row(6);
     readonly GridView items = new() { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true };
+    double tileWidth = 190;
     readonly TextBlock empty = Ui.Text("", faint: true);
     readonly CartPanel cart;
     Catalogue? shown;
@@ -41,6 +42,14 @@ sealed class PosPage : IScreen
             Ui.Run(() => Add(item));
         };
         items.ItemClick += (_, e) => Ui.Run(() => Add((Item)((FrameworkElement)e.ClickedItem).Tag));
+        // As many columns as fit, and no gap at the right
+        items.SizeChanged += (_, e) =>
+        {
+            var width = Math.Floor(e.NewSize.Width / Math.Max(1, Math.Floor(e.NewSize.Width / 165))) - 5;
+            if (width == tileWidth || width <= 0) return;
+            tileWidth = width;
+            ShowItems();
+        };
         empty.HorizontalAlignment = HorizontalAlignment.Center;
 
         var list = new Grid { Children = { items, empty } };
@@ -110,7 +119,7 @@ sealed class PosPage : IScreen
         name.TextWrapping = TextWrapping.Wrap;
         name.MaxLines = 2;
         var tile = Ui.Rows("* auto auto", name, Ui.Text(item.Sku ?? "", "Caption", faint: true), Ui.Columns("* auto", Ui.Bold(Format.Money(item.SellingPrice ?? 0)), left));
-        tile.Width = 190;
+        tile.Width = tileWidth;
         tile.Height = 96;
         tile.Padding = new(8);
         tile.Tag = item;

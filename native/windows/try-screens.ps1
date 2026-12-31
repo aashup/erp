@@ -131,6 +131,10 @@ try {
         $state.CutOff = $null
       }
       if ($state.CutOff) { $problem = "$problem Past the edge of the window: $($state.CutOff -join ' | ')." }
+      # The buttons of a row stay in sight, also in a table that scrolls sideways
+      $away = @($state.Content | Where-Object { $_.Type -eq 'Button' -and $_.Right - $_.X -le 60 -and $_.Right -gt $end } | ForEach-Object Name | Select-Object -Unique)
+      if ($away) { $problem = "$problem Buttons past the edge of the window: $($away -join ' | ')." }
+      if ($name -eq 'POS' -and @($state.Content | Where-Object { $_.Type -eq 'ListItem' } | ForEach-Object { [Math]::Round($_.X) } | Select-Object -Unique).Count -lt 2) { $problem = "$problem The goods stand in one column." }
       if ($shown) { $problem = "$problem It says: $($shown -join ' | ')" }
     }
     catch { $problem = "$_"; $texts = @(); if ($app.HasExited) { throw } }

@@ -25,13 +25,13 @@ static class InventoryPages
         [
             new(Tr("Name"), "*", i => i.IsActive ? i.Name : $"{i.Name} ({Tr("Inactive")})", false, i => i.IsActive ? null : Ui.Warning),
             new(Tr("SKU"), "110", i => i.Sku ?? ""),
-            new(Tr("HSN code"), "80", i => i.HsnCode ?? ""),
-            new(Tr("Unit"), "60", i => i.Unit ?? ""),
-            new(Tr("Category"), "110", i => groups.GetValueOrDefault(i.ItemGroupId ?? "", "")),
-            new(Tr("GST %"), "55", i => Format.Quantity(i.Igst), true),
-            new(Tr("Purchase price"), "95", i => Money(i.PurchasePrice), true),
-            new(Tr("Selling price"), "95", i => Money(i.SellingPrice), true),
-            new(Tr("Stock"), "80", i => Format.Quantity(erp.Catalogue?.TotalStock(i) ?? 0), true),
+            new(Tr("HSN code"), "75", i => i.HsnCode ?? ""),
+            new(Tr("Unit"), "58", i => i.Unit ?? ""),
+            new(Tr("Category"), "95", i => groups.GetValueOrDefault(i.ItemGroupId ?? "", "")),
+            new(Tr("GST %"), "50", i => Format.Quantity(i.Igst), true),
+            new(Tr("Purchase price"), "90", i => Money(i.PurchasePrice), true),
+            new(Tr("Selling price"), "90", i => Money(i.SellingPrice), true),
+            new(Tr("Stock"), "62", i => Format.Quantity(erp.Catalogue?.TotalStock(i) ?? 0), true),
         ], Tr("No items found"), showMovements, item => EditButton(erp, () => EditItem(erp, item)), 48);
         return new ListPage(Tr("Items"), Add(erp, Tr("New item"), () => EditItem(erp, null)), [search], table.View, () =>
         {
@@ -156,11 +156,11 @@ static class InventoryPages
             new(Tr("Batch number"), "140", b => b.BatchNumber),
             new(Tr("Manufacturing date"), "110", b => Format.Date(b.ManufacturingDate)),
             new(Tr("Expiry"), "100", b => Format.Date(b.ExpiryDate)),
+            new(Tr("Status"), "120", b => Of(b) switch { ExpiryStatus.Expired => Tr("Expired"), ExpiryStatus.Soon => Tr("Expiring soon"), ExpiryStatus.None => Tr("No expiry"), _ => Tr("OK") }, false,
+                b => Of(b) switch { ExpiryStatus.Expired => Ui.Bad, ExpiryStatus.Soon => Ui.Warning, ExpiryStatus.None => null, _ => Ui.Good }),
             new(Tr("Stock"), "80", b => Format.Quantity(erp.Catalogue?.BatchStock(b) ?? 0), true),
             new(Tr("Purchase price"), "100", b => Money(b.PurchasePrice), true),
             new(Tr("Selling price"), "100", b => Money(b.SellingPrice), true),
-            new(Tr("Status"), "120", b => Of(b) switch { ExpiryStatus.Expired => Tr("Expired"), ExpiryStatus.Soon => Tr("Expiring soon"), ExpiryStatus.None => Tr("No expiry"), _ => Tr("OK") }, false,
-                b => Of(b) switch { ExpiryStatus.Expired => Ui.Bad, ExpiryStatus.Soon => Ui.Warning, ExpiryStatus.None => null, _ => Ui.Good }),
         ], Tr("Nothing found"), null, batch =>
         {
             var edit = EditButton(erp, () => BatchChoice.Edit(erp, batch, null));
@@ -330,13 +330,13 @@ sealed class MovementsPage : IScreen
         itemId = item?.Id;
         table = new(
         [
-            new(Tr("Date"), "100", m => Format.Date(m.Date)),
+            new(Tr("Date"), "90", m => Format.Date(m.Date)),
             new(Tr("Item"), "*", m => m.Item?.Name ?? ""),
-            new(Tr("Godown"), "130", m => m.Godown?.Name ?? ""),
-            new(Tr("Batch"), "120", m => m.Batch?.BatchNumber ?? ""),
-            new(Tr("Type"), "140", m => Format.MovementType(m.Type)),
-            new(Tr("Quantity"), "90", m => Format.Quantity(m.Quantity), true),
-            new(Tr("Rate"), "90", m => Format.Number(m.Rate), true),
+            new(Tr("Godown"), "120", m => m.Godown?.Name ?? ""),
+            new(Tr("Batch"), "100", m => m.Batch?.BatchNumber ?? ""),
+            new(Tr("Type"), "100", m => Format.MovementType(m.Type)),
+            new(Tr("Quantity"), "62", m => Format.Quantity(m.Quantity), true),
+            new(Tr("Rate"), "78", m => Format.Number(m.Rate), true),
             new(Tr("Narration"), "*", m => m.Narration ?? ""),
         ], "");
         var items = new Picker<Item>(Tr("Search item"), Tr("No items found"), Tr("All"), true, text => erp.Catalogue?.FindItems(text) ?? [], i => (i.Name, i.Sku ?? ""), chosen =>

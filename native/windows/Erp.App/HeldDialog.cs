@@ -22,7 +22,7 @@ sealed class HeldDialog(ErpSession erp)
                 dialog.Hide();
             };
             list.Children.Add(Ui.Columns("* auto auto auto",
-                Ui.Column(0, Ui.Bold(held.Bill.Customer?.Name ?? Tr("Walk-in Customer")), Ui.Text(held.Bill.InvoiceDate.ToLocalTime().ToString("g"), "Caption", faint: true)),
+                Ui.Column(0, Ui.Bold(held.Bill.Customer?.Name ?? Tr("Walk-in Customer")), Ui.Text(Format.Minute(held.Bill.InvoiceDate), "Caption", faint: true)),
                 Ui.Text(Format.Money(held.Bill.GrandTotal)),
                 Ui.Button(Tr("Resume"), Choose(() => erp.Resume(held))),
                 Ui.IconButton(Symbol.Delete, Tr("Delete"), Choose(async () =>

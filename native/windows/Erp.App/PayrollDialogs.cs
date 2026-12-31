@@ -146,7 +146,7 @@ static class PayrollDialogs
         table.Show(advances.Vouchers);
         table.View.MaxHeight = 420;
         List<UIElement> content = [Ui.Text($"{Tr("Outstanding advance")}: {Format.Money(advances.Outstanding)}", "Subtitle"), Ui.Text(Tr("Advances are not taken off the salary automatically."), faint: true), table.View];
-        if (savedAt is { } at) content.Insert(0, Ui.Text(Tr("Offline: saved {time}", ("time", at.ToLocalTime().ToString("g")))));
+        if (savedAt is { } at) content.Insert(0, Ui.Text(Tr("Offline: saved {time}", ("time", Format.Minute(at)))));
         await DetailsDialog.Show(erp, $"{Tr("Advances")} · {employee.Name}", [.. content], erp.Has("payroll.edit") ? (Tr("Pay advance"), () => PayAdvance(erp, employee)) : null);
     }
 

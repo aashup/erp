@@ -58,6 +58,9 @@ public static class Format
 
     public static string Time(DateTimeOffset time) => time.ToOffset(IndiaOffset).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
 
+    /// <summary>For when something was saved or sent.</summary>
+    public static string Minute(DateTimeOffset time) => time.ToOffset(IndiaOffset).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+
     /// <summary>A time as the server writes it in reports: in UTC, with or without saying so.</summary>
     public static DateTimeOffset Moment(string time) => DateTimeOffset.Parse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 

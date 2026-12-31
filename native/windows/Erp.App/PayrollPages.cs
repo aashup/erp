@@ -141,8 +141,9 @@ static class PayrollPages
         }
         var left = List(Tr("Departments"), Tr("New department"), () => PayrollDialogs.Department(erp, null), departments.View);
         var right = List(Tr("Designations"), Tr("New designation"), () => PayrollDialogs.Designation(erp, null, shown?.Departments ?? []), designations.View);
-        var both = Ui.Columns("* *", left, right);
-        both.ColumnSpacing = 24;
+        // The right one has a column more
+        var both = Ui.Columns("2* 3*", left, right);
+        both.ColumnSpacing = 16;
         left.VerticalAlignment = right.VerticalAlignment = VerticalAlignment.Stretch;
         return new ListPage(Tr("Departments"), null, [offline], Ui.Rows("auto *", loader.View, both), () =>
         {
