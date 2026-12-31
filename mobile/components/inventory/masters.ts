@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSync } from '@/hooks/useSync';
 import { getAll, write } from '@/lib/db';
 import { useSyncStore } from '@/lib/sync';
-import type { ItemGroup, Unit } from '@/types';
+import type { Item, ItemGroup, Unit } from '@/types';
 
 const local = { networkMode: 'always', staleTime: 60_000 } as const;
 
@@ -45,3 +45,18 @@ export const keepLocally = <T extends { id: string }>(table: string, row: T) =>
 
 export const removeLocally = (table: string, id: string) =>
   write((db) => db.runAsync('DELETE FROM records WHERE tbl = ? AND id = ?', [table, id]));
+
+/** Make a saved item, with its new codes, usable in pickers at once. The sync that follows brings the rest. */
+export function useKeepItem() {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshMasters();
+  return useCallback(async ({ barcodes = [], alternate_units = [], ...item }: Item) => {
+    // The API leaves out columns it filled in itself
+    await keepLocally('items', { ...item, is_active: item.is_active ?? true });
+    for (const row of barcodes) await keepLocally('item_barcodes', row);
+    for (const row of alternate_units) await keepLocally('item_alternate_units', row);
+    await queryClient.invalidateQueries({ queryKey: ['local', 'items'] });
+    queryClient.invalidateQueries({ queryKey: ['items'] });
+    refresh();
+  }, [queryClient, refresh]);
+}

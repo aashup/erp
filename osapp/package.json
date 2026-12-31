@@ -2,7 +2,7 @@
   "name": "erp-osapp",
   "private": true,
   "version": "1.0.0",
-  "description": "ERP for Mac and Windows (Tauri v2)",
+  "description": "ERP X for Mac and Windows (Tauri v2)",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",

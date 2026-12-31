@@ -1,7 +1,7 @@
 import { getAll, getKv } from '@/lib/db';
 import api from '@/lib/axios';
 import { discardEntry, refreshOutbox, retryRejected, saveDocument, sendOutbox } from '@/lib/outbox';
-import { pullChanges } from '@/lib/sync';
+import { pullChanges, syncNow, useSyncStore } from '@/lib/sync';
 import { useAuthStore } from '@/store/authStore';
 import { fakeServer, lostAnswer, reply, testUser } from '@/testing/server';
 
@@ -122,4 +122,14 @@ test('a page opened before is readable offline, but only by the same user', asyn
   await auth().logout();
   await auth().setAuth(testUser('salesman', 'other'), 'token-b');
   await expect(api.get('/items', { params: { page: '1' } })).rejects.toBeTruthy();
+});
+
+test('a sync that cannot reach the server says so, until one works', async () => {
+  const server = fakeServer({ 'GET /sync/pull': () => page({}) });
+  server.online = false;
+  expect(await syncNow([])).toBe(false);
+  expect(useSyncStore.getState().error).toBe('Cannot reach the server. You may be offline.');
+  server.online = true;
+  expect(await syncNow([])).toBe(true);
+  expect(useSyncStore.getState().error).toBeNull();
 });

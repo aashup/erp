@@ -34,7 +34,9 @@ class SalaryStructureController extends Controller
 
         $structure = DB::transaction(function () use ($validated, $employee) {
             // Deactivate previous structure
-            SalaryStructure::where('employee_id', $employee->id)->update(['is_active' => false]);
+            // One by one, so the audit trail records each
+            SalaryStructure::where('employee_id', $employee->id)->where('is_active', true)->get()
+                ->each(fn (SalaryStructure $old) => $old->update(['is_active' => false]));
 
             return SalaryStructure::create(array_merge($this->emptyAsZero($validated), [
                 'company_id' => $employee->company_id,

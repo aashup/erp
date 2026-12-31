@@ -5,7 +5,8 @@ import { AddButton } from '@/components/inventory/AddButton';
 import { fetchMatching } from '@/components/inventory/fetchMatching';
 import { Filters, activeFilters } from '@/components/inventory/Filters';
 import { useItemGroups, useUnits } from '@/components/inventory/masters';
-import { Badge, Card, Input, ListScreen, Row, Select, Txt } from '@/components/ui';
+import { ItemScanner } from '@/components/scan/ItemScanner';
+import { Badge, Card, IconButton, Input, ListScreen, Row, Select, Txt } from '@/components/ui';
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatCurrency } from '@/lib/utils';
 import type { Item } from '@/types';
@@ -23,6 +24,7 @@ export default function ItemsPage() {
   const tr = useT();
   const router = useRouter();
   const [filters, setFilters] = useState(NONE);
+  const [scanning, setScanning] = useState(false);
   const { data: groups = [] } = useItemGroups();
   const { data: units = [] } = useUnits();
   const set = (patch: Partial<typeof NONE>) => setFilters((f) => ({ ...f, ...patch }));
@@ -31,14 +33,22 @@ export default function ItemsPage() {
 
   return (
     <ListScreen<Item> title={tr('Items')} queryKey="items" fetch={fetchItems} params={params} searchPlaceholder={tr('Search name or SKU')} emptyText={tr('No items found')}
-      headerRight={() => <AddButton label={tr('Add item')} permission="inventory.create" onPress={() => router.push('/inventory/items/new')} />}
+      headerRight={() => (
+        <Row style={{ gap: 0 }}>
+          <IconButton icon="camera" label={tr('Scan item')} onPress={() => setScanning(true)} />
+          <AddButton label={tr('Add item')} permission="inventory.create" onPress={() => router.push('/inventory/items/new')} />
+        </Row>
+      )}
       header={(
+        <>
+        {scanning ? <ItemScanner once batches={false} title={tr('Scan item')} onClose={() => setScanning(false)} onFound={({ item }) => router.push(`/inventory/items/${item.id}`)} /> : null}
         <Filters count={Object.keys(params).length} onClear={() => setFilters(NONE)}>
           <Select label={tr('Item group')} value={filters.item_group_id} onChange={(item_group_id) => set({ item_group_id })} allowClear placeholder={tr('All groups')} options={groups.map((g) => ({ value: g.id, label: g.name }))} />
           <Select label={tr('Status')} value={filters.is_active} onChange={(is_active) => set({ is_active })} allowClear placeholder={tr('All')} options={[{ value: '1', label: tr('Active') }, { value: '0', label: tr('Inactive') }]} />
           <Select label={tr('Unit')} value={filters.unit} onChange={(unit) => set({ unit })} allowClear placeholder={tr('All units')} options={units.map((u) => ({ value: u.value, label: u.label }))} />
           <Input label={tr('SKU contains')} value={filters.sku} onChangeText={(v) => set({ sku: v })} autoCorrect={false} autoCapitalize="none" />
         </Filters>
+        </>
       )}
       renderItem={(i) => (
         <Card onPress={() => router.push(`/inventory/items/${i.id}`)}>

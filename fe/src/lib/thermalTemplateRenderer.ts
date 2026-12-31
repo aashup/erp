@@ -161,8 +161,7 @@ export function render(
   options: ThermalRenderOptions,
 ): string {
   const grandTotal = Number(invoice.grand_total);
-  const roundedTotal = Math.round(grandTotal);
-  const roundOff = roundedTotal - grandTotal;
+  const roundOff = Number(invoice.round_off ?? 0);
 
   // Bills saved offline by an older version have no total_amount
   const subtotal = Number(invoice.total_amount ?? invoice.taxable_amount ?? 0);
@@ -226,11 +225,11 @@ export function render(
     '{{igst_total_raw}}': String(invoice.igst_total),
     '{{round_off}}': fmt(roundOff, 2),
     '{{round_off_raw}}': String(roundOff),
-    '{{grand_total}}': fmt(roundedTotal, 2),
-    '{{grand_total_raw}}': String(roundedTotal),
+    '{{grand_total}}': fmt(grandTotal, 2),
+    '{{grand_total_raw}}': String(grandTotal),
     '{{balance_due}}': fmt(Number(invoice.balance_due), 2),
     '{{balance_due_raw}}': String(invoice.balance_due),
-    '{{amount_in_words}}': numberToWords(roundedTotal),
+    '{{amount_in_words}}': numberToWords(grandTotal),
     '{{items_table}}': itemsTableHtml,
     '{{items_list}}': itemsTableHtml,
     '{{gst_summary}}': gstSummaryHtml,

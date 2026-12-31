@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Welcome, {{ $user->name }}</h1>
-    <p class="lead">You are signed in to the ERP server.</p>
+    <p class="lead">You are signed in to the ERP X server.</p>
 
     <div class="box">
         <div class="row">

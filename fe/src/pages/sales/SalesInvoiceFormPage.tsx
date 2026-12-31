@@ -6,18 +6,21 @@ import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useFYBounds } from '@/hooks/useFinancialYear';
+import { useBatches } from '@/hooks/useBatches';
 import { useAuthStore } from '@/store/authStore';
 import { saveDocument } from '@/lib/sync';
 import { useDateStore } from '@/store/dateStore';
 import { partiesApi } from '@/api/parties';
 import { itemsApi, godownsApi, stockLedgerApi } from '@/api/inventory';
 import { salesInvoicesApi } from '@/api/sales';
-import { formatCurrency, calcGST, dateToUtcIso, apiDateToLocalDate } from '@/lib/utils';
+import { formatCurrency, calcGST, calcRoundOff, round2, dateToUtcIso, apiDateToLocalDate } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { SlideSelect } from '@/components/ui/SlideSelect';
 import { PartyFormModal } from '@/components/ui/PartyFormModal';
+import { BatchSelect } from '@/components/ui/BatchSelect';
+import { BatchWarningModal } from '@/components/ui/BatchWarningModal';
 import { Plus, ArrowLeft, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tr } from '@/i18n';
@@ -25,6 +28,7 @@ import { tr } from '@/i18n';
 const lineSchema = z.object({
   item_id: z.string().min(1, tr('Item required')),
   godown_id: z.string().min(1, tr('Godown required')),
+  batch_id: z.string().optional(),
   quantity: z.coerce.number().min(0.001, tr('Min 0.001')),
   unit: z.string().optional(),
   conversion_factor: z.coerce.number().optional().default(1),
@@ -48,6 +52,7 @@ type InvoiceForm = z.infer<typeof invoiceSchema>;
 const makeEmptyLine = (defaultGodownId = ''): InvoiceForm['lines'][number] => ({
   item_id: '',
   godown_id: defaultGodownId,
+  batch_id: '',
   quantity: 1,
   unit: undefined,
   conversion_factor: 1,
@@ -158,6 +163,7 @@ export default function SalesInvoiceFormPage() {
       lines: invoiceData.lines?.map((line) => ({
         item_id: line.item_id,
         godown_id: (line as unknown as { godown_id?: string }).godown_id ?? defaultGodownId,
+        batch_id: line.batch_id ?? '',
         quantity: line.quantity,
         unit: line.unit ?? undefined,
         conversion_factor: line.conversion_factor ?? 1,
@@ -212,6 +218,15 @@ export default function SalesInvoiceFormPage() {
     () => new Map((itemsData?.data ?? []).map((item) => [item.id, item])),
     [itemsData?.data]
   );
+
+  const batchLines = (watchedLines ?? []).flatMap((l) => {
+    const item = itemMap.get(l.item_id);
+    return item?.is_batch_tracked ? [{ itemId: item.id, name: item.name, batchId: l.batch_id }] : [];
+  });
+  const invoiceDate = watch('invoice_date');
+  const { batchesOf, warnings: batchWarnings } = useBatches(batchLines, invoiceDate);
+  // The invoice waiting for an answer about its batches
+  const [asking, setAsking] = useState<InvoiceForm | null>(null);
 
   const { data: stockSummaryData } = useQuery({
     queryKey: ['stock-summary-all'],
@@ -274,6 +289,8 @@ export default function SalesInvoiceFormPage() {
   const handleItemSelect = (index: number, itemId: string) => {
     setValue(`lines.${index}.item_id`, itemId, { shouldDirty: true, shouldValidate: true });
 
+    setValue(`lines.${index}.batch_id`, '', { shouldDirty: true }); // it belongs to the old item
+
     const selectedItem = itemMap.get(itemId);
     if (!selectedItem) return;
 
@@ -320,22 +337,26 @@ export default function SalesInvoiceFormPage() {
       const taxable = calcLineTaxable(line);
       const gst = calcGST(taxable, line.gst_rate ?? 18, isInterState ?? false);
       return {
-        taxable: acc.taxable + taxable,
+        taxable: acc.taxable + round2(taxable),
         cgst: acc.cgst + gst.cgst,
         sgst: acc.sgst + gst.sgst,
         igst: acc.igst + gst.igst,
-        grand: acc.grand + taxable + gst.cgst + gst.sgst + gst.igst,
+        grand: acc.grand + round2(taxable) + gst.cgst + gst.sgst + gst.igst,
       };
     },
     { taxable: 0, cgst: 0, sgst: 0, igst: 0, grand: 0 }
   );
 
-  const onSubmit = (formData: InvoiceForm) => {
+  const onSubmit = (formData: InvoiceForm) => (batchWarnings.length ? setAsking(formData) : save(formData));
+
+  const save = (formData: InvoiceForm) => {
+    setAsking(null);
     const payload = {
       ...formData,
       invoice_date: dateToUtcIso(formData.invoice_date),
       lines: formData.lines.map((line) => ({
         ...line,
+        batch_id: line.batch_id || null,
         unit: line.unit || null,
         conversion_factor: line.conversion_factor ?? 1,
         line_total: calcLineTaxable(line),
@@ -434,7 +455,7 @@ export default function SalesInvoiceFormPage() {
                   </div>
 
                   {fields.map((field, index) => {
-                    const selectedItemIds = new Set((watchedLines ?? []).filter((_, i) => i !== index).map((l) => l.item_id).filter(Boolean));
+                    const selectedItemIds = new Set((watchedLines ?? []).filter((l, i) => i !== index && !itemMap.get(l.item_id)?.is_batch_tracked).map((l) => l.item_id)); // one line per batch
                     const filteredItemOptions = itemOptions.filter((o) => !selectedItemIds.has(o.value));
                     const lineItemId = watchedLines?.[index]?.item_id ?? '';
                     const lineItem = itemMap.get(lineItemId);
@@ -536,6 +557,15 @@ export default function SalesInvoiceFormPage() {
                           )}
                         </div>
                       </div>
+                      {lineItem?.is_batch_tracked && (
+                        <BatchSelect
+                          line={{ itemId: lineItem.id, name: lineItem.name, batchId: watchedLines[index].batch_id }}
+                          batches={batchesOf(lineItem.id)}
+                          unit={lineItem.unit}
+                          saleDate={invoiceDate}
+                          onChange={(val) => setValue(`lines.${index}.batch_id`, val, { shouldDirty: true })}
+                        />
+                      )}
                       {getLineGSTInfo(index) && (
                         <div className="text-xs text-gray-600 dark:text-gray-400 pl-1 flex justify-between items-center">
                           <span>{getLineGSTInfo(index)}</span>
@@ -552,7 +582,8 @@ export default function SalesInvoiceFormPage() {
                   <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>{tr('CGST:')} </span><span className={`font-medium ${isInterState ? 'text-gray-400' : ''}`}>{formatCurrency(totals.cgst)}</span></div>
                   <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>{tr('SGST:')} </span><span className={`font-medium ${isInterState ? 'text-gray-400' : ''}`}>{formatCurrency(totals.sgst)}</span></div>
                   <div><span className={isInterState ? 'text-gray-500' : 'text-gray-400'}>{tr('IGST:')} </span><span className={`font-medium ${isInterState ? '' : 'text-gray-400'}`}>{formatCurrency(totals.igst)}</span></div>
-                  <div className="text-base"><span className="text-gray-500 dark:text-gray-400">{tr('Grand Total:')} </span><span className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatCurrency(totals.grand)}</span></div>
+                  <div><span className="text-gray-500">{tr('Round Off:')} </span><span className="font-medium">{formatCurrency(calcRoundOff(totals.grand).roundOff)}</span></div>
+                  <div className="text-base"><span className="text-gray-500 dark:text-gray-400">{tr('Grand Total:')} </span><span className="text-lg font-bold text-gray-900 dark:text-gray-100">{formatCurrency(calcRoundOff(totals.grand).netPayable)}</span></div>
                 </div>
               </div>
 
@@ -570,6 +601,8 @@ export default function SalesInvoiceFormPage() {
           )}
         </CardContent>
       </Card>
+
+      <BatchWarningModal open={!!asking} warnings={batchWarnings} onCancel={() => setAsking(null)} onSell={() => save(asking!)} />
 
       <PartyFormModal
         open={showAddCustomer}

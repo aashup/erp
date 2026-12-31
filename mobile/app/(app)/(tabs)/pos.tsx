@@ -8,18 +8,18 @@ import { ItemPicker } from '@/components/pos/ItemPicker';
 import { LineSheet } from '@/components/pos/LineSheet';
 import { PaymentSheet } from '@/components/pos/PaymentSheet';
 import { SavedBillView } from '@/components/pos/SavedBillView';
-import { Scanner } from '@/components/pos/Scanner';
+import { ItemScanner, type Found } from '@/components/scan/ItemScanner';
 import { usePosCart } from '@/components/pos/usePosCart';
 import { usePosStock, useSlipWidth } from '@/components/pos/usePosData';
 import { Button, CanAccess, Card, IconButton, Input, KeyboardArea, KeyValue, Message, Row, Segmented, Toggle, Txt, confirm } from '@/components/ui';
-import { useItems } from '@/hooks/useMasters';
+import { useBatches, useItems } from '@/hooks/useMasters';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
 import { errorMessage, isOffline } from '@/lib/axios';
-import { isInterState } from '@/lib/invoice';
+import { batchWarnings, isInterState } from '@/lib/invoice';
 import { newId, saveDocument } from '@/lib/outbox';
-import { addToCart, billPayload, cartTotals, findByCode, lineAmounts, shortage, WALK_IN, type CartLine, type PaymentBody } from '@/lib/pos';
+import { addToCart, billPayload, cartTotals, lineAmounts, shortage, WALK_IN, type CartLine, type PaymentBody } from '@/lib/pos';
 import { makeStyles, useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatCurrency, todayLocalDate } from '@/lib/utils';
@@ -63,8 +63,9 @@ function Billing() {
   const { hasPermission } = usePermissions();
   const online = useOnlineStatus();
   const company = useAuthStore((s) => s.user?.company);
-  const { data: items = [] } = useItems();
   const { godown, stock } = usePosStock();
+  const { data: items = [] } = useItems();
+  const { data: batches = [] } = useBatches();
   const cart = usePosCart();
   const { lines, customer, interState } = cart;
   const [view, setView] = useState<'items' | 'bill'>('items');
@@ -93,17 +94,14 @@ function Billing() {
     return false;
   };
 
-  const add = (item: Item) => change((current) => addToCart(current, item, newId()));
+  const add = (item: Item, unit?: string | null, batchId?: string) => change((current) => addToCart(current, item, newId(), { unit, batchId }));
   const setQuantity = (line: CartLine, quantity: number) => change((current) => current.map((l) => (l.key === line.key ? { ...l, quantity } : l)));
-  const scanned = (code: string) => {
-    const item = findByCode(items, code);
-    if (!item) return tr('No item has the SKU {code}', { code });
-    return add(item) ? tr('Added {name}', { name: item.name }) : tr('{name}: not enough stock', { name: item.name });
-  };
+  const scanned = ({ item, unit, batch }: Found) => (
+    add(item, unit, batch?.id) ? tr('Added {name}', { name: item.name }) : tr('{name}: not enough stock', { name: item.name }));
   const setCustomer = (party: Party | null) => usePosCart.setState({ customer: party, interState: !!company?.state_code && isInterState(company, party) });
 
   const hold = async () => {
-    if (!godown) return toast.error(tr('No godown is set up.'));
+    if (!godown) return toast.error(tr('No godown is set up. Add one from Menu, Godowns.'));
     if (!online) return toast.info(tr('Holding a bill needs a connection. This bill stays here until you clear it.'));
     setBusy('hold');
     try {
@@ -117,6 +115,14 @@ function Billing() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const takePayment = () => {
+    if (!godown) return toast.error(tr('No godown is set up. Add one from Menu, Godowns.'));
+    const pay = () => { setError(null); setOpen('pay'); };
+    const warnings = batchWarnings(lines, items, batches, todayLocalDate());
+    if (warnings.length) confirm(tr('Check the batches'), warnings.join('\n'), tr('Sell anyway'), pay);
+    else pay();
   };
 
   const checkout = async (payment: PaymentBody) => {
@@ -151,6 +157,7 @@ function Billing() {
           <CustomerField customer={customer} onChange={setCustomer} />
           {lines.map((line) => {
             const left = shortage(line, lines, stock);
+            const [batchWarning] = batchWarnings([line], items, batches, todayLocalDate());
             return (
               <Card key={line.key} onPress={() => setEditing(line)}>
                 <Row>
@@ -164,6 +171,7 @@ function Billing() {
                   <IconButton icon="plus" label={tr('More {name}', { name: line.name })} onPress={() => setQuantity(line, line.quantity + 1)} />
                 </Row>
                 {left !== null ? <Txt size={13} color={colors.warning}>{tr('Only {left} in stock', { left: Number(left.toFixed(3)) })}</Txt> : null}
+                {batchWarning ? <Txt size={13} color={colors.warning}>{batchWarning}</Txt> : null}
               </Card>
             );
           })}
@@ -193,11 +201,11 @@ function Billing() {
         <View style={styles.footer}>
           <View style={{ flex: 1 }}><Txt muted size={13}>{tr('To pay')}</Txt><Txt bold size={20}>{formatCurrency(totals.netPayable)}</Txt></View>
           {view === 'items' ? <Button title={tr('View bill')} icon="shopping-cart" onPress={() => setView('bill')} />
-            : canBill ? <Button title={tr('Take payment')} disabled={!!busy} onPress={() => { if (!godown) toast.error(tr('No godown is set up.')); else { setError(null); setOpen('pay'); } }} /> : null}
+            : canBill ? <Button title={tr('Take payment')} disabled={!!busy} onPress={takePayment} /> : null}
         </View>
       ) : null}
 
-      {open === 'scan' ? <Scanner onCode={scanned} onClose={() => setOpen(null)} /> : null}
+      {open === 'scan' ? <ItemScanner selling onFound={scanned} onClose={() => setOpen(null)} /> : null}
       {editing ? (
         <LineSheet line={editing} lines={lines} stock={stock} interState={interState} onClose={() => setEditing(null)}
           onSave={(line) => { setLines(lines.map((l) => (l.key === line.key ? line : l))); setEditing(null); }}

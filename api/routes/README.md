@@ -46,6 +46,7 @@ Endpoints without a policy use the base controller helper `requireAnyPermission(
 | GET | `stock-ledger`, `stock-summary`, `stock-ledger/reorder-alerts`, `items/{item}/movements` | StockLedger |
 | POST | `stock-ledger/opening`, `stock-ledger/adjustment`, `stock-ledger/transfer` | StockLedger |
 | GET | `batches`, `batches/expiring?days=`, `items/{item}/batches` | Batch |
+| POST | `items/{item}/barcodes` | Item |
 | POST | `items/{item}/batches` | Batch |
 | PUT / DELETE | `batches/{batch}` | Batch |
 
@@ -102,7 +103,7 @@ Endpoints without a policy use the base controller helper `requireAnyPermission(
 | GET | `payment-receipts/{pr}/journal` | PaymentReceipt |
 
 ### Reports — `ReportController` (`accounting.view`; audit uses `audit.view`)
-`GET reports/trial-balance`, `reports/profit-and-loss`, `reports/balance-sheet`, `reports/party-ledger`, `reports/ledger-transactions`, `reports/cash-book`, `reports/bank-book`, `reports/day-book`, `reports/audit-trail`, `reports/audit-trail/filters`
+`GET reports/trial-balance`, `reports/profit-and-loss`, `reports/balance-sheet`, `reports/party-ledger`, `reports/ledger-transactions`, `reports/cash-book`, `reports/bank-book`, `reports/day-book`, `reports/audit-trail`, `reports/audit-trail/filters`, `reports/audit-trail/export` (CSV, same filters)
 
 Common params are `date_from` and `date_to`. Without them, `financial_year_id` sets the range. Without either, all time is used.
 

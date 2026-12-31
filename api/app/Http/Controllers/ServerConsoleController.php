@@ -74,8 +74,8 @@ class ServerConsoleController extends Controller
 
         try {
             Mail::raw(
-                'This is a test email from your ERP server, sent '.now()->format('d M Y, H:i:s').' UTC. Mail delivery is working.',
-                fn (Message $message) => $message->to($email)->subject('ERP test email'),
+                'This is a test email from your ERP X server, sent '.now()->format('d M Y, H:i:s').' UTC. Mail delivery is working.',
+                fn (Message $message) => $message->to($email)->subject('ERP X test email'),
             );
         } catch (Throwable $e) {
             report($e);

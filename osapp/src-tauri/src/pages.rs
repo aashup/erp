@@ -97,7 +97,7 @@ fn ask(app: &AppHandle, kind: &str, message: &str, responder: UriSchemeResponder
         "alert" => MessageDialogButtons::OkCustom(ok.into()),
         _ => return responder.respond(status(StatusCode::NOT_FOUND)),
     };
-    let mut dialog = app.dialog().message(message).title("ERP").buttons(buttons);
+    let mut dialog = app.dialog().message(message).title("ERP X").buttons(buttons);
     if let Some(window) = app.get_webview_window(MAIN) {
         dialog = dialog.parent(&window);
     }

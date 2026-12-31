@@ -3,6 +3,9 @@
  * GST, CGST, HSN, Dr, Cr and other terms that Indian bills print in English stay in English.
  */
 export default {
+  'Check the batches': 'बैच जाँचें',
+  '{name}: no batch chosen.': '{name}: कोई बैच नहीं चुना गया।',
+  '{name}: batch {batch} expired on {date}.': '{name}: बैच {batch} की एक्सपायरी {date} को हो चुकी है।',
   ' (showing first 100)': ' (पहले 100 दिख रहे हैं)',
   ' for FY {label}': ' — FY {label}',
   ' in the selected period': ' — चुनी हुई अवधि में',
@@ -456,6 +459,10 @@ export default {
   'Document counters saved': 'दस्तावेज़ काउंटर सेव हो गए',
   'Don\'t have an account?': 'खाता नहीं है?',
   'Done': 'हो गया',
+  'Could not export the audit trail': 'ऑडिट ट्रेल एक्सपोर्ट नहीं हो सका',
+  'Download all matching entries for Excel (CSV)': 'मिलती हुई सभी एंट्री Excel (CSV) के लिए डाउनलोड करें',
+  'Export': 'एक्सपोर्ट',
+  'Exporting...': 'एक्सपोर्ट हो रहा है...',
   'Download Invoice': 'इनवॉइस डाउनलोड करें',
   'Download PDF': 'PDF डाउनलोड करें',
   'Download Payslip': 'वेतन पर्ची डाउनलोड करें',
@@ -469,7 +476,6 @@ export default {
   'During stock entries (purchase, opening stock, adjustments) you\'ll be required to specify:': 'स्टॉक एंट्री (खरीद, ओपनिंग स्टॉक, समायोजन) के समय आपको यह बताना होगा:',
   'EAN-13': 'EAN-13',
   'EAN-8': 'EAN-8',
-  'ERP System': 'ERP सिस्टम',
   'ESI': 'ESI',
   'ESI Applicable': 'ESI लागू है',
   'ESI Number': 'ESI नंबर',

@@ -1,30 +1,42 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useBatches, useGodowns, useItems } from '@/hooks/useMasters';
-import { applyItem, emptyLine, invoiceTotals, lineTaxable, type DraftLine } from '@/lib/invoice';
+import { ItemScanner, type Found } from '@/components/scan/ItemScanner';
+import { addScannedLine, applyItem, emptyLine, invoiceTotals, lineTaxable, type DraftLine } from '@/lib/invoice';
 import { useColors } from '@/hooks/useColors';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { calcRoundOff, formatCurrency, formatDate } from '@/lib/utils';
 import { Button, Card, IconButton, KeyValue, NumberInput, Row, Select, Sheet, Txt } from './ui';
 import { useT } from '@/hooks/useT';
 
 /** Item lines for invoices and orders: a list of cards, each edited in its own sheet. */
-export function LineItemsEditor({ lines, onChange, side, interState, batches = true, godown = true, error }: {
+export function LineItemsEditor({ lines, onChange, side, interState, batches = true, godown = true, roundOff, error }: {
   lines: DraftLine[]; onChange: (lines: DraftLine[]) => void; side: 'sale' | 'purchase'; interState: boolean;
   /** Set false for orders, which have no batch or godown. */
-  batches?: boolean; godown?: boolean; error?: string | null;
+  batches?: boolean; godown?: boolean;
+  /** Sales invoices are rounded to whole rupees. */
+  roundOff?: boolean; error?: string | null;
 }) {
   const tr = useT();
   const colors = useColors();
   const { data: items = [] } = useItems();
   const { data: godowns = [] } = useGodowns();
   const [editing, setEditing] = useState<DraftLine | null>(null);
+  const [scanning, setScanning] = useState(false);
   const names = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const totals = invoiceTotals(lines, interState);
+  const rounded = calcRoundOff(totals.grand);
   const defaultGodown = (godowns.find((g) => g.is_default) ?? godowns[0])?.id ?? '';
 
   const save = (line: DraftLine) => {
     onChange(lines.some((l) => l.key === line.key) ? lines.map((l) => (l.key === line.key ? line : l)) : [...lines, line]);
     setEditing(null);
+  };
+
+  const scanned = ({ item, unit, batch, scan }: Found) => {
+    const newBatch = batches && side === 'purchase' && item.is_batch_tracked && scan.batch && !batch
+      ? { batch_number: scan.batch, manufacturing_date: scan.made ?? '', expiry_date: scan.expiry ?? '' } : undefined;
+    onChange(addScannedLine(lines, item, { unit, batchId: batch?.id, newBatch }, { side, interState, godownId: godown ? defaultGodown : '', onePerItem: !batches }));
+    return tr('Added {name}', { name: item.name });
   };
 
   return (
@@ -42,14 +54,19 @@ export function LineItemsEditor({ lines, onChange, side, interState, batches = t
         </Card>
       ))}
       {error ? <Txt size={13} color={colors.danger} style={{ marginBottom: 8 }}>{error}</Txt> : null}
-      <Button title={tr('Add item')} icon="plus" variant="secondary" onPress={() => setEditing(emptyLine(defaultGodown))} />
+      <Row>
+        <Button style={{ flex: 1 }} title={tr('Add item')} icon="plus" variant="secondary" onPress={() => setEditing(emptyLine(defaultGodown))} />
+        <Button style={{ flex: 1 }} title={tr('Scan items')} icon="camera" variant="secondary" onPress={() => setScanning(true)} />
+      </Row>
+      {scanning ? <ItemScanner selling={side === 'sale'} batches={batches} onFound={scanned} onClose={() => setScanning(false)} /> : null}
 
       <Card style={{ marginTop: 12 }}>
         <KeyValue label={tr('Taxable')} value={formatCurrency(totals.taxable)} />
         {interState ? <KeyValue label={tr('IGST')} value={formatCurrency(totals.igst)} /> : (
           <><KeyValue label={tr('CGST')} value={formatCurrency(totals.cgst)} /><KeyValue label={tr('SGST')} value={formatCurrency(totals.sgst)} /></>
         )}
-        <KeyValue bold label={tr('Total')} value={formatCurrency(totals.grand)} />
+        {roundOff && rounded.roundOff ? <KeyValue label={tr('Round off')} value={formatCurrency(rounded.roundOff)} /> : null}
+        <KeyValue bold label={tr('Total')} value={formatCurrency(roundOff ? rounded.netPayable : totals.grand)} />
       </Card>
 
       {editing ? (

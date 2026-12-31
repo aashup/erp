@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Sun, Moon } from 'lucide-react';
 import { tr } from '@/i18n';
+import { Logo } from '@/components/ui/Logo';
 
 export function AuthLayout() {
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -31,11 +32,8 @@ export function AuthLayout() {
 
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary-600 text-white font-bold text-xl">
-            E
-          </div>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900 dark:text-white">{tr('ERP System')}</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{tr('GST-Compliant Business Management')}</p>
+          <h1 className="text-gray-900 dark:text-white"><Logo className="mx-auto h-12" /></h1>
+          <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{tr('GST-Compliant Business Management')}</p>
         </div>
         <Outlet />
       </div>

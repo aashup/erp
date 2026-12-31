@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\AuditsLines;
 use App\Traits\BelongsToCompany;
 use App\Traits\HasSyncColumns;
 use App\Traits\HasUuid;
@@ -12,7 +13,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Voucher extends Model
 {
-    use BelongsToCompany, HasFactory, HasSyncColumns, HasUuid, LogsActivity;
+    use AuditsLines, BelongsToCompany, HasFactory, HasSyncColumns, HasUuid, LogsActivity;
 
     protected $fillable = [
         'company_id',

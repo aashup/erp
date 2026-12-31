@@ -60,6 +60,15 @@ beforeEach(async () => {
   connection.reportReached(true);
 });
 
+test('a waiting sale shows whole rupees as the server will save it, a purchase keeps its paise', async () => {
+  respond = null;
+  const lines = [{ item_id: 'i', quantity: 1, rate: 785.08, gst_rate: 12 }];
+  await sync.saveDocument('sales', 'create', 's1', { party_id: 'p', lines });
+  await sync.saveDocument('purchase', 'create', 'p1', { party_id: 'p', invoice_number: 'V-1', lines });
+  assert.equal((await db.salesInvoices.get('s1')).grand_total, 879);
+  assert.equal((await db.purchaseInvoices.get('p1')).grand_total, 879.28);
+});
+
 test('an invoice saved offline is sent once, under the same id', async () => {
   respond = null;
   assert.equal(await sync.saveDocument('sales', 'create', 'inv', { party_id: 'p', lines: [line] }), 'queued');

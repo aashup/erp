@@ -7,6 +7,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePermissions } from '@/hooks/usePermissions';
 import { rolesApi } from '@/api/roles';
+import { useAuthStore } from '@/store/authStore';
 import type { Role, Permission } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -31,9 +32,10 @@ export default function Groups() {
   usePageTitle(tr('Groups'));
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
-  const canCreate = hasPermission('role.create');
-  const canEdit = hasPermission('role.edit');
-  const canDelete = hasPermission('role.delete');
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin'); // only an admin may change roles
+  const canCreate = isAdmin && hasPermission('role.create');
+  const canEdit = isAdmin && hasPermission('role.edit');
+  const canDelete = isAdmin && hasPermission('role.delete');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);

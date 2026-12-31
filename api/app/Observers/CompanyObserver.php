@@ -7,12 +7,14 @@ use App\Models\FinancialYear;
 use App\Models\ItemGroup;
 use App\Models\Unit;
 use App\Services\DefaultGroupsService;
+use App\Services\DefaultRolesService;
 use Carbon\Carbon;
 
 class CompanyObserver
 {
     /**
-     * When a company is created, auto-create the current financial year (Apr-Mar) and primary item group.
+     * When a company is created, auto-create the current financial year (Apr-Mar), primary item group,
+     * chart of accounts, standard roles and units.
      * The FinancialYearObserver will handle initializing document counters.
      */
     public function created(Company $company): void
@@ -38,6 +40,7 @@ class CompanyObserver
         );
 
         (new DefaultGroupsService)->load($company->id);
+        (new DefaultRolesService)->load($company->id);
 
         foreach ([
             ['value' => 'PCS',   'label' => 'Pieces'],

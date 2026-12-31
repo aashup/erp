@@ -5,7 +5,7 @@ import * as Print from 'expo-print';
 import { usePosCart } from '@/components/pos/usePosCart';
 import { discardEntry, refreshOutbox, saveDocument, useOutboxStore } from '@/lib/outbox';
 import {
-  addToCart, billPayload, buildPayment, cartFromHeld, cartTotals, findByCode, provisionalSlipHtml, quickAmounts, round2, saleUnits, searchItems,
+  addToCart, billPayload, buildPayment, cartFromHeld, cartTotals, provisionalSlipHtml, quickAmounts, round2, saleUnits, searchItems,
   shortage, stockInGodown, whatsAppUrl, type CartLine, type PaymentForm,
 } from '@/lib/pos';
 import { useAuthStore } from '@/store/authStore';
@@ -29,9 +29,13 @@ const form = (over: Partial<PaymentForm> = {}): PaymentForm =>
 describe('arithmetic', () => {
   test('totals, discount, split GST and round-off', () => {
     const lines = [line({ quantity: 3, rate: 50.3, discount_percent: 10 })];
-    expect(cartTotals(lines, false)).toMatchObject({ taxable: 135.81, cgst: 12.22, sgst: 12.22, igst: 0, total: 160.26, netPayable: 160, roundOff: -0.26 });
+    expect(cartTotals(lines, false)).toMatchObject({ taxable: 135.81, cgst: 12.22, sgst: 12.22, igst: 0, total: 160.25, netPayable: 160, roundOff: -0.25 });
     expect(cartTotals(lines, true)).toMatchObject({ igst: 24.45, cgst: 0, total: 160.26 });
     expect(cartTotals([line({ rate: 143.68, gst_rate: 0 })], false)).toMatchObject({ netPayable: 144, roundOff: 0.32 });
+  });
+
+  test('the total is the sum of the rounded taxes, or the accounts would be 1 paisa out', () => {
+    expect(cartTotals([line({ rate: 785.08, gst_rate: 12 })], false)).toMatchObject({ taxable: 785.08, cgst: 47.1, sgst: 47.1, total: 879.28, netPayable: 879, roundOff: -0.28 });
   });
 
   test('lines are rounded one by one, as the server stores them', () => {
@@ -56,6 +60,11 @@ describe('arithmetic', () => {
     expect(one).toEqual([{ key: 'a', item_id: 'soap', name: 'Soap', batch_id: null, quantity: 1, unit: 'pcs', conversion_factor: 1, rate: 50.3, discount_percent: 0, gst_rate: 18 }]);
     expect(addToCart(one, soap, 'b')).toMatchObject([{ key: 'a', quantity: 2 }]);
     expect(addToCart([{ ...one[0], batch_id: 'b1' }], soap, 'b')).toHaveLength(2);
+    const boxed = { ...soap, alternate_units: [{ unit: 'box', conversion_factor: '10' }] };
+    const box = addToCart(one, boxed, 'b', { unit: 'box', batchId: 'b1' });
+    expect(box[1]).toMatchObject({ key: 'b', unit: 'box', conversion_factor: 10, rate: 503, batch_id: 'b1' });
+    expect(addToCart(box, boxed, 'c', { unit: 'box', batchId: 'b1' })).toMatchObject([{ quantity: 1 }, { quantity: 2 }]);
+    expect(addToCart([], boxed, 'c', { unit: 'gone' })[0].unit).toBe('pcs');
   });
 
   test('stock is the synced figure less unsent sales from the same godown', () => {
@@ -78,9 +87,6 @@ describe('arithmetic', () => {
     expect(searchItems([soap, rice], '1006', '')).toEqual([rice]);
     expect(searchItems([soap, rice], 'soap', '')).toEqual([soap]);
     expect(searchItems([soap, rice], '', 'g1')).toEqual([soap]);
-    expect(findByCode([soap, rice], ' rice ')).toBe(rice);
-    expect(findByCode([soap], '890')).toBeUndefined();
-    expect(findByCode([{ ...soap, sku: '012345678905' }], '0012345678905')).toBeTruthy(); // UPC read as EAN-13
   });
 });
 
@@ -180,10 +186,27 @@ describe('screens', () => {
     expect(posts(server, '/pos/checkout').map((c) => c.body)).toEqual([{
       id: expect.stringMatching(/^[0-9a-f-]{36}$/), party_id: null, godown_id: 'main', is_inter_state: false, invoice_date: expect.any(String), notes: '',
       lines: [{ item_id: 'soap', batch_id: null, quantity: 2, unit: 'pcs', conversion_factor: 1, rate: 50.3, discount_percent: 0, gst_rate: 18 }],
-      round_off: 0.29, payments: [{ mode: 'cash', amount: 119, reference: '' }], amount_tendered: 200, change_amount: 81,
+      round_off: 0.3, payments: [{ mode: 'cash', amount: 119, reference: '' }], amount_tendered: 200, change_amount: 81,
     }]);
     await press('Print slip');
     await waitFor(() => expect(Print.printAsync).toHaveBeenCalledWith(expect.objectContaining({ html: '<p>slip</p>' })));
+  });
+
+  test('an expired batch, or none chosen, is asked about before payment', async () => {
+    const pill = { ...soap, id: 'pill', name: 'Pill', is_batch_tracked: true };
+    await start({ 'GET /sync/pull': () => ({ data: { ...masters, items: [pill], batches: [{ id: 'b1', item_id: 'pill', batch_number: 'AX-1', expiry_date: '2020-05-31' }],
+      stock_balances: [{ id: 's3', item_id: 'pill', godown_id: 'main', batch_id: 'b1', quantity: 9 }] }, synced_at: 'T', has_more: false, next_cursor: null }) });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await press('Add Pill');
+    await press('View bill');
+    await press('Take payment');
+    expect(alert.mock.calls.at(-1)!.slice(0, 2)).toEqual(['Check the batches', 'Pill: no batch chosen.']);
+    expect(screen.queryByLabelText('Confirm payment')).toBeNull();
+    await act(async () => { usePosCart.setState((s) => ({ lines: s.lines.map((l) => ({ ...l, batch_id: 'b1' })) })); });
+    await press('Take payment');
+    expect(alert.mock.calls.at(-1)![1]).toBe('Pill: batch AX-1 expired on 31 May 2020.');
+    await act(async () => { alert.mock.calls.at(-1)![2]!.find((b) => b.text === 'Sell anyway')!.onPress!(); });
+    expect(await screen.findByLabelText('Confirm payment')).toBeTruthy();
   });
 
   test('a refused bill keeps its id and cart; the next bill gets a new id', async () => {
@@ -243,7 +266,8 @@ describe('screens', () => {
     expect(await screen.findByText('Added Rice')).toBeTruthy();
     expect(usePosCart.getState().lines).toMatchObject([{ item_id: 'rice', quantity: 1 }]);
     await act(async () => { mockCamera.scan('nope'); });
-    expect(screen.getByText('No item has the SKU nope')).toBeTruthy();
+    expect(screen.getByText('No item has this code yet')).toBeTruthy();
+    await press('Scan again');
     await act(async () => { mockCamera.scan('RICE'); });
     expect(alert).toHaveBeenCalledWith('Not enough stock', expect.any(String), expect.any(Array));
     await act(async () => { mockCamera.scan('8901234567890'); });

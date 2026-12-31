@@ -102,7 +102,7 @@ function DocumentTitleManager() {
   );
 
   useEffect(() => {
-    const appName = companyName || "ERP";
+    const appName = companyName || "ERP X";
     document.title =
       pageTitle === appName ? pageTitle : `${pageTitle} | ${appName}`;
   }, [companyName, pageTitle]);

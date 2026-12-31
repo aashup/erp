@@ -526,7 +526,7 @@
 
     {{-- Software attribution --}}
     <div class="text-center text-xs" style="margin-top: 4px; color: #888;">
-        Our Software ERP
+        Our Software ERP X
     </div>
 </body>
 </html>

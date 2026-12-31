@@ -4,7 +4,8 @@ import { Badge, IconButton, Input, Loading, Message, Row, Txt } from '@/componen
 import { useItems } from '@/hooks/useMasters';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSync } from '@/hooks/useSync';
-import { findByCode, searchItems } from '@/lib/pos';
+import { searchItems } from '@/lib/pos';
+import { matchScan, parseScan } from '@/lib/scan';
 import { makeStyles, useColors } from '@/hooks/useColors';
 import { formatCurrency } from '@/lib/utils';
 import type { Item } from '@/types';
@@ -12,7 +13,7 @@ import { useItemGroups } from './usePosData';
 import { useT } from '@/hooks/useT';
 
 /** Items from the phone's copy, so it works the same with or without a connection. */
-export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number>; onAdd: (item: Item) => void; onScan: () => void }) {
+export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number>; onAdd: (item: Item, unit?: string | null) => void; onScan: () => void }) {
   const tr = useT();
   const colors = useColors();
   const styles = useStyles();
@@ -24,10 +25,11 @@ export function ItemPicker({ stock, onAdd, onScan }: { stock: Map<string, number
   const [group, setGroup] = useState('');
   const shown = useMemo(() => searchItems(items, text, group), [items, text, group]);
 
-  // Enter adds the exact SKU, or the first match: Bluetooth scanners type the code and press Enter
+  // Enter adds the exact barcode or SKU, or the first match: Bluetooth scanners type the code and press Enter
   const submit = () => {
-    const item = findByCode(items, text) ?? (text.trim() ? shown[0] : undefined);
-    if (item) { onAdd(item); setText(''); }
+    const match = matchScan(items, parseScan(text));
+    const item = match?.item ?? (text.trim() ? shown[0] : undefined);
+    if (item) { onAdd(item, match?.unit); setText(''); }
   };
 
   return (

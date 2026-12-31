@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { salesOrdersApi } from '@/api/sales';
+import { useRefreshMasters } from '@/components/inventory/masters';
 import { Amounts, SavedLines, StatusBadge, plainDay } from '@/components/sales/shared';
 import { Button, CanAccess, Card, KeyValue, Row, Screen, Txt, confirm } from '@/components/ui';
 import { toast } from '@/lib/toast';
@@ -29,6 +30,7 @@ export default function OrderPage() {
   const tr = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const refreshMasters = useRefreshMasters();
   const { data: so, isPending, error, refetch, isRefetching } = useQuery({
     queryKey: ['sales-orders', 'detail', id], queryFn: async () => (await salesOrdersApi.get(id)).data.data,
   });
@@ -37,7 +39,7 @@ export default function OrderPage() {
     mutationFn: (status: string) => salesOrdersApi.updateStatus(id, status),
     onSuccess: (res, status) => {
       toast.success(status === 'confirmed' ? tr('Order confirmed and invoice created') : res.data.message ?? tr('Status updated'));
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries(); refreshMasters();
       const invoice = (res.data.data as SalesOrder & { sales_invoices?: SalesInvoice[] }).sales_invoices?.[0];
       if (status === 'confirmed' && invoice) router.push(`/sales/invoices/${invoice.id}`);
     },

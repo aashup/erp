@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Unit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ItemController extends Controller
@@ -78,9 +79,18 @@ class ItemController extends Controller
             'alternate_units.*.selling_price' => 'nullable|numeric|min:0',
             'alternate_units.*.is_default_purchase' => 'boolean',
             'alternate_units.*.is_default_sale' => 'boolean',
+            'barcodes' => 'nullable|array',
+            'barcodes.*.barcode' => 'required|string|max:100',
+            'barcodes.*.unit' => 'nullable|string|max:20',
         ]);
 
-        $item = Item::create($validated);
+        // Together, so that a code another item has leaves no half-saved item behind
+        $item = DB::transaction(function () use ($validated) {
+            $item = Item::create($validated);
+            $this->saveBarcodes($item, $validated['barcodes'] ?? []);
+
+            return $item;
+        });
 
         foreach ($validated['alternate_units'] ?? [] as $au) {
             if ($au['unit'] === $validated['unit']) {
@@ -95,14 +105,14 @@ class ItemController extends Controller
             ]);
         }
 
-        return response()->json(['data' => $item->load('alternateUnits')], 201);
+        return response()->json(['data' => $item->load('alternateUnits', 'barcodes')], 201);
     }
 
     public function show(Item $item): JsonResponse
     {
         $this->authorize('view', $item);
 
-        return response()->json(['data' => $item->load('batches', 'alternateUnits')]);
+        return response()->json(['data' => $item->load('batches', 'alternateUnits', 'barcodes')]);
     }
 
     public function update(Request $request, Item $item): JsonResponse
@@ -135,9 +145,17 @@ class ItemController extends Controller
             'alternate_units.*.selling_price' => 'nullable|numeric|min:0',
             'alternate_units.*.is_default_purchase' => 'boolean',
             'alternate_units.*.is_default_sale' => 'boolean',
+            'barcodes' => 'nullable|array',
+            'barcodes.*.barcode' => 'required|string|max:100',
+            'barcodes.*.unit' => 'nullable|string|max:20',
         ]);
 
-        $item->update($validated);
+        DB::transaction(function () use ($request, $item, $validated) {
+            $item->update($validated);
+            if ($request->has('barcodes')) {
+                $this->saveBarcodes($item, $validated['barcodes'] ?? []);
+            }
+        });
 
         if ($request->has('alternate_units')) {
             $baseUnit = $item->unit;
@@ -165,7 +183,27 @@ class ItemController extends Controller
             }
         }
 
-        return response()->json(['data' => $item->load('alternateUnits')]);
+        return response()->json(['data' => $item->load('alternateUnits', 'barcodes')]);
+    }
+
+    /** Add one code, leaving the item's other codes alone. Adding it again changes nothing. */
+    public function addBarcode(Request $request, Item $item): JsonResponse
+    {
+        $this->authorize('update', $item);
+
+        $validated = $request->validate([
+            'barcode' => 'required|string|max:100',
+            'unit' => 'nullable|string|max:20',
+        ]);
+
+        return response()->json(['data' => $item->addBarcode($validated['barcode'], $validated['unit'] ?? null)]);
+    }
+
+    /** Make these the item's only codes. */
+    private function saveBarcodes(Item $item, array $barcodes): void
+    {
+        $kept = array_map(fn ($b) => $item->addBarcode($b['barcode'], $b['unit'] ?? null)->id, $barcodes);
+        $item->barcodes()->whereNotIn('id', $kept)->delete();
     }
 
     public function destroy(Item $item): JsonResponse

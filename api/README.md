@@ -88,6 +88,7 @@ The existing [`CLAUDE.md`](CLAUDE.md) and [`PLAN.md`](PLAN.md) hold deeper desig
 
 - Messages for users go through `__()`, with their Hindi in `lang/hi.json`. The mobile app asks for Hindi with the `X-Language: hi` header (`SetLanguage` middleware); everyone else gets English.
 - **UUID primary keys everywhere** ([`HasUuid`](app/Traits/README.md)). Spatie `roles`/`permissions` use a `uuid` PK column, not `id`.
+- **Roles belong to a company.** Each company has its own admin, manager, accountant and salesman, plus any it adds. Changing them affects no other company.
 - **Sync columns.** Almost every table has `sync_status` (`pending|synced|conflict`), `device_id`, `synced_at` and `updated_at_local` ([`HasSyncColumns`](app/Traits/README.md)). `POST /sync/push` and `GET /sync/pull` exchange them.
 - **Multi-tenancy.** [`BelongsToCompany`](app/Traits/README.md) adds a global scope `company_id = auth()->user()->company_id` and auto-fills `company_id` on create. Line tables (`*_lines`, `batches`, `payroll_entries`) have no `company_id` and are scoped through their parent. `User` is **not** company-scoped.
 - **Financial year is resolved on the server** from the document date (`FinancialYear::forDate()`, 422 if none) for PO, SO, sales invoices and purchase invoices. Auto-posted vouchers inherit `$invoice->financialYear`. Payments, receipts and payroll resolve the FY from the date and **fall back to the `is_current` FY**.

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { salesInvoicesApi } from '@/api/sales';
+import { useRefreshMasters } from '@/components/inventory/masters';
 import { StatusBadge, useSalesFilters } from '@/components/sales/shared';
 import { Badge, Button, CanAccess, Card, IconButton, ListScreen, Row, Txt, confirm } from '@/components/ui';
 import { useOutboxStore } from '@/lib/outbox';
@@ -42,6 +43,7 @@ export default function InvoicesPage() {
   const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
+  const refreshMasters = useRefreshMasters();
   const filters = useSalesFilters(['draft', 'confirmed', 'cancelled'], SORTS);
   const [selected, setSelected] = useState<string[] | null>(null);
 
@@ -50,7 +52,7 @@ export default function InvoicesPage() {
     onSuccess: (res) => {
       setSelected(null);
       toast.success((res.data as { message?: string }).message ?? tr('Invoices cancelled'));
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries(); refreshMasters();
     },
   });
 

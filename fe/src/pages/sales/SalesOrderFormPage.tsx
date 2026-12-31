@@ -10,7 +10,7 @@ import { useDateStore } from "@/store/dateStore";
 import { partiesApi } from "@/api/parties";
 import { itemsApi, stockLedgerApi } from "@/api/inventory";
 import { salesOrdersApi } from "@/api/sales";
-import { formatCurrency, calcGST, dateToUtcIso, apiDateToLocalDate } from "@/lib/utils";
+import { formatCurrency, calcGST, round2, dateToUtcIso, apiDateToLocalDate } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -209,11 +209,11 @@ export default function SalesOrderFormPage() {
       const taxable = qty * rate * (1 - disc / 100);
       const gst = calcGST(taxable, gstRate, isInterState ?? false);
       return {
-        taxable: acc.taxable + taxable,
+        taxable: acc.taxable + round2(taxable),
         cgst: acc.cgst + gst.cgst,
         sgst: acc.sgst + gst.sgst,
         igst: acc.igst + gst.igst,
-        grand: acc.grand + taxable + gst.cgst + gst.sgst + gst.igst,
+        grand: acc.grand + round2(taxable) + gst.cgst + gst.sgst + gst.igst,
       };
     },
     { taxable: 0, cgst: 0, sgst: 0, igst: 0, grand: 0 },
@@ -447,7 +447,7 @@ export default function SalesOrderFormPage() {
                           isInterState ?? false,
                         );
                         return formatCurrency(
-                          taxable + gst.cgst + gst.sgst + gst.igst,
+                          round2(taxable) + gst.cgst + gst.sgst + gst.igst,
                         );
                       })()}
                     </div>

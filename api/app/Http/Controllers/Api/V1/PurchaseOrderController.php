@@ -10,6 +10,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\StockLedger;
 use App\Services\AccountingService;
+use App\Services\InvoiceAmounts;
 use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -112,15 +113,10 @@ class PurchaseOrderController extends Controller
 
             foreach ($validated['lines'] as $line) {
                 $taxable = ($line['quantity'] * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $po->lines()->create([
                     ...$line,
-                    'taxable_amount' => $taxable,
-                    'cgst' => $gstAmt / 2,
-                    'sgst' => $gstAmt / 2,
-                    'igst' => 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], false),
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);

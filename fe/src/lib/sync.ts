@@ -4,6 +4,7 @@ import api, { errorMessage } from './axios';
 import { isOnline, isUnreachable } from './connection';
 import { desktop } from './desktop';
 import { currentUser, dropOldAnswers } from './offlineAnswers';
+import { calcGST, calcRoundOff, round2 } from './utils';
 import type { ApiResponse, PendingInvoice, POSPendingCheckout, SalesInvoice } from '@/types';
 
 type SyncTable =
@@ -334,7 +335,7 @@ export async function saveDocument(
   await db.transaction('rw', table, db.pendingInvoices, async () => {
     const existing = await table.get(id);
     const number = kind === 'receipt' || payload.invoice_number ? {} : { invoice_number: existing?.invoice_number ?? 'OFFLINE' };
-    const totals = kind === 'receipt' ? {} : invoiceTotals(lines as InvoiceLine[]);
+    const totals = kind === 'receipt' ? {} : invoiceTotals(lines as InvoiceLine[], !!header.is_inter_state, kind === 'sales');
     await table.put(buildSyncRecord({ status: 'confirmed', ...existing, ...header, ...totals, ...number }, companyId, id, existing?.created_at));
     await db.pendingInvoices.put({
       id,
@@ -357,10 +358,13 @@ interface InvoiceLine {
 }
 
 /** For the list while the invoice waits. The server works out the real amounts. */
-function invoiceTotals(lines: InvoiceLine[] = []) {
-  const total = lines.reduce((sum, l) =>
-    sum + l.quantity * (l.conversion_factor ?? 1) * l.rate * (1 - (l.discount_percent ?? 0) / 100) * (1 + (l.gst_rate ?? 0) / 100), 0);
-  const grand_total = Math.round(total * 100) / 100;
+function invoiceTotals(lines: InvoiceLine[] = [], isInterState: boolean, isSale: boolean) {
+  const total = round2(lines.reduce((sum, l) => {
+    const taxable = l.quantity * (l.conversion_factor ?? 1) * l.rate * (1 - (l.discount_percent ?? 0) / 100);
+    const gst = calcGST(taxable, l.gst_rate ?? 0, isInterState);
+    return sum + round2(taxable) + gst.cgst + gst.sgst + gst.igst;
+  }, 0));
+  const grand_total = isSale ? calcRoundOff(total).netPayable : total; // purchases keep the vendor's paise
   return { grand_total, balance_due: grand_total };
 }
 

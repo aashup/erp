@@ -10,6 +10,7 @@ use App\Models\SalesInvoice;
 use App\Models\SalesOrder;
 use App\Models\StockLedger;
 use App\Services\AccountingService;
+use App\Services\InvoiceAmounts;
 use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -112,15 +113,10 @@ class SalesOrderController extends Controller
 
             foreach ($validated['lines'] as $line) {
                 $taxable = ($line['quantity'] * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $so->lines()->create([
                     ...$line,
-                    'taxable_amount' => $taxable,
-                    'cgst' => $gstAmt / 2,
-                    'sgst' => $gstAmt / 2,
-                    'igst' => 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], false),
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);
@@ -286,7 +282,6 @@ class SalesOrderController extends Controller
 
         foreach ($so->lines as $soLine) {
             $taxable = $soLine->taxable_amount;
-            $gstAmt = $taxable * $soLine->gst_rate / 100;
 
             $invoice->lines()->create([
                 'item_id' => $soLine->item_id,
@@ -294,12 +289,8 @@ class SalesOrderController extends Controller
                 'quantity' => $soLine->quantity,
                 'rate' => $soLine->rate,
                 'discount_percent' => $soLine->discount_percent,
-                'taxable_amount' => $taxable,
                 'gst_rate' => $soLine->gst_rate,
-                'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                'igst' => $isInterState ? $gstAmt : 0,
-                'line_total' => $taxable + $gstAmt,
+                ...InvoiceAmounts::line((float) $taxable, (float) $soLine->gst_rate, (bool) $isInterState),
                 'created_by' => $request->user()->id,
                 'updated_by' => null,
             ]);
@@ -326,15 +317,7 @@ class SalesOrderController extends Controller
 
         // Update invoice totals
         $invoice->refresh();
-        $invoice->update([
-            'total_amount' => $invoice->lines->sum('taxable_amount'),
-            'taxable_amount' => $invoice->lines->sum('taxable_amount'),
-            'cgst_total' => $invoice->lines->sum('cgst'),
-            'sgst_total' => $invoice->lines->sum('sgst'),
-            'igst_total' => $invoice->lines->sum('igst'),
-            'grand_total' => $invoice->lines->sum('line_total'),
-            'balance_due' => $invoice->lines->sum('line_total'),
-        ]);
+        $invoice->update(InvoiceAmounts::saleTotals($invoice->lines));
 
         // Auto-post journal entry for sales
         app(AccountingService::class)->postSalesInvoice($invoice, $request->user()->id);

@@ -6,8 +6,8 @@ Demo data for a single company. Run it with `php artisan migrate:fresh --seed` (
 
 | Seeder | Seeds |
 |---|---|
-| `RolePermissionSeeder` | `<module>.<view\|create\|edit\|delete>` permissions for `inventory, purchase, sales, pos, accounting, party, branch, user, role, payroll, audit`, plus 4 roles (matrix below). Flushes the Spatie cache before syncing |
-| `CompanySeeder` | "Demo Company Pvt. Ltd." The `CompanyObserver` then creates the current FY, the Primary item group, the default chart of accounts and the units |
+| `RolePermissionSeeder` | `<module>.<view\|create\|edit\|delete>` permissions for `inventory, purchase, sales, pos, accounting, party, branch, user, role, payroll, audit`. Companies that already exist get any standard role they lack and their share of new permissions; their own changes stay |
+| `CompanySeeder` | "Demo Company Pvt. Ltd." The `CompanyObserver` then creates the current FY, the Primary item group, the default chart of accounts, the 4 standard roles and the units |
 | `BranchSeeder` | "Head Office" |
 | `UserSeeder` | `admin@demo.com`, `manager@demo.com`, `accountant@demo.com`, `salesman@demo.com`, plus a super-admin user used by `ImpersonationController`. In `local`/`testing` it also creates **100 random factory users**. Passwords: see the root [`claude.md`](../../../claude.md) |
 | `FinancialYearSeeder` | The previous FY (locked, not current). The current FY comes from the observer |
@@ -21,6 +21,8 @@ Demo data for a single company. Run it with `php artisan migrate:fresh --seed` (
 `LedgerSeeder` (extra Cash/HDFC/SBI/Sales/Purchase ledgers), `PurchaseOrderSeeder`, `PurchaseInvoiceSeeder`, `SalesOrderSeeder`, `SalesInvoiceSeeder`, `AidwayBiotechInvoiceSeeder` (sample party and items for the `aidway-biotech` template), `PaymentReceiptSeeder`, `VoucherSeeder`.
 
 ## Role → permission matrix
+
+What each new company starts with (`DefaultRolesService`). A company can change its own copy.
 
 | Role | Permissions |
 |---|---|

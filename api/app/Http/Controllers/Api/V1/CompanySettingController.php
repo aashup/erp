@@ -10,9 +10,6 @@ use Illuminate\Validation\ValidationException;
 
 class CompanySettingController extends Controller
 {
-    /** Settings never returned in clear text; the API only shows a masked hint. */
-    private const SECRET_KEYS = ['ocr_api_key'];
-
     /** Settings managed by the server only (e.g. voucher numbering counters). */
     private const READ_ONLY_KEYS = [CompanySetting::VOUCHERS_INDEX_KEY];
 
@@ -64,9 +61,9 @@ class CompanySettingController extends Controller
 
         foreach ($settings as $key => $value) {
             // The client echoes back the masked secret when it was not edited — keep the stored value
-            if (in_array($key, self::SECRET_KEYS, true)
+            if (in_array($key, CompanySetting::SECRET_KEYS, true)
                 && is_string($value)
-                && $value === $this->mask((string) CompanySetting::getValue($companyId, $key, ''))) {
+                && $value === CompanySetting::mask((string) CompanySetting::getValue($companyId, $key, ''))) {
                 continue;
             }
 
@@ -101,22 +98,12 @@ class CompanySettingController extends Controller
 
     private function maskSecrets(array $settings): array
     {
-        foreach (self::SECRET_KEYS as $key) {
+        foreach (CompanySetting::SECRET_KEYS as $key) {
             if (isset($settings[$key]) && $settings[$key] !== '') {
-                $settings[$key] = $this->mask((string) $settings[$key]);
+                $settings[$key] = CompanySetting::mask((string) $settings[$key]);
             }
         }
 
         return $settings;
-    }
-
-    /** "sk-abc...wxyz" → "••••••••wxyz" (empty stays empty). */
-    private function mask(string $value): string
-    {
-        if ($value === '') {
-            return '';
-        }
-
-        return str_repeat('•', 8).mb_substr($value, -4);
     }
 }

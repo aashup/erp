@@ -96,11 +96,14 @@ test('creates an invoice with a new batch', async () => {
   await type('Batch number', 'B-9');
   await press('Create batch');
   expect(sent(server, 'POST', '/items/i2/batches')).toEqual([{ batch_number: 'B-9', manufacturing_date: null, expiry_date: null, purchase_price: null, selling_price: null }]);
+  const pulls = () => server.calls.filter((c) => c.url === '/sync/pull').length;
+  const before = pulls();
   await press('Save invoice');
   await waitFor(() => expect(sent(server, 'POST', '/purchase-invoices')).toEqual([{
     id: expect.any(String), party_id: 'v1', invoice_date: today(), due_date: todayLocalDate(), vendor_invoice_number: 'ST/77', is_inter_state: true, notes: null,
     lines: [{ item_id: 'i2', godown_id: 'g1', batch_id: 'bt1', quantity: 4, unit: 'PCS', conversion_factor: 1, rate: 50, discount_percent: 0, gst_rate: 12 }],
   }]));
+  await waitFor(() => expect(pulls()).toBeGreaterThan(before)); // POS sees the new stock at once
 });
 
 test('an invoice saved offline is kept and shown at the top of the list', async () => {

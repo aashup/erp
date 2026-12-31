@@ -90,10 +90,29 @@ return new class extends Migration
 
             $table->unique(['item_id', 'unit']);
         });
+
+        Schema::create('item_barcodes', function (Blueprint $table) {
+            $table->uuid('id')->primary()->default(DB::raw('(UUID())'));
+            $table->foreignUuid('company_id')->constrained('companies')->cascadeOnDelete();
+            $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
+            $table->string('barcode', 100);
+            $table->string('unit', 20)->nullable(); // the pack the code is printed on, e.g. STRIP or BOX
+
+            // Sync columns
+            $table->enum('sync_status', ['pending', 'synced', 'conflict'])->default('pending');
+            $table->string('device_id', 255)->nullable();
+            $table->timestamp('synced_at')->nullable();
+            $table->timestamp('updated_at_local')->useCurrent();
+            $table->timestamps();
+            $table->softDeletes();
+
+            $table->unique(['company_id', 'barcode']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('item_barcodes');
         Schema::dropIfExists('item_alternate_units');
         Schema::dropIfExists('items');
         Schema::dropIfExists('item_groups');

@@ -10,6 +10,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\StockLedger;
 use App\Models\Voucher;
 use App\Services\AccountingService;
+use App\Services\InvoiceAmounts;
 use App\Traits\CreatesOnce;
 use App\Traits\FiltersByFinancialYear;
 use Illuminate\Http\JsonResponse;
@@ -134,17 +135,12 @@ class PurchaseInvoiceController extends Controller
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
                 $baseQuantity = $line['quantity'] * $conversionFactor;
                 $taxable = ($baseQuantity * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $invoice->lines()->create([
                     ...$line,
                     'unit' => $line['unit'] ?? null,
                     'conversion_factor' => $conversionFactor,
-                    'taxable_amount' => $taxable,
-                    'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'igst' => $isInterState ? $gstAmt : 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], $isInterState),
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);
@@ -166,15 +162,7 @@ class PurchaseInvoiceController extends Controller
                 ]);
             }
 
-            $invoice->update([
-                'total_amount' => $invoice->lines->sum('taxable_amount'),
-                'taxable_amount' => $invoice->lines->sum('taxable_amount'),
-                'cgst_total' => $invoice->lines->sum('cgst'),
-                'sgst_total' => $invoice->lines->sum('sgst'),
-                'igst_total' => $invoice->lines->sum('igst'),
-                'grand_total' => $invoice->lines->sum('line_total'),
-                'balance_due' => $invoice->lines->sum('line_total'),
-            ]);
+            $invoice->update(InvoiceAmounts::totals($invoice->lines));
 
             // Auto-post journal entry for purchase (mandatory — invoice is invalid without it)
             $invoice->refresh();
@@ -256,6 +244,7 @@ class PurchaseInvoiceController extends Controller
                 'updated_by' => $request->user()->id,
             ]);
 
+            $linesBefore = $purchaseInvoice->auditLines();
             $purchaseInvoice->lines()->delete();
             StockLedger::where('reference_type', PurchaseInvoice::class)
                 ->where('reference_id', $purchaseInvoice->id)
@@ -265,17 +254,12 @@ class PurchaseInvoiceController extends Controller
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
                 $baseQuantity = $line['quantity'] * $conversionFactor;
                 $taxable = ($baseQuantity * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $purchaseInvoice->lines()->create([
                     ...$line,
                     'unit' => $line['unit'] ?? null,
                     'conversion_factor' => $conversionFactor,
-                    'taxable_amount' => $taxable,
-                    'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'igst' => $isInterState ? $gstAmt : 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], $isInterState),
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);
@@ -296,25 +280,15 @@ class PurchaseInvoiceController extends Controller
                 ]);
             }
 
+            $purchaseInvoice->logLineChanges($linesBefore);
             $purchaseInvoice->load('lines');
 
-            $purchaseInvoice->update([
-                'total_amount' => $purchaseInvoice->lines->sum('taxable_amount'),
-                'taxable_amount' => $purchaseInvoice->lines->sum('taxable_amount'),
-                'cgst_total' => $purchaseInvoice->lines->sum('cgst'),
-                'sgst_total' => $purchaseInvoice->lines->sum('sgst'),
-                'igst_total' => $purchaseInvoice->lines->sum('igst'),
-                'grand_total' => $purchaseInvoice->lines->sum('line_total'),
-                'balance_due' => $purchaseInvoice->lines->sum('line_total'),
-            ]);
+            $purchaseInvoice->update(InvoiceAmounts::totals($purchaseInvoice->lines));
 
             // Delete old voucher(s) and re-post with updated amounts
             Voucher::where('reference_type', PurchaseInvoice::class)
                 ->where('reference_id', $purchaseInvoice->id)
-                ->each(function ($voucher) {
-                    $voucher->lines()->delete();
-                    $voucher->delete();
-                });
+                ->each(fn (Voucher $voucher) => $voucher->deleteWithLines());
 
             $purchaseInvoice->refresh();
             app(AccountingService::class)->postPurchaseInvoice($purchaseInvoice, $request->user()->id);
@@ -393,10 +367,7 @@ class PurchaseInvoiceController extends Controller
                 // Delete voucher entries
                 Voucher::where('reference_type', PurchaseInvoice::class)
                     ->where('reference_id', $invoice->id)
-                    ->each(function ($voucher) {
-                        $voucher->lines()->delete();
-                        $voucher->delete();
-                    });
+                    ->each(fn (Voucher $voucher) => $voucher->deleteWithLines());
 
                 $cancelled++;
             }

@@ -55,7 +55,7 @@ class DashboardController extends Controller
         }
 
         $salesQuery = SalesInvoice::where('company_id', $companyId)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', 'confirmed')
             ->whereBetween('invoice_date', [$range['from'], $range['to']]);
 
         $salesTotal = (float) $salesQuery->sum('grand_total');
@@ -65,7 +65,7 @@ class DashboardController extends Controller
         $salesIgst = (float) $salesQuery->sum('igst_total');
 
         $purchaseQuery = PurchaseInvoice::where('company_id', $companyId)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', 'confirmed')
             ->whereBetween('invoice_date', [$range['from'], $range['to']]);
 
         $purchaseTotal = (float) $purchaseQuery->sum('grand_total');
@@ -75,8 +75,8 @@ class DashboardController extends Controller
         $purchaseIgst = (float) $purchaseQuery->sum('igst_total');
 
         // ── Net Revenue: taxable sales (same filter as total_sales) ──────────
-        // net_revenue = total_sales − total_gst = sales_taxable
-        // Both use status != 'cancelled', so the math is always consistent.
+        // net_revenue = total_sales − total_gst − round-off = sales_taxable
+        // Both count confirmed invoices only: a draft or held bill is not a sale yet.
         $netRevenue = $salesTaxable;
 
         // ── GST Payable from accounting ledgers (posted vouchers) ─────────────
@@ -234,7 +234,7 @@ class DashboardController extends Controller
         }
 
         $salesByMonth = SalesInvoice::where('company_id', $companyId)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', 'confirmed')
             ->whereBetween('invoice_date', [$start, $end])
             ->selectRaw("DATE_FORMAT(invoice_date, '%Y-%m') as month, SUM(grand_total) as total, SUM(taxable_amount) as revenue")
             ->groupBy('month')
@@ -242,7 +242,7 @@ class DashboardController extends Controller
             ->toArray();
 
         $revenueByMonth = SalesInvoice::where('company_id', $companyId)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', 'confirmed')
             ->whereBetween('invoice_date', [$start, $end])
             ->selectRaw("DATE_FORMAT(invoice_date, '%Y-%m') as month, SUM(taxable_amount) as revenue")
             ->groupBy('month')
@@ -250,7 +250,7 @@ class DashboardController extends Controller
             ->toArray();
 
         $purchaseByMonth = PurchaseInvoice::where('company_id', $companyId)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', 'confirmed')
             ->whereBetween('invoice_date', [$start, $end])
             ->selectRaw("DATE_FORMAT(invoice_date, '%Y-%m') as month, SUM(grand_total) as total")
             ->groupBy('month')
@@ -324,7 +324,7 @@ class DashboardController extends Controller
         $account = (float) (clone $base)->where('payment_mode', '!=', 'cash')->sum('amount');
 
         $needToCollect = (float) SalesInvoice::where('company_id', $companyId)
-            ->where('status', '!=', 'cancelled')
+            ->where('status', 'confirmed')
             ->whereBetween('invoice_date', [$range['from'], $range['to']])
             ->sum('balance_due');
 

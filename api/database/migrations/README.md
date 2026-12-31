@@ -19,7 +19,7 @@ Several files create more than one table, and some file names no longer match th
 | `0001_01_01_000001_create_cache_table` | `cache`, `cache_locks` |
 | `0001_01_01_000002_create_jobs_table` | `jobs`, `job_batches`, `failed_jobs` |
 | `…171616_create_personal_access_tokens_table` | Sanctum tokens (`uuidMorphs('tokenable')`) |
-| `…171617_create_permission_tables` | Spatie `permissions`, `roles` (PK `uuid`), and the pivots (`model_uuid` morph key) |
+| `…171617_create_permission_tables` | Spatie `permissions`, `roles` (PK `uuid`, name unique per `company_id`; its foreign key is added in `create_companies_table`), and the pivots (`model_uuid` morph key) |
 | `…171618`–`171620` activity_log | Spatie `activity_log` (UUID morphs, `event`, `batch_uuid`) |
 | `2026_03_27_110641_create_telescope_entries_table` | Telescope |
 

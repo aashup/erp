@@ -80,30 +80,7 @@ class AccountingService
             // Cr: GST output ledgers
             $this->addGstCreditLines($entry, $companyId, $invoice->cgst_total, $invoice->sgst_total, $invoice->igst_total, 'output');
 
-            // Round-off balancing line
-            $roundOff = (float) ($invoice->round_off ?? 0);
-            if (abs($roundOff) > 0.001) {
-                $roundOffLedger = Ledger::findBySystemKey($companyId, 'round_off');
-                if (! $roundOffLedger) {
-                    $indirectIncomeGroup = AccountingGroup::where('company_id', $companyId)
-                        ->where('name', 'Indirect Income')->first();
-                    if ($indirectIncomeGroup) {
-                        $roundOffLedger = Ledger::firstOrCreate(
-                            ['company_id' => $companyId, 'system_key' => 'round_off'],
-                            ['name' => 'Round Off', 'group_id' => $indirectIncomeGroup->id, 'is_system' => true, 'created_by' => $userId]
-                        );
-                    }
-                }
-                if ($roundOffLedger) {
-                    if ($roundOff > 0) {
-                        // Rounded up → customer paid more → Cr round_off (income)
-                        $entry->lines()->create(['ledger_id' => $roundOffLedger->id, 'debit' => 0, 'credit' => $roundOff, 'narration' => 'Round Off']);
-                    } else {
-                        // Rounded down → customer paid less → Dr round_off (expense)
-                        $entry->lines()->create(['ledger_id' => $roundOffLedger->id, 'debit' => abs($roundOff), 'credit' => 0, 'narration' => 'Round Off']);
-                    }
-                }
-            }
+            $this->addRoundOffLine($entry, $companyId, $userId, (float) $invoice->round_off);
 
             return $entry;
         });
@@ -171,8 +148,40 @@ class AccountingService
                 'narration' => "Purchase from {$party->name}",
             ]);
 
+            $this->addRoundOffLine($entry, $companyId, $userId);
+
             return $entry;
         });
+    }
+
+    /**
+     * Post what an invoice voucher's lines differ by to Round Off: the rounding to whole rupees,
+     * and the odd paisa in drafts saved before CGST and SGST were rounded separately.
+     */
+    private function addRoundOffLine(Voucher $entry, string $companyId, string $userId, float $roundOff = 0): void
+    {
+        // Positive when the customer pays more than the parts (income), negative when less (expense)
+        $difference = round((float) $entry->lines()->sum('debit') - (float) $entry->lines()->sum('credit'), 2);
+        // Anything larger is not rounding (say, a missing tax ledger) and must not be hidden here
+        if ($difference == 0 || abs($difference) > abs($roundOff) + 1) {
+            return;
+        }
+
+        $ledger = Ledger::findBySystemKey($companyId, 'round_off');
+        if (! $ledger) {
+            $group = AccountingGroup::where('company_id', $companyId)->where('name', 'Indirect Income')->first();
+            $ledger = $group ? Ledger::firstOrCreate(
+                ['company_id' => $companyId, 'system_key' => 'round_off'],
+                ['name' => 'Round Off', 'group_id' => $group->id, 'is_system' => true, 'created_by' => $userId]
+            ) : null;
+        }
+
+        $ledger && $entry->lines()->create([
+            'ledger_id' => $ledger->id,
+            'debit' => max(0, -$difference),
+            'credit' => max(0, $difference),
+            'narration' => 'Round Off',
+        ]);
     }
 
     /**
@@ -182,10 +191,7 @@ class AccountingService
     {
         Voucher::where('reference_type', $referenceType)
             ->where('reference_id', $referenceId)
-            ->each(function ($voucher) {
-                $voucher->lines()->delete();
-                $voucher->delete();
-            });
+            ->each(fn (Voucher $voucher) => $voucher->deleteWithLines());
     }
 
     /**

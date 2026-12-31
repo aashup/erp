@@ -7,7 +7,7 @@ interface PageTitleState {
 }
 
 export const usePageTitleStore = create<PageTitleState>((set) => ({
-  pageTitle: 'ERP',
+  pageTitle: 'ERP X',
   setPageTitle: (title) => set({ pageTitle: title }),
 }));
 

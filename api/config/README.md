@@ -4,7 +4,7 @@ Laravel configuration. Most files are framework defaults. This page lists only w
 
 | File | Notable settings |
 |---|---|
-| [`permission.php`](permission.php) | Spatie models are swapped for `App\Models\Permission` / `App\Models\Role` (UUID PK `uuid`). `column_names.model_morph_key = 'model_uuid'`. `teams = false` |
+| [`permission.php`](permission.php) | Spatie models are swapped for `App\Models\Permission` / `App\Models\Role` (UUID PK `uuid`). `column_names.model_morph_key = 'model_uuid'`. `teams = false`: roles belong to a company through `roles.company_id` instead |
 | [`activitylog.php`](activitylog.php) | `activity_model = App\Models\Activity`, a company-scoped subclass read by `GET /reports/audit-trail`. Enabled through `ACTIVITY_LOGGER_ENABLED` (default true) |
 | [`server_console.php`](server_console.php) | `allowed_emails` from `TELESCOPE_ALLOWED_EMAILS`: who may use the server console and Telescope |
 | [`telescope.php`](telescope.php) | `path` is `api/telescope` (`TELESCOPE_PATH`). Enabled by default (`TELESCOPE_ENABLED`) |

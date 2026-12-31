@@ -84,6 +84,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('units', UnitController::class);
     Route::apiResource('item-groups', ItemGroupController::class);
     Route::apiResource('items', ItemController::class);
+    Route::post('items/{item}/barcodes', [ItemController::class, 'addBarcode']);
     Route::apiResource('godowns', GodownController::class);
 
     // Stock Ledger & Inventory Operations
@@ -215,5 +216,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('reports/bank-book', [ReportController::class, 'bankBook']);
     Route::get('reports/day-book', [ReportController::class, 'dayBook']);
     Route::get('reports/audit-trail/filters', [ReportController::class, 'auditTrailFilters']);
+    Route::get('reports/audit-trail/export', [ReportController::class, 'auditTrailExport']);
     Route::get('reports/audit-trail', [ReportController::class, 'auditTrail']);
 });

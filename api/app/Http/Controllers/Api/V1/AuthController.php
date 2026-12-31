@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\Company;
+use App\Models\Godown;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,15 @@ class AuthController extends Controller
             ]);
 
             $user->assignRole('admin');
+
+            // Bills need a godown to sell from
+            Godown::create([
+                'company_id' => $company->id,
+                'name' => 'Main Store',
+                'code' => 'MAIN',
+                'is_default' => true,
+                'is_active' => true,
+            ]);
 
             $token = $user->createToken($request->input('device_name', 'default'))->plainTextToken;
             $permissions = $user->getAllPermissions()->pluck('name')->toArray();

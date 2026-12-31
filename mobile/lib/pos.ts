@@ -1,6 +1,6 @@
 import type { Batch, Company, Item, Party, SalesInvoice } from '@/types';
 import type { OutboxEntry } from './outbox';
-import { calcGST, calcRoundOff, formatCurrency, formatDate, formatTime, toNumber } from './utils';
+import { calcGST, calcRoundOff, formatCurrency, formatDate, formatTime, round2, toNumber } from './utils';
 import { tr } from '@/i18n';
 
 export interface CartLine {
@@ -26,8 +26,7 @@ export interface Cart {
 
 export const WALK_IN = 'Walk-in Customer';
 
-/** Round to paise the way the database does: 1.005 becomes 1.01, not 1.00. */
-export const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(13))) / 100;
+export { round2 };
 
 /** Units an item can be sold in. An alternate unit's price is stored per base unit. */
 export function saleUnits(item: Item) {
@@ -41,12 +40,15 @@ export function saleUnits(item: Item) {
   ];
 }
 
-/** One more of an item: on its plain line if there is one, otherwise a new line. */
-export function addToCart(lines: CartLine[], item: Item, key: string): CartLine[] {
-  const same = lines.find((l) => l.item_id === item.id && l.unit === item.unit && !l.batch_id);
+/** One more of an item: on the line with the same unit and batch if there is one, otherwise a new line. */
+export function addToCart(lines: CartLine[], item: Item, key: string, pack: { unit?: string | null; batchId?: string | null } = {}): CartLine[] {
+  const units = saleUnits(item);
+  const unit = units.find((u) => u.unit === pack.unit) ?? units[0];
+  const batch_id = pack.batchId ?? null;
+  const same = lines.find((l) => l.item_id === item.id && l.unit === unit.unit && (l.batch_id ?? null) === batch_id);
   if (same) return lines.map((l) => (l === same ? { ...l, quantity: l.quantity + 1 } : l));
   return [...lines, {
-    key, item_id: item.id, name: item.name, batch_id: null, quantity: 1, ...saleUnits(item)[0],
+    key, item_id: item.id, name: item.name, batch_id, quantity: 1, ...unit,
     discount_percent: 0, gst_rate: Number(item.igst ?? 0),
   }];
 }
@@ -54,11 +56,8 @@ export function addToCart(lines: CartLine[], item: Item, key: string): CartLine[
 export function lineAmounts(line: CartLine, interState: boolean) {
   const taxable = line.quantity * line.rate * (1 - line.discount_percent / 100);
   const gst = calcGST(taxable, line.gst_rate, interState);
-  // The server stores each line in paise and adds those up, so the bill must too
-  return {
-    taxable: round2(taxable), cgst: round2(gst.cgst), sgst: round2(gst.sgst), igst: round2(gst.igst),
-    total: round2(taxable + gst.cgst + gst.sgst + gst.igst),
-  };
+  // The server stores each part in paise and adds those up, so the bill must too
+  return { taxable: round2(taxable), ...gst, total: round2(round2(taxable) + gst.cgst + gst.sgst + gst.igst) };
 }
 
 export function cartTotals(lines: CartLine[], interState: boolean) {
@@ -166,18 +165,10 @@ export function shortage(line: CartLine, lines: CartLine[], stock: Map<string, n
 
 export const batchStock = (stock: Map<string, number>, batch: Pick<Batch, 'id' | 'item_id'>) => stock.get(stockKey(batch.item_id, batch.id)) ?? 0;
 
-/** 12-digit UPC codes arrive with a leading 0 from iPhones. */
-const plainCode = (code: string | null) => (code ?? '').trim().toLowerCase().replace(/^0(?=\d{12}$)/, '');
-
-export function findByCode(items: Item[], code: string): Item | undefined {
-  const wanted = plainCode(code);
-  return wanted ? items.find((i) => plainCode(i.sku) === wanted) : undefined;
-}
-
 export function searchItems(items: Item[], text: string, groupId: string): Item[] {
   const q = text.trim().toLowerCase();
   return items.filter((i) => (!groupId || i.item_group_id === groupId)
-    && (!q || [i.name, i.sku, i.hsn_code].some((v) => v?.toLowerCase().includes(q))));
+    && (!q || [i.name, i.sku, i.hsn_code, ...(i.barcodes ?? []).map((b) => b.barcode)].some((v) => v?.toLowerCase().includes(q))));
 }
 
 /** Put a held bill back in the cart. */
@@ -245,7 +236,7 @@ export function whatsAppUrl(bill: SalesInvoice, apiBase: string): string {
   const text = [
     `*Invoice ${bill.invoice_number}*`,
     isRegistered(bill.party) ? `Customer: ${bill.party!.name}` : null,
-    `Amount: ${formatCurrency(calcRoundOff(Number(bill.grand_total)).netPayable)}`,
+    `Amount: ${formatCurrency(Number(bill.grand_total))}`,
     `Date: ${formatDate(bill.invoice_date, 'en-IN')}`,
     bill.share_token ? `\nView and download the invoice:\n${apiBase}/api/v1/public/invoices/${bill.share_token}` : null,
     '\nThank you for your business!',

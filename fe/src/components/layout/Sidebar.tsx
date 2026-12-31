@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { Logo } from '@/components/ui/Logo';
 import { useAuthStore } from '@/store/authStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MENU_CONFIG, type MenuItem } from '@/config/menuConfig';
@@ -66,7 +67,7 @@ interface SidebarProps {
 
 export function Sidebar({ mobileOpen = false, onClose, sidebarVisible = true }: SidebarProps) {
   const location = useLocation();
-  const companyName = useAuthStore((state) => state.user?.company?.name?.trim() || 'ERP');
+  const companyName = useAuthStore((state) => state.user?.company?.name?.trim() || 'ERP X');
   const companyInitial = companyName.charAt(0).toUpperCase();
   const { getVisibleMenuItems } = usePermissions();
 
@@ -176,6 +177,9 @@ export function Sidebar({ mobileOpen = false, onClose, sidebarVisible = true }: 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {visibleMenu.map((item) => renderMenuItem(item))}
         </nav>
+        <div className="border-t border-gray-200 px-6 py-4 text-gray-700 dark:border-gray-700 dark:text-gray-200">
+          <Logo className="h-4" />
+        </div>
       </aside>
     </>
   );

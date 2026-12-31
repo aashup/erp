@@ -12,7 +12,7 @@ import { useDateStore } from '@/store/dateStore';
 import { partiesApi } from '@/api/parties';
 import { itemsApi, godownsApi, stockLedgerApi, batchesApi } from '@/api/inventory';
 import { purchaseInvoicesApi } from '@/api/purchase';
-import { formatCurrency, calcGST, formatDate, dateToUtcIso, apiDateToLocalDate } from '@/lib/utils';
+import { formatCurrency, calcGST, round2, formatDate, dateToUtcIso, apiDateToLocalDate } from '@/lib/utils';
 import type { Batch } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
@@ -363,11 +363,11 @@ export default function PurchaseInvoiceFormPage() {
       const taxable = calcLineTaxable(line);
       const gst = calcGST(taxable, line.gst_rate ?? 18, isInterState ?? false);
       return {
-        taxable: acc.taxable + taxable,
+        taxable: acc.taxable + round2(taxable),
         cgst: acc.cgst + gst.cgst,
         sgst: acc.sgst + gst.sgst,
         igst: acc.igst + gst.igst,
-        grand: acc.grand + taxable + gst.cgst + gst.sgst + gst.igst,
+        grand: acc.grand + round2(taxable) + gst.cgst + gst.sgst + gst.igst,
       };
     },
     { taxable: 0, cgst: 0, sgst: 0, igst: 0, grand: 0 }

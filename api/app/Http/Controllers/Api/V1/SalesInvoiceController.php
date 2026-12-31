@@ -12,6 +12,7 @@ use App\Models\SalesInvoice;
 use App\Models\StockLedger;
 use App\Models\ThermalTemplate;
 use App\Services\AccountingService;
+use App\Services\InvoiceAmounts;
 use App\Services\InvoicePdfService;
 use App\Services\ThermalTemplateRenderer;
 use App\Traits\CreatesOnce;
@@ -137,17 +138,12 @@ class SalesInvoiceController extends Controller
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
                 $baseQuantity = $line['quantity'] * $conversionFactor;
                 $taxable = ($baseQuantity * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $invoice->lines()->create([
                     ...$line,
                     'unit' => $line['unit'] ?? null,
                     'conversion_factor' => $conversionFactor,
-                    'taxable_amount' => $taxable,
-                    'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'igst' => $isInterState ? $gstAmt : 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], $isInterState),
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);
@@ -169,15 +165,7 @@ class SalesInvoiceController extends Controller
                 ]);
             }
 
-            $invoice->update([
-                'total_amount' => $invoice->lines->sum('taxable_amount'),
-                'taxable_amount' => $invoice->lines->sum('taxable_amount'),
-                'cgst_total' => $invoice->lines->sum('cgst'),
-                'sgst_total' => $invoice->lines->sum('sgst'),
-                'igst_total' => $invoice->lines->sum('igst'),
-                'grand_total' => $invoice->lines->sum('line_total'),
-                'balance_due' => $invoice->lines->sum('line_total'),
-            ]);
+            $invoice->update(InvoiceAmounts::saleTotals($invoice->lines));
 
             // Auto-post journal entry for sales
             $invoice->refresh();
@@ -250,39 +238,28 @@ class SalesInvoiceController extends Controller
                 'updated_by' => $request->user()->id,
             ]);
 
+            $linesBefore = $salesInvoice->auditLines();
             $salesInvoice->lines()->delete();
             $this->removeDraftPostings($salesInvoice);
 
             foreach ($validated['lines'] as $line) {
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
                 $taxable = ($line['quantity'] * $conversionFactor * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $salesInvoice->lines()->create([
                     ...$line,
                     'unit' => $line['unit'] ?? null,
                     'conversion_factor' => $conversionFactor,
-                    'taxable_amount' => $taxable,
-                    'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'igst' => $isInterState ? $gstAmt : 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], $isInterState),
                     'created_by' => $request->user()->id,
                     'updated_by' => null,
                 ]);
             }
 
+            $salesInvoice->logLineChanges($linesBefore);
             $salesInvoice->load('lines');
 
-            $salesInvoice->update([
-                'total_amount' => $salesInvoice->lines->sum('taxable_amount'),
-                'taxable_amount' => $salesInvoice->lines->sum('taxable_amount'),
-                'cgst_total' => $salesInvoice->lines->sum('cgst'),
-                'sgst_total' => $salesInvoice->lines->sum('sgst'),
-                'igst_total' => $salesInvoice->lines->sum('igst'),
-                'grand_total' => $salesInvoice->lines->sum('line_total'),
-                'balance_due' => $salesInvoice->lines->sum('line_total'),
-            ]);
+            $salesInvoice->update(InvoiceAmounts::saleTotals($salesInvoice->lines));
 
             return $salesInvoice->load('lines.item', 'party', 'branch');
         });

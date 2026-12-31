@@ -11,6 +11,7 @@ Framework-agnostic infrastructure: the HTTP client, offline database, sync engin
 | [`offlineAnswers.ts`](offlineAnswers.ts) | Answers GET requests while offline: masters and stock from Dexie; on desktop also any page opened before, per user, for 90 days |
 | [`desktop.ts`](desktop.ts) | `desktop`: the Electron bridge, or undefined in a browser |
 | [`thermalTemplateRenderer.ts`](thermalTemplateRenderer.ts) | Client-side thermal receipt rendering and print window |
+| [`batches.ts`](batches.ts) | `batchWarning(line, batches, saleDate)`: the question to ask before selling an expired batch or a batch item with none chosen |
 | [`utils.ts`](utils.ts) | Formatting, date, GST and round-off helpers |
 | [`crashReport.ts`](crashReport.ts) | Sends crashes to `POST /crash-reports`; keeps them in `localStorage` while offline. `crashReportStart.ts` switches it on and must stay the first import in `main.tsx`. Used by `components/CrashBoundary.tsx`, which wraps the app and each page |
 | [`constants.ts`](constants.ts) | `INDIAN_STATES` list of `{ value: '27', label: 'Maharashtra (27)' }`. It holds a **subset** of 20 states/UTs, not all GST state codes. |
@@ -68,7 +69,7 @@ A TypeScript port of the backend `ThermalTemplateRenderer.php`, so thermal recei
   1. Strips `{{-- comments --}}`.
   2. Resolves `{{#if var}}…{{/if}}` blocks (nested, innermost first) against a truthy map: company/customer fields present; CGST/SGST/IGST > 0; non-zero round-off; balance due > 0.
   3. Replaces tokens: `{{company_*}}`, `{{invoice_number}}`, `{{invoice_date}}`, `{{invoice_date_formatted}}`, `{{customer_*}}`, `{{subtotal}}`, `{{cgst_total}}`, `{{sgst_total}}`, `{{igst_total}}`, `{{round_off}}`, `{{grand_total}}`, `{{balance_due}}` (each also as a `*_raw` variant), `{{amount_in_words}}` (Indian numbering), `{{items_table}}` / `{{items_list}}`, `{{gst_summary}}`, `{{paper_width}}` (58mm or 80mm).
-  - `grand_total` is rounded to the nearest rupee **here** with `Math.round`, which differs from the `calcRoundOff` rule used by POS.
+  - `grand_total` and `round_off` are the saved amounts, so a slip always agrees with the accounts.
 - `buildFallbackReceipt(invoice, company, opts)` builds a minimal monospace receipt, marked "OFFLINE RECEIPT", used for unsent bills when no template is cached.
 - `openThermalPrintWindow(html, paperSize, autoPrint = true)` opens a 300px (2") or 380px (3") popup, writes the HTML, and optionally calls `print()` on load. It returns `null` if the popup is blocked.
 
@@ -88,5 +89,6 @@ Used by SalesInvoices (thermal preview and print), both POS pages, and ThermalTe
 | `localDateToUtcRange(from, to)` | Local day range → `{ date_from, date_to }` UTC ISO strings (start of day, end of day). Used by report filters. |
 | `periodToDateRange(period, selectedDate, fy?)` | `today` / `this_week` (Monday–Sunday) / `this_month` / `this_year` (selected FY if given, else calendar year) → UTC range. Used by dashboard widgets. |
 | `fyDateBounds(fy)` | Date parts of `start_date` / `end_date` |
-| `calcGST(amount, rate, isInterState)` | IGST, or CGST+SGST split 50/50 |
+| `calcGST(amount, rate, isInterState)` | IGST, or CGST+SGST split 50/50, each rounded to paise |
+| `round2(n)` | Rounds to paise the way the server does |
 | `calcRoundOff(total)` | Custom rule: fraction **> 0.60** rounds up, otherwise rounds down. Returns `{ roundOff, netPayable }`. |

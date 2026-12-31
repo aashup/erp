@@ -13,8 +13,8 @@ Wraps the web app in [`../src`](../src) as a desktop app for macOS and Windows. 
 ```bash
 npm run dev            # terminal 1: Vite on :3000
 npm run dev:electron   # terminal 2: compile and open the app on it
-npm run dist:mac       # release/ERP-<version>-mac-{arm64,x64}.dmg
-npm run dist:win       # release/ERP-<version>-win-x64.exe
+npm run dist:mac       # release/ERP-X-<version>-mac-{arm64,x64}.dmg
+npm run dist:win       # release/ERP-X-<version>-win-x64.exe
 ```
 
 `release/` is not in git. The icon is `build/icon.png`. Raise `version` in `package.json` for each release.

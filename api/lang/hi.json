@@ -32,6 +32,7 @@
     "Cannot change status from ':from' to ':to'.": "स्थिति ':from' से ':to' नहीं की जा सकती।",
     "Cannot delete batch with existing stock": "जिस बैच में स्टॉक है, वह नहीं हट सकता",
     "Cannot delete system roles": "सिस्टम ग्रुप नहीं हटाए जा सकते",
+    "Cannot rename system roles": "सिस्टम ग्रुप का नाम नहीं बदला जा सकता",
     "Cannot delete the current financial year.": "मौजूदा वित्तीय वर्ष नहीं हटाया जा सकता।",
     "Cannot delete the last admin user": "आखिरी एडमिन को नहीं हटाया जा सकता",
     "Cannot delete the only default template for this paper size.": "इस कागज़ साइज़ का इकलौता डिफ़ॉल्ट टेम्पलेट नहीं हटाया जा सकता।",
@@ -144,5 +145,6 @@
     "Your account has been deactivated.": "आपका अकाउंट बंद कर दिया गया है।",
     "Detailed invoice with batch, expiry, HSN, and per-line GST breakdown. Ideal for pharma and medical distributors.": "बैच, एक्सपायरी, HSN और हर लाइन के GST की पूरी जानकारी वाला इनवॉइस। दवा और मेडिकल डिस्ट्रीब्यूटर के लिए बढ़िया।",
     "GST invoice with MRP column, GST class-wise summary, bank details, and Marg ERP-style layout. Ideal for pharma wholesalers and distributors.": "MRP कॉलम, GST दर के हिसाब से सारांश और बैंक की जानकारी वाला GST इनवॉइस, Marg ERP जैसे लेआउट में। दवा के थोक व्यापारियों और डिस्ट्रीब्यूटर के लिए बढ़िया।",
-    "Compact thermal receipt format for 58mm and 80mm thermal printers.": "58mm और 80mm थर्मल प्रिंटर के लिए छोटी थर्मल रसीद।"
+    "Compact thermal receipt format for 58mm and 80mm thermal printers.": "58mm और 80mm थर्मल प्रिंटर के लिए छोटी थर्मल रसीद।",
+    "The code :code already belongs to :name.": "कोड :code पहले से :name का है।"
 }

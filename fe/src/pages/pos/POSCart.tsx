@@ -1,18 +1,23 @@
 import { useState } from 'react';
 import { Trash2, ChevronUp, ChevronDown, AlertTriangle } from 'lucide-react';
-import { formatCurrency, calcGST, calcRoundOff } from '@/lib/utils';
+import { formatCurrency, calcGST, calcRoundOff, round2 } from '@/lib/utils';
 import type { CartLine } from './POSPage';
 import { tr } from '@/i18n';
+import type { Batch } from '@/types';
+import { BatchSelect } from '@/components/ui/BatchSelect';
 
 interface Props {
   lines: CartLine[];
   isInterState: boolean;
   onQtyChange: (id: string, qty: number) => void;
   onDiscChange: (id: string, disc: number) => void;
+  onBatchChange: (id: string, batchId: string) => void;
+  batchesOf: (itemId: string) => Batch[];
+  saleDate: string;
   onRemove: (id: string) => void;
 }
 
-export default function POSCart({ lines, isInterState, onQtyChange, onDiscChange, onRemove }: Props) {
+export default function POSCart({ lines, isInterState, onQtyChange, onDiscChange, onBatchChange, batchesOf, saleDate, onRemove }: Props) {
   const [editingDisc, setEditingDisc] = useState<string | null>(null);
 
   // Calculate totals
@@ -22,11 +27,11 @@ export default function POSCart({ lines, isInterState, onQtyChange, onDiscChange
       const gst = calcGST(taxable, line.gstRate, isInterState);
       acc.subtotal += line.quantity * line.rate;
       acc.discountAmt += line.quantity * line.rate * (line.discountPct / 100);
-      acc.taxable += taxable;
+      acc.taxable += round2(taxable);
       acc.cgst += gst.cgst;
       acc.sgst += gst.sgst;
       acc.igst += gst.igst;
-      acc.total += taxable + gst.cgst + gst.sgst + gst.igst;
+      acc.total += round2(taxable) + gst.cgst + gst.sgst + gst.igst;
       return acc;
     },
     { subtotal: 0, discountAmt: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0 }
@@ -53,7 +58,7 @@ export default function POSCart({ lines, isInterState, onQtyChange, onDiscChange
             {lines.map((line) => {
               const taxable = line.quantity * line.rate * (1 - line.discountPct / 100);
               const gst = calcGST(taxable, line.gstRate, isInterState);
-              const lineTotal = taxable + gst.cgst + gst.sgst + gst.igst;
+              const lineTotal = round2(taxable) + gst.cgst + gst.sgst + gst.igst;
               return (
                 <div key={line.id} className="px-3 py-2.5">
                   <div className="flex items-start gap-2">
@@ -77,6 +82,18 @@ export default function POSCart({ lines, isInterState, onQtyChange, onDiscChange
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
+
+                  {line.batchTracked && (
+                    <div className="mt-1.5">
+                      <BatchSelect
+                        line={line}
+                        batches={batchesOf(line.itemId)}
+                        unit={line.unit}
+                        saleDate={saleDate}
+                        onChange={(batchId) => onBatchChange(line.id, batchId)}
+                      />
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-2 mt-1.5">
                     {/* Qty controls */}

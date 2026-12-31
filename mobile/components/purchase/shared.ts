@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useRefreshMasters } from '@/components/inventory/masters';
 import type { Tone } from '@/components/ui';
 import { errorMessage, isOffline } from '@/lib/axios';
 import { emptyLine, linesError, type DraftLine } from '@/lib/invoice';
@@ -25,10 +26,11 @@ export const qty = (n: number | string | null | undefined) => String(toNumber(n)
 
 export const round = (n: number, places: number) => Math.round((n + Number.EPSILON) * 10 ** places) / 10 ** places;
 
-/** Purchases change stock, accounts and the dashboard too, so everything on screen is reloaded. */
+/** Purchases change stock, accounts and the dashboard too, so everything on screen is reloaded, with the new stock. */
 export function useRefresh() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries();
+  const refreshMasters = useRefreshMasters();
+  return () => { queryClient.invalidateQueries(); refreshMasters(); };
 }
 
 /** For actions the server cannot recognise as a repeat: after a timeout they may have been done. */

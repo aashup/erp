@@ -1,6 +1,6 @@
 # osapp
 
-ERP for Mac and Windows, built with [Tauri v2](https://v2.tauri.app). It shows the web app from [`../fe`](../fe) in a native window, so every screen, the themes, Hindi and English, and offline billing are the same code as in the browser. A change in `fe/src` reaches this app with the next build.
+ERP X for Mac and Windows, built with [Tauri v2](https://v2.tauri.app). It shows the web app from [`../fe`](../fe) in a native window, so every screen, the themes, Hindi and English, and offline billing are the same code as in the browser. A change in `fe/src` reaches this app with the next build.
 
 ## Commands
 

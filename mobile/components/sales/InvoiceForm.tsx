@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { salesInvoicesApi } from '@/api/sales';
+import { useRefreshMasters } from '@/components/inventory/masters';
 import { LineItemsEditor } from '@/components/LineItemsEditor';
-import { Button, DateField, Input, Screen, Toggle, Txt } from '@/components/ui';
+import { Button, DateField, Input, Screen, Toggle, Txt, confirm } from '@/components/ui';
 import { useFYBounds } from '@/hooks/useFinancialYear';
-import { useGodowns, useItems } from '@/hooks/useMasters';
+import { useBatches, useGodowns, useItems } from '@/hooks/useMasters';
 import { errorMessage } from '@/lib/axios';
-import { emptyLine, invoiceTotals, isInterState, linesError, linesPayload, type DraftLine } from '@/lib/invoice';
+import { batchWarnings, emptyLine, invoiceTotals, isInterState, linesError, linesPayload, type DraftLine } from '@/lib/invoice';
 import { newId, saveDocument } from '@/lib/outbox';
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
-import { apiDateToLocalDate, dateToUtcIso, todayLocalDate } from '@/lib/utils';
+import { apiDateToLocalDate, calcRoundOff, dateToUtcIso, todayLocalDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import type { Party, SalesInvoice, SalesInvoiceLine } from '@/types';
 import { CustomerPicker, StockOnHand, plainDay } from './shared';
@@ -27,10 +28,12 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
   const tr = useT();
   const colors = useColors();
   const queryClient = useQueryClient();
+  const refreshMasters = useRefreshMasters();
   const company = useAuthStore((s) => s.user?.company);
   const fy = useFYBounds();
   const { data: items = [] } = useItems();
   const { data: godowns = [] } = useGodowns();
+  const { data: batches = [] } = useBatches();
   const [id] = useState(newId);
   const [number, setNumber] = useState(invoice?.invoice_number ?? '');
   const [party, setParty] = useState<Party | null>(invoice?.party ?? null);
@@ -53,13 +56,13 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
         await salesInvoicesApi.update(invoice.id, { ...payload, branch_id: invoice.branch_id, sales_order_id: invoice.sales_order_id });
         return { queued: false, id: invoice.id };
       }
-      const { queued } = await saveDocument<SalesInvoice>('sales-invoice', id, payload, { title: party!.name, amount: invoiceTotals(ready, interState).grand, date });
+      const { queued } = await saveDocument<SalesInvoice>('sales-invoice', id, payload, { title: party!.name, amount: calcRoundOff(invoiceTotals(ready, interState).grand).netPayable, date });
       return { queued, id };
     },
     onSuccess: (saved) => {
       if (saved.queued) toast.info(tr('Saved on this phone. It will be sent when you\'re back online.'));
       else toast.success(invoice ? tr('Invoice updated') : tr('Invoice created'));
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries(); refreshMasters();
       if (saved.queued) router.dismissTo('/sales/invoices');
       else if (invoice) router.dismissTo(`/sales/invoices/${saved.id}`);
       else router.replace(`/sales/invoices/${saved.id}`);
@@ -75,7 +78,10 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
       lines: linesError(ready, items),
     };
     setErrors(found);
-    if (!found.party && !found.date && !found.lines) save.mutate(ready);
+    if (found.party || found.date || found.lines) return;
+    const warnings = batchWarnings(ready, items, batches, date);
+    if (warnings.length) confirm(tr('Check the batches'), warnings.join('\n'), tr('Sell anyway'), () => save.mutate(ready));
+    else save.mutate(ready);
   };
 
   return (
@@ -90,7 +96,7 @@ export function InvoiceForm({ invoice }: { invoice?: SalesInvoice }) {
       <DateField label={tr('Invoice date')} required value={date} onChange={setDate} error={errors.date} />
       <DateField label={tr('Due date')} value={dueDate} onChange={setDueDate} allowClear />
       <Toggle label={tr('Inter-state sale')} hint={tr('IGST instead of CGST and SGST')} value={interState} onChange={setInterState} />
-      <LineItemsEditor lines={lines} onChange={setLines} side="sale" interState={interState} error={errors.lines} />
+      <LineItemsEditor lines={lines} onChange={setLines} side="sale" interState={interState} roundOff error={errors.lines} />
       <StockOnHand lines={lines} byGodown />
       <Input label={tr('Notes')} value={notes} onChangeText={setNotes} multiline />
     </Screen>

@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\SalesInvoice;
 use App\Models\ThermalTemplate;
+use App\Services\InvoiceAmounts;
 use App\Services\InvoicePdfService;
 use App\Services\ThermalTemplateRenderer;
 use Carbon\Carbon;
@@ -55,14 +56,10 @@ class PublicInvoiceController extends Controller
         // Build share URL using the actual request host (not APP_URL which may be internal Docker hostname)
         $shareUrl = $request->getSchemeAndHttpHost()."/api/v1/public/invoices/{$token}";
 
-        // Round-off for display
-        $grandTotal = (float) $invoice->grand_total;
-        $fraction = round($grandTotal - floor($grandTotal), 2);
-        $netPayable = $fraction > 0.6 ? (int) ceil($grandTotal) : (int) floor($grandTotal);
-        $roundOff = $netPayable - $grandTotal;
+        ['netPayable' => $netPayable, 'roundOff' => $roundOff] = InvoiceAmounts::printed($invoice);
 
         $ogTitle = "Invoice #{$invoice->invoice_number}".($company ? " — {$company->name}" : '');
-        $ogDescription = "Amount: ₹{$netPayable}".
+        $ogDescription = 'Amount: ₹'.number_format($netPayable, 2).
             ($invoice->party ? " | {$invoice->party->name}" : '').
             ' | Date: '.Carbon::parse($invoice->invoice_date)->format('d M Y');
 

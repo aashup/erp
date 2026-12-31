@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Device from 'expo-device';
 import { useRouter } from 'expo-router';
@@ -42,6 +42,10 @@ export default function Login() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <KeyboardArea>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 32 }}>
+            <Image source={require('@/assets/logo-tile.png')} accessible={false} style={{ width: 44, height: 44 }} />
+            <Txt bold size={24}>ERP X</Txt>
+          </View>
           <Txt bold size={28}>{tr('Sign in')}</Txt>
           <Txt muted style={{ marginTop: 4, marginBottom: 24 }}>{tr('Use the same account as the web app.')}</Txt>
           <Input label={tr('Email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" />

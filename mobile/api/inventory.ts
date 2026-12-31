@@ -1,5 +1,5 @@
 import api from '@/lib/axios';
-import type { ApiResponse, Batch, Item, ItemGroup, Godown, Unit, PaginatedResponse, StockLedgerEntry, StockSummaryRow, ReorderAlert } from '@/types';
+import type { ApiResponse, Batch, Item, ItemBarcode, ItemGroup, Godown, Unit, PaginatedResponse, StockLedgerEntry, StockSummaryRow, ReorderAlert } from '@/types';
 
 export const unitsApi = {
   list: (params?: Record<string, string>) =>
@@ -43,6 +43,9 @@ export const itemsApi = {
     api.put<ApiResponse<Item>>(`/items/${id}`, data),
 
   delete: (id: string) => api.delete(`/items/${id}`),
+
+  addBarcode: (id: string, data: { barcode: string; unit: string | null }) =>
+    api.post<ApiResponse<ItemBarcode>>(`/items/${id}/barcodes`, data, { silent: true }),
 };
 
 export const godownsApi = {

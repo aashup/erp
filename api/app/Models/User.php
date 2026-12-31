@@ -12,11 +12,17 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Contracts\Role as RoleContract;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
+use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasRoles, HasSyncColumns, HasUuid, LogsActivity, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasSyncColumns, HasUuid, LogsActivity, Notifiable, SoftDeletes;
+    use HasRoles {
+        getStoredRole as private findStoredRole;
+    }
 
     protected $fillable = [
         'company_id',
@@ -56,6 +62,24 @@ class User extends Authenticatable
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logOnly(['name', 'email', 'role', 'is_active']);
+    }
+
+    /**
+     * Role names mean the user's own company's role, and another company's role is never accepted.
+     */
+    protected function getStoredRole($role): RoleContract
+    {
+        $guard = $this->getDefaultGuardName();
+
+        $found = is_string($role) && ! PermissionRegistrar::isUid($role)
+            ? Role::firstWhere(['company_id' => $this->company_id, 'name' => $role, 'guard_name' => $guard])
+            : $this->findStoredRole($role);
+
+        if ($found?->company_id !== $this->company_id) {
+            throw RoleDoesNotExist::named($found->name ?? $role, $guard);
+        }
+
+        return $found;
     }
 
     public function company()

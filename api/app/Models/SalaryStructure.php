@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\AuditsChanges;
 use App\Traits\BelongsToCompany;
 use App\Traits\HasSyncColumns;
 use App\Traits\HasUuid;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class SalaryStructure extends Model
 {
-    use BelongsToCompany, HasFactory, HasSyncColumns, HasUuid;
+    use AuditsChanges, BelongsToCompany, HasFactory, HasSyncColumns, HasUuid;
 
     protected $fillable = [
         'company_id',

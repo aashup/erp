@@ -14,6 +14,12 @@ class CompanySetting extends Model
 
     public const VOUCHERS_INDEX_KEY = 'vouchers_index';
 
+    /** Settings never shown in clear text, in the API or the audit trail. */
+    public const SECRET_KEYS = ['ocr_api_key'];
+
+    /** Counters the server moves by itself, left out of the audit trail. */
+    private const UNAUDITED_KEYS = [self::VOUCHERS_INDEX_KEY, 'employee_next_number'];
+
     public const DEFAULT_ITEM_UNITS = [
         ['value' => 'PCS', 'label' => 'Pieces'],
         ['value' => 'KG', 'label' => 'Kilograms'],
@@ -31,6 +37,31 @@ class CompanySetting extends Model
     ];
 
     protected $fillable = ['company_id', 'key', 'value'];
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $setting) {
+            if (! $setting->isDirty('value') || in_array($setting->key, self::UNAUDITED_KEYS, true)) {
+                return;
+            }
+
+            $shown = fn ($value) => in_array($setting->key, self::SECRET_KEYS, true) ? self::mask((string) $value) : $value;
+
+            activity()->performedOn($setting)->event('updated')
+                ->withProperties([
+                    'attributes' => [$setting->key => $shown($setting->value)],
+                    'old' => [$setting->key => $shown($setting->getOriginal('value'))],
+                ])
+                ->tap(fn ($activity) => $activity->company_id = $setting->company_id)
+                ->log('updated');
+        });
+    }
+
+    /** "sk-abc...wxyz" → "••••••••wxyz" (empty stays empty). */
+    public static function mask(string $value): string
+    {
+        return $value === '' ? '' : str_repeat('•', 8).mb_substr($value, -4);
+    }
 
     public function company(): BelongsTo
     {

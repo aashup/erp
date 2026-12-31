@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\FinancialYear;
+use App\Traits\AuditsLines;
 use App\Traits\BelongsToCompany;
 use App\Traits\HasSyncColumns;
 use App\Traits\HasUuid;
@@ -14,7 +15,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class SalesInvoice extends Model
 {
-    use BelongsToCompany, HasFactory, HasSyncColumns, HasUuid, LogsActivity, SoftDeletes;
+    use AuditsLines, BelongsToCompany, HasFactory, HasSyncColumns, HasUuid, LogsActivity, SoftDeletes;
 
     protected $fillable = [
         'company_id',

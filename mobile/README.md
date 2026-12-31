@@ -1,6 +1,6 @@
 # mobile
 
-The Android/iOS client for the ERP: Expo SDK 55, React Native, expo-router. It uses the same API, permissions and menu as the web app in [`fe/`](../fe).
+The Android/iOS client for ERP X: Expo SDK 55, React Native, expo-router. It uses the same API, permissions and menu as the web app in [`fe/`](../fe).
 
 ## Running
 
@@ -16,6 +16,8 @@ npm run typecheck
 npm test
 ```
 
+Reading medicine names needs a build of the app that includes `modules/text-reader`: `npx expo run:android` or `npx expo run:ios`. In Expo Go that one button is hidden and everything else works.
+
 ## Layout
 
 | Path | Purpose |
@@ -27,6 +29,9 @@ npm test
 | `components/ui` | UI kit. Import from `@/components/ui` |
 | `components/LineItemsEditor.tsx` | Item lines and totals for invoices and orders |
 | `hooks/useMasters.ts` | Items, parties, godowns and batches from the phone's copy, for pickers |
+| `lib/scan.ts` | Reads barcodes, GS1 codes and medicine QR codes, and finds the item |
+| `components/scan/ItemScanner.tsx` | The camera scanner every item screen uses, with linking of unknown codes |
+| `modules/text-reader` | Native module that reads printed names in a photo, on the phone |
 | `lib/db.ts` | SQLite storage |
 | `lib/outbox.ts` | Documents saved without a connection |
 | `lib/sync.ts` | Sends the outbox, then downloads master data |

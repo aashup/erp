@@ -16,6 +16,8 @@ Reusable UI primitives plus small "create" modals that forms open from a `SlideS
 | [`Pagination`](Pagination.tsx) | `currentPage`, `lastPage`, `onPageChange(page)`, `total` | "Total: N records" plus Prev/Next. |
 | [`Card`](Card.tsx) | `children`, `className?` | Also exports `CardHeader` and `CardContent`. |
 | [`Badge`](Badge.tsx) | `children`, `variant?: 'default'\|'success'\|'warning'\|'danger'\|'info'`, `className?` | Status pill. |
+| [`BatchSelect`](BatchSelect.tsx) | `line`, `batches`, `unit?`, `saleDate`, `onChange(batchId)` | Batch of a sales line with expiry and stock, and a warning when none is chosen or it has expired. |
+| [`BatchWarningModal`](BatchWarningModal.tsx) | `open`, `warnings`, `onCancel`, `onSell` | "Sell Anyway" question before saving such a sale. |
 | [`CanAccess`](CanAccess.tsx) | `permission`, `children` | Renders children only if `usePermissions().hasPermission(permission)`. **Currently unused**; pages call `hasPermission` directly. |
 
 ## Quick-create modals

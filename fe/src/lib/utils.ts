@@ -51,12 +51,16 @@ export function formatTime(isoString: string | null | undefined): string {
   });
 }
 
+/** Round to paise the way the server does: 1.005 becomes 1.01, not 1.00. */
+export const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(13))) / 100;
+
+/** Each tax in whole paise, as the server stores it. Add `round2(amount)` to them for a line's total. */
 export function calcGST(amount: number, rate: number, isInterState: boolean) {
   const gstAmount = (amount * rate) / 100;
   if (isInterState) {
-    return { igst: gstAmount, cgst: 0, sgst: 0 };
+    return { igst: round2(gstAmount), cgst: 0, sgst: 0 };
   }
-  return { igst: 0, cgst: gstAmount / 2, sgst: gstAmount / 2 };
+  return { igst: 0, cgst: round2(gstAmount / 2), sgst: round2(gstAmount / 2) };
 }
 
 /**

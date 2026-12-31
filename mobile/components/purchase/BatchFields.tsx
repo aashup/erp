@@ -4,7 +4,7 @@ import { batchesApi } from '@/api/inventory';
 import { useRefreshMasters } from '@/components/inventory/masters';
 import { Button, CanAccess, Card, DateField, Input, NumberInput, Select, Sheet, Txt } from '@/components/ui';
 import { useBatches, useItems } from '@/hooks/useMasters';
-import type { DraftLine } from '@/lib/invoice';
+import type { DraftLine, NewBatch } from '@/lib/invoice';
 import { useColors } from '@/hooks/useColors';
 import { toast } from '@/lib/toast';
 import { formatDate, toNumber } from '@/lib/utils';
@@ -18,7 +18,7 @@ export function BatchFields({ lines, onChange }: { lines: DraftLine[]; onChange:
   const { data: items = [] } = useItems();
   const { data: saved = [] } = useBatches();
   const [added, setAdded] = useState<Batch[]>([]);
-  const [adding, setAdding] = useState<{ item: Item; key: string } | null>(null);
+  const [adding, setAdding] = useState<{ item: Item; line: DraftLine } | null>(null);
   const batches = [...saved, ...added.filter((a) => !saved.some((b) => b.id === a.id))];
   const tracked = lines.flatMap((line) => {
     const item = items.find((i) => i.id === line.item_id);
@@ -27,6 +27,9 @@ export function BatchFields({ lines, onChange }: { lines: DraftLine[]; onChange:
   if (!tracked.length) return null;
 
   const pick = (key: string, batch_id: string) => onChange(lines.map((l) => (l.key === key ? { ...l, batch_id } : l)));
+  // Other scanned packs of the batch just created can use it too
+  const created = (batch: Batch, line: DraftLine) => onChange(lines.map((l) => (l.key === line.key
+    || (!l.batch_id && l.item_id === batch.item_id && l.new_batch?.batch_number === batch.batch_number) ? { ...l, batch_id: batch.id } : l)));
   return (
     <Card title={tr('Batches')} style={{ marginTop: 2 }}>
       {tracked.map(({ line, item }) => {
@@ -34,25 +37,25 @@ export function BatchFields({ lines, onChange }: { lines: DraftLine[]; onChange:
         return (
           <Card key={line.key} style={{ paddingBottom: 0 }}>
             <Select label={tr('Batch for {name}', { name: item.name })} required value={line.batch_id} onChange={(id) => pick(line.key, id)}
-              placeholder={own.length ? tr('Select batch') : tr('No batches yet')}
+              placeholder={line.new_batch ? tr('Add batch {batch_number}', { batch_number: line.new_batch.batch_number }) : own.length ? tr('Select batch') : tr('No batches yet')}
               options={own.map((b) => ({ value: b.id, label: b.batch_number, subtitle: b.expiry_date ? tr('Expires {expiry_date}', { expiry_date: formatDate(b.expiry_date) }) : tr('No expiry') }))} />
             <CanAccess permission="inventory.edit">
-              <Button small variant="secondary" icon="plus" title={tr('New batch for {name}', { name: item.name })} onPress={() => setAdding({ item, key: line.key })} style={{ marginBottom: 12 }} />
+              <Button small variant="secondary" icon="plus" title={tr('New batch for {name}', { name: item.name })} onPress={() => setAdding({ item, line })} style={{ marginBottom: 12 }} />
             </CanAccess>
           </Card>
         );
       })}
-      {adding ? <BatchSheet item={adding.item} onClose={() => setAdding(null)}
-        onCreated={(batch) => { setAdded((a) => [...a, batch]); pick(adding.key, batch.id); setAdding(null); }} /> : null}
+      {adding ? <BatchSheet item={adding.item} scanned={adding.line.new_batch} onClose={() => setAdding(null)}
+        onCreated={(batch) => { setAdded((a) => [...a, batch]); created(batch, adding.line); setAdding(null); }} /> : null}
     </Card>
   );
 }
 
-function BatchSheet({ item, onClose, onCreated }: { item: Item; onClose: () => void; onCreated: (batch: Batch) => void }) {
+function BatchSheet({ item, scanned, onClose, onCreated }: { item: Item; scanned?: NewBatch; onClose: () => void; onCreated: (batch: Batch) => void }) {
   const tr = useT();
   const colors = useColors();
   const refreshMasters = useRefreshMasters();
-  const [f, setF] = useState({ batch_number: '', manufacturing_date: '', expiry_date: '', purchase_price: '', selling_price: '' });
+  const [f, setF] = useState({ batch_number: '', manufacturing_date: '', expiry_date: '', ...scanned, purchase_price: '', selling_price: '' });
   const [error, setError] = useState('');
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const price = (text: string) => (text.trim() ? toNumber(text) : null);

@@ -46,6 +46,7 @@ export default function ItemDetail() {
             <KeyValue label={tr('Status')} value={item.is_active ? tr('Active') : tr('Inactive')} />
             <KeyValue label={tr('Group')} value={groups.find((g) => g.id === item.item_group_id)?.name} />
             <KeyValue label={tr('SKU')} value={item.sku} />
+            {item.barcodes?.length ? <KeyValue label={tr('Barcodes')} value={item.barcodes.map((b) => (b.unit ? `${b.barcode} (${b.unit})` : b.barcode)).join('\n')} /> : null}
             <KeyValue label={tr('HSN code')} value={item.hsn_code} />
             <KeyValue label={tr('Selling price')} value={money(item.selling_price)} />
             <KeyValue label={tr('Purchase price')} value={money(item.purchase_price)} />

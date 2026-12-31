@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import api, { errorMessage, isOffline } from './axios';
+import api, { errorMessage } from './axios';
 import { getKv, setKvIn, write } from './db';
 import { sendOutbox } from './outbox';
 import { session } from './session';
@@ -14,6 +14,7 @@ const TABLE_PERMISSION: Record<string, string | null> = {
   items: 'inventory.view',
   item_groups: 'inventory.view',
   item_alternate_units: 'inventory.view',
+  item_barcodes: 'inventory.view',
   batches: 'inventory.view',
   stock_balances: 'inventory.view',
   parties: 'party.view',
@@ -39,8 +40,8 @@ export const useSyncStore = create<SyncState>(() => ({ running: false, lastSynce
  */
 export async function pullChanges(permissions: string[]): Promise<void> {
   const token = session.token;
-  // Someone given access to more tables needs their older rows too, so start over
-  const access = [...permissions].sort().join(',');
+  // Someone given access to more tables needs their older rows too, and so does an app updated to keep more tables: start over
+  const access = `${[...permissions].sort().join(',')}|${Object.keys(TABLE_PERMISSION).join(',')}`;
   const since = (await getKv('synced_permissions')) === access ? await getKv('last_synced_at') : null;
   let cursor: string | null = null;
   let page: PullPage;
@@ -82,7 +83,7 @@ export function syncNow(permissions: string[]): Promise<boolean> {
       useSyncStore.setState({ lastSyncedAt: new Date().toISOString() });
       return true;
     } catch (e) {
-      useSyncStore.setState({ error: isOffline(e) ? null : errorMessage(e) });
+      useSyncStore.setState({ error: errorMessage(e) });
       return false;
     } finally {
       current = null;

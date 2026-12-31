@@ -20,7 +20,7 @@ Permission names are `<module>.<view|create|edit|delete>`, seeded by [`RolePermi
 | `PartyPolicy` | Party | `party` | |
 | `BranchPolicy` | Branch | `branch` | |
 | `UserPolicy` | User | `user` | `create` requires `$user->role === 'admin'` |
-| `RolePolicy` | Role and the permissions list | `role` | No company check (roles are global) |
+| `RolePolicy` | Role and the permissions list | `role` | Each company has its own roles. `create`, `update` and `delete` also require `$user->role === 'admin'` |
 | `PurchaseOrderPolicy`, `PurchaseInvoicePolicy`, `PurchaseReturnPolicy` | Purchase documents | `purchase` | No PurchaseReturn controller exists yet |
 | `SalesOrderPolicy`, `SalesInvoicePolicy`, `SalesReturnPolicy` | Sales documents and invoice PDF/HTML | `sales` | No SalesReturn controller exists yet |
 | `AccountingGroupPolicy` | Groups | `accounting` | `delete` always returns false for `is_system` groups |

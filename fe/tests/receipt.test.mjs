@@ -26,6 +26,12 @@ test('a bill saved offline without total_amount still has a subtotal', () => {
   assert.equal(print({ total_amount: undefined }), 'Subtotal 688.40');
 });
 
+test('a receipt prints the saved round-off, and an unrounded bill to the paisa', () => {
+  const html = '{{#if round_off}}{{round_off}} {{/if}}{{grand_total}}';
+  assert.equal(print({ grand_total: '879.00', round_off: '-0.28' }, html), '-0.28 879.00');
+  assert.equal(print({ grand_total: '879.28', round_off: '0.00' }, html), '879.28');
+});
+
 test('a large block, such as an embedded logo, and CSS braces are kept', () => {
   const logo = `<style>a { color: red }</style>${'x{'.repeat(200_000)}`;
   assert.equal(print({}, `{{#if company_name}}${logo}{{/if}}`), logo);

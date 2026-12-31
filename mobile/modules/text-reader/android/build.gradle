@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.textreader'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.textreader"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // The version with the model inside the app, so it works without a connection from the first use
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

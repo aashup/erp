@@ -169,8 +169,8 @@ class PayrollController extends Controller
         }
 
         DB::transaction(function () use ($entries, $voucher, $payrollRun) {
-            PayrollEntry::whereIn('id', $entries->pluck('id'))
-                ->update(['is_paid' => true, 'payment_voucher_id' => $voucher->id]);
+            // One by one, so the audit trail records each
+            $entries->each(fn (PayrollEntry $entry) => $entry->update(['is_paid' => true, 'payment_voucher_id' => $voucher->id]));
 
             $unpaidCount = PayrollEntry::where('payroll_run_id', $payrollRun->id)
                 ->where('is_paid', false)

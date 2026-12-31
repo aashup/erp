@@ -10,6 +10,7 @@ use App\Models\FinancialYear;
 use App\Models\Godown;
 use App\Models\Item;
 use App\Models\ItemAlternateUnit;
+use App\Models\ItemBarcode;
 use App\Models\ItemGroup;
 use App\Models\Ledger;
 use App\Models\Party;
@@ -91,6 +92,7 @@ class SyncController extends Controller
         'sales_invoice_lines' => [SalesInvoiceLine::class,   'salesInvoice'],
         'voucher_lines' => [VoucherLine::class,        'voucher'],
         'item_alternate_units' => [ItemAlternateUnit::class, 'item'],
+        'item_barcodes' => [ItemBarcode::class, 'item'],
     ];
 
     /**
@@ -104,6 +106,7 @@ class SyncController extends Controller
         'units' => 'inventory',
         'batches' => 'inventory',
         'item_alternate_units' => 'inventory',
+        'item_barcodes' => 'inventory',
         'parties' => 'party',
         'branches' => 'branch',
         'financial_years' => 'accounting',

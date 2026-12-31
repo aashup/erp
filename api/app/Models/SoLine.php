@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\AuditsChanges;
 use App\Traits\HasSyncColumns;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,7 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class SoLine extends Model
 {
-    use HasFactory, HasSyncColumns, HasUuid;
+    use AuditsChanges, HasFactory, HasSyncColumns, HasUuid;
+
+    /** New lines are kept on the order; only later changes are recorded. */
+    protected static $recordEvents = ['updated', 'deleted'];
 
     protected $fillable = [
         'sales_order_id',

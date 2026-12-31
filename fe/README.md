@@ -91,7 +91,7 @@ Every text on screen goes through `tr('English text')` from [`src/i18n`](src/i18
 | `src/store/` | [src/store/README.md](src/store/README.md): Zustand stores |
 | `src/types/` | [src/types/README.md](src/types/README.md) |
 | `src/pages/` | [src/pages/README.md](src/pages/README.md): all screens, by module |
-| `public/` | `favicon.svg`, `icons.svg` |
+| `public/` | `favicon.svg`, `icons.svg` and the install icons. The logo's source files are in [`../branding`](../branding) |
 
 ## Key conventions
 

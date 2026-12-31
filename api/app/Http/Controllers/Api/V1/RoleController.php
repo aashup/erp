@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
 {
@@ -15,6 +16,7 @@ class RoleController extends Controller
         $this->authorize('viewAny', Role::class);
 
         $query = Role::query()
+            ->where('company_id', $request->user()->company_id)
             ->with('permissions')
             ->when($request->search, fn ($q) => $q->where('name', 'like', "%{$request->search}%"));
 
@@ -30,19 +32,22 @@ class RoleController extends Controller
     {
         $this->authorize('create', Role::class);
 
+        $companyId = $request->user()->company_id;
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:roles,name',
+            'name' => ['required', 'string', 'max:255', Rule::unique('roles')->where('company_id', $companyId)],
             'permissions' => 'required|array',
             'permissions.*' => 'exists:permissions,uuid',
         ]);
 
         $role = Role::create([
+            'company_id' => $companyId,
             'name' => $validated['name'],
             'guard_name' => 'web',
         ]);
 
         $permissions = Permission::whereIn('uuid', $validated['permissions'])->get();
-        $role->syncPermissions($permissions);
+        $role->syncPermissionsWithAudit($permissions);
 
         return response()->json(['data' => $role->load('permissions')], 201);
     }
@@ -58,13 +63,16 @@ class RoleController extends Controller
     {
         $this->authorize('update', $role);
 
-        $roleKey = $role->getKey();
-
         $validated = $request->validate([
-            'name' => "sometimes|string|max:255|unique:roles,name,{$roleKey},uuid",
+            'name' => ['sometimes', 'string', 'max:255', Rule::unique('roles')->where('company_id', $role->company_id)->ignore($role)],
             'permissions' => 'sometimes|array',
             'permissions.*' => 'exists:permissions,uuid',
         ]);
+
+        // Users are given these roles by name
+        if ($role->isStandard() && ($validated['name'] ?? $role->name) !== $role->name) {
+            return response()->json(['message' => __('Cannot rename system roles')], 403);
+        }
 
         if (isset($validated['name'])) {
             $role->update(['name' => $validated['name']]);
@@ -72,7 +80,7 @@ class RoleController extends Controller
 
         if (isset($validated['permissions'])) {
             $permissions = Permission::whereIn('uuid', $validated['permissions'])->get();
-            $role->syncPermissions($permissions);
+            $role->syncPermissionsWithAudit($permissions);
         }
 
         return response()->json(['data' => $role->fresh('permissions')]);
@@ -82,8 +90,7 @@ class RoleController extends Controller
     {
         $this->authorize('delete', $role);
 
-        $systemRoles = ['admin', 'manager', 'accountant', 'salesman'];
-        if (in_array($role->name, $systemRoles)) {
+        if ($role->isStandard()) {
             return response()->json(['message' => __('Cannot delete system roles')], 403);
         }
 

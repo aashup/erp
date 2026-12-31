@@ -1,4 +1,4 @@
-//! ERP for Mac and Windows: the web app from ../fe in a native window. The web app keeps offline
+//! ERP X for Mac and Windows: the web app from ../fe in a native window. The web app keeps offline
 //! data, theme and language itself; bridge.js and these files add what a browser would have done.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -117,7 +117,7 @@ fn open_main(app: &AppHandle) -> tauri::Result<()> {
     let (navigating, opening) = (app.clone(), app.clone());
     let downloads = Mutex::new(HashMap::<Url, PathBuf>::new());
     let window = WebviewWindowBuilder::new(app, MAIN, url)
-        .title("ERP")
+        .title("ERP X")
         .inner_size(1280.0, 800.0)
         .min_inner_size(900.0, 600.0)
         .visible(false) // until the page has loaded

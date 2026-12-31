@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>@yield('title') · ERP server</title>
+    <title>@yield('title') · ERP X server</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>
         :root { color-scheme: dark; --bg: #0f141c; --card: #171e29; --line: #2b3442; --text: #edf1f7; --muted: #98a3b5; --accent: #60a5fa; --good: #86dfa0; --good-bg: #1b3022; --bad: #f4a99f; --bad-bg: #3a2020; }
@@ -43,7 +43,7 @@
 <body>
     <main class="card">
         <div class="top">
-            <a class="brand" href="/api"><img src="/favicon.svg" alt="">ERP server</a>
+            <a class="brand" href="/api"><img src="/favicon.svg" alt="">ERP X server</a>
             @hasSection('guest')
             @else
                 <form method="POST" action="/api/logout">

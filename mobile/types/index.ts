@@ -109,6 +109,16 @@ export interface Item extends SyncColumns {
   item_group?: ItemGroup;
   batches?: Batch[];
   alternate_units?: ItemAlternateUnit[];
+  barcodes?: ItemBarcode[];
+}
+
+/** A code printed on an item's pack. */
+export interface ItemBarcode {
+  id: string;
+  item_id: string;
+  barcode: string;
+  /** The pack it is printed on, or null when not known. */
+  unit: string | null;
 }
 
 export interface Batch extends SyncColumns {

@@ -3,6 +3,7 @@ import { Share } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { salesInvoicesApi } from '@/api/sales';
+import { useRefreshMasters } from '@/components/inventory/masters';
 import { ReceiptSheet } from '@/components/sales/ReceiptSheet';
 import { Amounts, SavedLines, StatusBadge, attempt, plainDay } from '@/components/sales/shared';
 import { Badge, Button, CanAccess, Card, KeyValue, Row, Screen, Txt, confirm } from '@/components/ui';
@@ -27,6 +28,7 @@ export default function InvoicePage() {
   const tr = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const refreshMasters = useRefreshMasters();
   const [receiving, setReceiving] = useState(false);
   const { data: inv, isPending, error, refetch, isRefetching } = useQuery({
     queryKey: ['sales-invoices', 'detail', id], queryFn: async () => (await salesInvoicesApi.get(id)).data.data as SalesInvoice & { branch?: Branch | null },
@@ -38,7 +40,7 @@ export default function InvoicePage() {
   const cancel = useMutation({
     // Not updateStatus: the API's single-invoice cancel fails with a server error
     mutationFn: () => salesInvoicesApi.bulkCancel([id]),
-    onSuccess: () => { toast.success(tr('Invoice cancelled')); queryClient.invalidateQueries(); },
+    onSuccess: () => { toast.success(tr('Invoice cancelled')); queryClient.invalidateQueries(); refreshMasters(); },
   });
   const remove = useMutation({
     mutationFn: () => salesInvoicesApi.delete(id),

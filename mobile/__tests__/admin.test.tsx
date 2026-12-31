@@ -269,6 +269,17 @@ describe('users, groups and branches', () => {
     expect(screen.queryByLabelText('Delete')).toBeNull();
   });
 
+  test('a manager can see groups but not change them', async () => {
+    const group = { uuid: 'g1', name: 'cashier', permissions: [{ uuid: 'p1', name: 'sales.view' }] };
+    await start('/groups', { 'GET /roles': () => page([group]) }, 'manager');
+    expect(await screen.findByText('cashier')).toBeTruthy();
+    expect(screen.queryByLabelText('Add group')).toBeNull();
+    screen.unmount();
+    await start('/groups/g1', { 'GET /roles/g1': () => ({ data: group }) }, 'manager');
+    expect(await screen.findByText('Permissions')).toBeTruthy();
+    expect(screen.queryByLabelText('Edit')).toBeNull();
+  });
+
   test('changes the permissions of a system group without renaming it', async () => {
     const view = { uuid: 'p1', name: 'sales.view' }; const create = { uuid: 'p2', name: 'sales.create' };
     const server = await start('/groups/g1', { 'GET /roles/g1': () => ({ data: { uuid: 'g1', name: 'salesman', permissions: [view] } }), 'GET /permissions': () => ({ data: { sales: { 0: view, 2: create } } }) });

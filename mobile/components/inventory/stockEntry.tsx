@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import { View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
-import { Select, Txt } from '@/components/ui';
+import { ItemScanner } from '@/components/scan/ItemScanner';
+import { IconButton, Row, Select, Txt } from '@/components/ui';
 import { useBatches, useItems } from '@/hooks/useMasters';
 import { errorMessage, isOffline } from '@/lib/axios';
 import { useColors } from '@/hooks/useColors';
@@ -30,11 +33,18 @@ export function ItemAndBatch({ itemId, batchId, onChange, itemError }: {
   const tr = useT();
   const { data: items = [] } = useItems();
   const { data: batches = [] } = useBatches(itemId || undefined);
+  const [scanning, setScanning] = useState(false);
   const tracked = items.find((i) => i.id === itemId)?.is_batch_tracked;
   return (
     <>
-      <Select label={tr('Item')} required value={itemId} onChange={(item_id) => onChange({ item_id, batch_id: '' })} error={itemError}
-        options={items.map((i) => ({ value: i.id, label: i.name, subtitle: i.sku ?? i.hsn_code ?? '' }))} />
+      <Row style={{ gap: 0 }}>
+        <View style={{ flex: 1 }}>
+          <Select label={tr('Item')} required value={itemId} onChange={(item_id) => onChange({ item_id, batch_id: '' })} error={itemError}
+            options={items.map((i) => ({ value: i.id, label: i.name, subtitle: i.sku ?? i.hsn_code ?? '' }))} />
+        </View>
+        <IconButton icon="camera" label={tr('Scan item')} onPress={() => setScanning(true)} />
+      </Row>
+      {scanning ? <ItemScanner once title={tr('Scan item')} onClose={() => setScanning(false)} onFound={({ item, batch }) => onChange({ item_id: item.id, batch_id: batch?.id ?? '' })} /> : null}
       {tracked ? (
         <Select label={tr('Batch')} value={batchId} onChange={(batch_id) => onChange({ item_id: itemId, batch_id })} allowClear
           placeholder={batches.length ? tr('No batch chosen') : tr('No batches for this item yet')}

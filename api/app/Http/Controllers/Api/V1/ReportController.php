@@ -12,9 +12,11 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Services\LedgerOpenings;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -917,6 +919,22 @@ class ReportController extends Controller
         'financial_year'   => \App\Models\FinancialYear::class,
         'company'          => \App\Models\Company::class,
         'user'             => \App\Models\User::class,
+        'role'             => \App\Models\Role::class,
+        'company_setting'  => \App\Models\CompanySetting::class,
+        'purchase_order_line' => \App\Models\PoLine::class,
+        'sales_order_line' => \App\Models\SoLine::class,
+        ...self::AUDIT_PAYROLL_MAP,
+    ];
+
+    /** Salaries and bank details: only shown to users who may also open payroll. */
+    private const AUDIT_PAYROLL_MAP = [
+        'employee'         => \App\Models\Employee::class,
+        'salary_structure' => \App\Models\SalaryStructure::class,
+        'payroll_run'      => \App\Models\PayrollRun::class,
+        'payroll_entry'    => \App\Models\PayrollEntry::class,
+        'department'       => \App\Models\Department::class,
+        'designation'      => \App\Models\Designation::class,
+        'salary_component' => \App\Models\SalaryComponentDefinition::class,
     ];
 
     /**
@@ -926,76 +944,17 @@ class ReportController extends Controller
     {
         $this->authorize('viewAny', Activity::class);
 
-        [$dateFrom, $dateTo] = $this->resolveDateRange($request);
-        $perPage = (int) min($request->input('per_page', 50), 200);
-
-        $query = Activity::query()
-            ->with('causer:id,name,email')
+        $page = $this->auditQuery($request)
             ->orderByDesc('created_at')
-            ->orderByDesc('id');
-
-        if ($dateFrom && $dateTo) {
-            $query->where('created_at', '>=', $dateFrom)
-                ->where('created_at', '<=', $dateTo);
-        }
-
-        if ($request->filled('causer_id')) {
-            $query->where('causer_id', $request->causer_id);
-        }
-
-        if ($request->filled('subject_type')) {
-            $key = $request->subject_type;
-            if (isset(self::AUDIT_SUBJECT_MAP[$key])) {
-                $query->where('subject_type', self::AUDIT_SUBJECT_MAP[$key]);
-            }
-        }
-
-        if ($request->filled('event')) {
-            $query->where('event', $request->event);
-        }
-
-        if ($request->filled('search')) {
-            $term = '%'.$request->search.'%';
-            $query->where(function ($q) use ($term) {
-                $q->where('description', 'like', $term)
-                    ->orWhere('properties', 'like', $term);
-            });
-        }
-
-        $page = $query->paginate($perPage);
+            ->orderByDesc('id')
+            ->paginate((int) min($request->input('per_page', 50), 200));
 
         // Build a friendly-key reverse map FQCN → key for output
         $typeKeyByClass = array_flip(self::AUDIT_SUBJECT_MAP);
+        $labels = $this->auditLabels($page->items());
 
-        // Resolve subject labels in batch per type to avoid N+1.
-        $idsByClass = [];
-        foreach ($page->items() as $row) {
-            if ($row->subject_type && $row->subject_id) {
-                $idsByClass[$row->subject_type][] = $row->subject_id;
-            }
-        }
-        $labelsByClass = [];
-        foreach ($idsByClass as $class => $ids) {
-            if (! class_exists($class)) {
-                continue;
-            }
-            $field = $this->subjectLabelField($class);
-            try {
-                $labelsByClass[$class] = $class::withoutGlobalScopes()
-                    ->whereIn('id', array_unique($ids))
-                    ->pluck($field, 'id')
-                    ->toArray();
-            } catch (\Throwable $e) {
-                $labelsByClass[$class] = [];
-            }
-        }
-
-        $items = collect($page->items())->map(function ($row) use ($typeKeyByClass, $labelsByClass) {
+        $items = collect($page->items())->map(function ($row) use ($typeKeyByClass, $labels) {
             $class = $row->subject_type;
-            $label = null;
-            if ($class && isset($labelsByClass[$class][$row->subject_id])) {
-                $label = $labelsByClass[$class][$row->subject_id];
-            }
 
             return [
                 'id'                 => $row->id,
@@ -1006,7 +965,7 @@ class ReportController extends Controller
                 'subject_type'       => $class ? ($typeKeyByClass[$class] ?? class_basename($class)) : null,
                 'subject_type_class' => $class,
                 'subject_id'         => $row->subject_id,
-                'subject_label'      => $label,
+                'subject_label'      => $labels[$row->id],
                 'causer'             => $row->causer ? [
                     'id'    => $row->causer->id,
                     'name'  => $row->causer->name,
@@ -1029,6 +988,138 @@ class ReportController extends Controller
     }
 
     /**
+     * Audit Trail as a CSV file: every entry that matches the filters, newest first.
+     */
+    public function auditTrailExport(Request $request): StreamedResponse
+    {
+        $this->authorize('viewAny', Activity::class);
+
+        $query = $this->auditQuery($request);
+        $typeKeyByClass = array_flip(self::AUDIT_SUBJECT_MAP);
+
+        return response()->streamDownload(function () use ($query, $typeKeyByClass) {
+            $out = fopen('php://output', 'w');
+            // Excel runs a cell that starts with one of these as a formula
+            $write = fn (array $cells) => fputcsv($out, array_map(
+                fn ($cell) => preg_match('/^[=+\-@\t\r]/', (string) $cell) ? "'{$cell}" : (string) $cell,
+                $cells
+            ), escape: '');
+
+            fwrite($out, "\xEF\xBB\xBF"); // tells Excel the file is UTF-8
+            $write(['Date / Time (IST)', 'User', 'Email', 'Module', 'Action', 'Record', 'Changes']);
+
+            foreach ($query->lazyByIdDesc(500)->chunk(500) as $rows) {
+                $labels = $this->auditLabels($rows->all());
+
+                foreach ($rows as $row) {
+                    $write([
+                        $row->created_at?->timezone('Asia/Kolkata')->format('d-m-Y H:i:s'),
+                        $row->causer?->name ?? 'System',
+                        $row->causer?->email,
+                        str($typeKeyByClass[$row->subject_type] ?? class_basename((string) $row->subject_type))->replace('_', ' ')->title(),
+                        ucfirst((string) $row->event),
+                        $labels[$row->id] ?? $row->subject_id,
+                        $this->auditChangesText($row),
+                    ]);
+                }
+            }
+
+            fclose($out);
+        }, 'audit-trail-'.now('Asia/Kolkata')->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * The audit entries this user may see, with the request's filters.
+     */
+    private function auditQuery(Request $request): Builder
+    {
+        [$dateFrom, $dateTo] = $this->resolveDateRange($request);
+        $user = $request->user();
+
+        return Activity::query()
+            ->where('company_id', $user->company_id)
+            // Deleted users too: their work must not show as done by the system
+            ->with(['causer' => fn ($q) => $q->withTrashed()->select(['id', 'name', 'email'])])
+            ->when(! $user->hasPermissionTo('payroll.view'), fn ($q) => $q->where(
+                fn ($q) => $q->whereNull('subject_type')->orWhereNotIn('subject_type', array_values(self::AUDIT_PAYROLL_MAP))
+            ))
+            ->when($dateFrom && $dateTo, fn ($q) => $q->where('created_at', '>=', $dateFrom)->where('created_at', '<=', $dateTo))
+            ->when($request->filled('causer_id'), fn ($q) => $q->where('causer_id', $request->causer_id))
+            ->when(self::AUDIT_SUBJECT_MAP[$request->input('subject_type')] ?? null, fn ($q, $class) => $q->where('subject_type', $class))
+            ->when($request->filled('event'), fn ($q) => $q->where('event', $request->event))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%'.$request->search.'%';
+                $q->where(fn ($q) => $q->where('description', 'like', $term)->orWhere('properties', 'like', $term));
+            });
+    }
+
+    /**
+     * What each entry is about, such as an invoice number, by entry id. Looked up once per type.
+     *
+     * @param  array<int, Activity>  $rows
+     * @return array<int, string|null>
+     */
+    private function auditLabels(array $rows): array
+    {
+        $labels = collect($rows)
+            ->filter(fn ($row) => $row->subject_id && class_exists((string) $row->subject_type))
+            ->groupBy('subject_type')
+            ->map(fn ($group, $class) => $this->subjectLabels($class, $group->pluck('subject_id')->unique()->all()));
+
+        return collect($rows)->mapWithKeys(function ($row) use ($labels) {
+            $field = $this->subjectLabelField((string) $row->subject_type);
+
+            return [$row->id => $labels[$row->subject_type][$row->subject_id]
+                // The record is gone: use the name it had
+                ?? data_get($row->properties, ['old', $field])
+                ?? data_get($row->properties, ['attributes', $field])];
+        })->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function subjectLabels(string $class, array $ids): array
+    {
+        $query = $class::withoutGlobalScopes()->whereIn((new $class)->getKeyName(), $ids);
+        $ofParent = fn (string $relation, string $field) => $query
+            ->with([$relation => fn ($q) => $q->withoutGlobalScopes()])->get()
+            ->mapWithKeys(fn ($model) => [$model->getKey() => $model->{$relation}?->{$field}])->filter()->all();
+
+        return match ($class) {
+            \App\Models\SalaryStructure::class, \App\Models\PayrollEntry::class => $ofParent('employee', 'name'),
+            \App\Models\PoLine::class     => $ofParent('purchaseOrder', 'po_number'),
+            \App\Models\SoLine::class     => $ofParent('salesOrder', 'so_number'),
+            \App\Models\PayrollRun::class => $query->get()
+                ->mapWithKeys(fn ($run) => [$run->id => Carbon::create($run->year, $run->month)->format('F Y')])->all(),
+            default => $query->pluck($this->subjectLabelField($class), (new $class)->getKeyName())->all(),
+        };
+    }
+
+    /**
+     * The values of an entry as text: only what differs for a change, everything filled in otherwise.
+     */
+    private function auditChangesText(Activity $row): string
+    {
+        $old = (array) data_get($row->properties, 'old', []);
+        $new = (array) data_get($row->properties, 'attributes', []);
+        $text = fn ($value) => match (true) {
+            $value === null => '—',
+            is_scalar($value) && ! is_bool($value) => (string) $value,
+            default => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        };
+
+        return collect(array_keys($old + $new))
+            ->filter(fn ($key) => $row->event === 'updated'
+                ? ($old[$key] ?? null) !== ($new[$key] ?? null)
+                : ($old[$key] ?? $new[$key] ?? null) !== null)
+            ->map(fn ($key) => $row->event === 'updated'
+                ? "{$key}: {$text($old[$key] ?? null)} → {$text($new[$key] ?? null)}"
+                : "{$key}: {$text($old[$key] ?? $new[$key])}")
+            ->implode('; ');
+    }
+
+    /**
      * Audit Trail filter options — users in this company + supported subject_type keys.
      */
     public function auditTrailFilters(Request $request): JsonResponse
@@ -1042,6 +1133,7 @@ class ReportController extends Controller
             ->get(['id', 'name', 'email']);
 
         $subjectTypes = collect(self::AUDIT_SUBJECT_MAP)
+            ->diffKeys($request->user()->hasPermissionTo('payroll.view') ? [] : self::AUDIT_PAYROLL_MAP)
             ->keys()
             ->map(fn ($key) => [
                 'key'   => $key,
@@ -1057,20 +1149,23 @@ class ReportController extends Controller
     }
 
     /**
-     * Best-effort label field per subject class.
+     * The column that names each type of record.
      */
     private function subjectLabelField(string $class): string
     {
         return match ($class) {
             \App\Models\SalesInvoice::class    => 'invoice_number',
             \App\Models\PurchaseInvoice::class => 'invoice_number',
-            \App\Models\SalesOrder::class      => 'order_number',
-            \App\Models\PurchaseOrder::class   => 'order_number',
+            \App\Models\SalesOrder::class      => 'so_number',
+            \App\Models\PurchaseOrder::class   => 'po_number',
             \App\Models\SalesReturn::class     => 'return_number',
             \App\Models\PurchaseReturn::class  => 'return_number',
             \App\Models\PaymentReceipt::class  => 'receipt_number',
             \App\Models\Voucher::class         => 'voucher_number',
             \App\Models\Batch::class           => 'batch_number',
+            \App\Models\Unit::class,
+            \App\Models\FinancialYear::class   => 'label',
+            \App\Models\CompanySetting::class  => 'key',
             \App\Models\User::class            => 'name',
             default                            => 'name',
         };

@@ -78,7 +78,7 @@
     </div>
 
     <div class="page-footer">
-        {{ $company->name ?? '' }} &nbsp;·&nbsp; Powered by ERP
+        {{ $company->name ?? '' }} &nbsp;·&nbsp; Powered by ERP X
     </div>
 
 </div>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Filter, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { ArrowLeft, Download, Filter, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useFYStore } from '@/store/fyStore';
 import { reportsApi, type AuditTrailEntry } from '@/api/accounting';
@@ -378,6 +379,19 @@ export default function AuditTrail() {
     select: (res) => res.data,
   });
 
+  const exportMutation = useMutation({
+    mutationFn: () => reportsApi.auditTrailExport(queryParams),
+    onSuccess: ({ data: file }) => {
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `audit-trail-${new Date().toLocaleDateString('en-CA')}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+    onError: () => toast.error(tr('Could not export the audit trail')),
+  });
+
   const rows = data?.data ?? [];
   const meta = data?.meta;
 
@@ -414,20 +428,31 @@ export default function AuditTrail() {
             {meta ? tr(' · {total} total entries', { total: meta.total }) : ''}
           </p>
         </div>
-        <button
-          onClick={() => {
-            setDraft(applied);
-            setFilterOpen(true);
-          }}
-          className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-            activeFilterCount > 0
-              ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
-              : 'border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800'
-          }`}
-        >
-          <Filter className="h-3.5 w-3.5" />
-          {tr('Filters')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportMutation.mutate()}
+            disabled={exportMutation.isPending || rows.length === 0}
+            title={tr('Download all matching entries for Excel (CSV)')}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-40 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exportMutation.isPending ? tr('Exporting...') : tr('Export')}
+          </button>
+          <button
+            onClick={() => {
+              setDraft(applied);
+              setFilterOpen(true);
+            }}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              activeFilterCount > 0
+                ? 'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
+                : 'border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-800'
+            }`}
+          >
+            <Filter className="h-3.5 w-3.5" />
+            {tr('Filters')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </button>
+        </div>
       </div>
 
       {/* Active filter chips */}

@@ -38,7 +38,7 @@ export function Header({
   const { selectedFY, allFYs, setSelectedFY } = useFYStore();
   const { selectedDate, setSelectedDate, resetToToday } = useDateStore();
   const { showSidebar, setSidebarVisibility } = useThemeStore();
-  const companyName = user?.company?.name?.trim() || "ERP";
+  const companyName = user?.company?.name?.trim() || "ERP X";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { isOnline, isSyncing, pendingCount, doSync } = useSync();

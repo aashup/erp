@@ -233,7 +233,7 @@
                     <td></td>
                     <td class="text-right font-bold">{{ number_format((float)$invoice->sgst_total, 2) }}</td>
                 @endif
-                <td class="text-right font-bold">{{ number_format((float)$invoice->grand_total, 2) }}</td>
+                <td class="text-right font-bold">{{ number_format($totalBeforeRoundOff, 2) }}</td>
             </tr>
         </tbody>
     </table>
@@ -276,7 +276,7 @@
                     @endif
                     <tr>
                         <td class="summary-label">Total Amount</td>
-                        <td class="summary-value">{{ number_format((float)$invoice->grand_total, 2) }}</td>
+                        <td class="summary-value">{{ number_format($totalBeforeRoundOff, 2) }}</td>
                     </tr>
                     @if($roundOff != 0)
                     <tr>

@@ -13,7 +13,7 @@ Blade templates for invoice printing (A4 PDF and HTML/thermal), the public invoi
 
 ## Data passed to invoice templates
 
-`InvoicePdfService` passes `$invoice` (with `lines.item`, `lines.batch`, `lines.godown`, `party`, `branch`, `godown`), `$company`, `$party`, `$lines`, `$amountInWords`, `$roundOff` and `$netPayable`. HTML rendering also passes `$paperSize`.
+`InvoicePdfService` passes `$invoice` (with `lines.item`, `lines.batch`, `lines.godown`, `party`, `branch`, `godown`), `$company`, `$party`, `$lines`, `$amountInWords`, `$roundOff`, `$netPayable` and `$totalBeforeRoundOff`. HTML rendering also passes `$paperSize`.
 
 User-editable thermal templates are **not** Blade. They are stored in `thermal_templates.html_content` and rendered by [`ThermalTemplateRenderer`](../../app/Services/README.md#thermaltemplaterenderer) with `{{variable}}` and `{{#if}}` substitution. The `invoice_templates` table and `default.blade.php` mentioned in older docs do not exist. The A4 templates are listed in `InvoiceTemplateRegistry`.
 

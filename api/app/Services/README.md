@@ -5,12 +5,14 @@ Business logic shared by controllers: journal posting, invoice rendering, payrol
 | File | Purpose |
 |---|---|
 | [`AccountingService.php`](AccountingService.php) | Auto-creates balanced vouchers (double entry) for business documents |
+| [`InvoiceAmounts.php`](InvoiceAmounts.php) | Line amounts, invoice totals and round-off, in whole paise. Sales round to whole rupees |
 | [`InvoicePdfService.php`](InvoicePdfService.php) | A4 PDF and HTML rendering of a sales invoice from a Blade template |
 | [`PdfRenderer.php`](PdfRenderer.php) | Blade view to PDF download: DomPDF, or mPDF when the page contains Hindi. mPDF gets the view with `$mpdf = true` |
 | [`InvoiceTemplateRegistry.php`](InvoiceTemplateRegistry.php) | Static list of Blade invoice templates (slug to view) |
 | [`ThermalTemplateRenderer.php`](ThermalTemplateRenderer.php) | Renders user-editable thermal HTML templates by `{{variable}}` substitution |
 | [`PayrollService.php`](PayrollService.php) | Generates payroll runs and computes entries with Indian statutory deductions |
 | [`DefaultGroupsService.php`](DefaultGroupsService.php) | Loads the Tally-style chart of accounts and system ledgers for a company |
+| [`DefaultRolesService.php`](DefaultRolesService.php) | The permission list, and each company's own admin, manager, accountant and salesman roles |
 | [`TallyImportService.php`](TallyImportService.php) | Fetches, parses and imports Tally Prime data over XML/HTTP or ODBC |
 
 ## AccountingService
@@ -20,7 +22,7 @@ Every posting method creates a `Voucher` (`source = 'auto'`, `is_posted = true`,
 | Method | Dr | Cr | FY used |
 |---|---|---|---|
 | `postSalesInvoice($invoice, $userId)` | Party `debtor_ledger_id` (grand_total). Round Off when `round_off < 0` | `sales_account` (taxable_amount), `output_cgst/sgst/igst`. Round Off when `round_off > 0` (the `round_off` ledger is lazily created under Indirect Income) | `$invoice->financialYear` |
-| `postPurchaseInvoice($invoice, $userId)` | `purchase_account` (taxable_amount), `input_cgst/sgst/igst` | Party `creditor_ledger_id` (grand_total) | `$invoice->financialYear` |
+| `postPurchaseInvoice($invoice, $userId)` | `purchase_account` (taxable_amount), `input_cgst/sgst/igst` | Party `creditor_ledger_id` (grand_total). Any paisa difference goes to Round Off | `$invoice->financialYear` |
 | `postPayment($companyId, $party, $amount, $mode, $date, …)` | Party creditor ledger (debtor ledger if it has none) | Cash (`cash`) or the first ledger under the `bank_account` group (for bank, cheque, upi and other modes) | `getCurrentFY($date)` |
 | `postReceipt(...)` | Cash/Bank | Party debtor ledger (creditor ledger if it has none) | `getCurrentFY($date)` |
 | `postPayroll($run, $userId)` (type `payroll`, prefix `PRL`) | `salary_expense` (gross + employer PF + employer ESI) | Each employee's salary ledger (net). `salary_payable` (TDS, and the fallback for employees without a ledger). `pf_payable`, `esi_payable` (employee + employer), `pt_payable` | `getCurrentFY` |

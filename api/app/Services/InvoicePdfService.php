@@ -39,11 +39,7 @@ class InvoicePdfService
 
         $viewName = InvoiceTemplateRegistry::getViewName($templateSlug);
 
-        // Round-off: fraction > 0.6 → ceil, else → floor
-        $grandTotal = (float) $invoice->grand_total;
-        $fraction = round($grandTotal - floor($grandTotal), 2);
-        $roundedTotal = $fraction > 0.6 ? (int) ceil($grandTotal) : (int) floor($grandTotal);
-        $roundOff = $roundedTotal - $grandTotal;
+        $amounts = InvoiceAmounts::printed($invoice);
 
         // Prepare view data
         $data = [
@@ -51,9 +47,8 @@ class InvoicePdfService
             'company' => $company,
             'party' => $invoice->party,
             'lines' => $invoice->lines,
-            'amountInWords' => NumberToWords::convert($roundedTotal),
-            'roundOff' => $roundOff,
-            'netPayable' => $roundedTotal,
+            'amountInWords' => NumberToWords::convert($amounts['netPayable']),
+            ...$amounts,
         ];
 
         return app(PdfRenderer::class)->download($viewName, $data, "Invoice-{$invoice->invoice_number}.pdf");
@@ -88,11 +83,7 @@ class InvoicePdfService
 
         $viewName = InvoiceTemplateRegistry::getViewName($templateSlug);
 
-        // Round-off: fraction > 0.6 → ceil, else → floor
-        $grandTotal = (float) $invoice->grand_total;
-        $fraction = round($grandTotal - floor($grandTotal), 2);
-        $roundedTotal = $fraction > 0.6 ? (int) ceil($grandTotal) : (int) floor($grandTotal);
-        $roundOff = $roundedTotal - $grandTotal;
+        $amounts = InvoiceAmounts::printed($invoice);
 
         // Prepare view data
         $data = [
@@ -100,9 +91,8 @@ class InvoicePdfService
             'company' => $company,
             'party' => $invoice->party,
             'lines' => $invoice->lines,
-            'amountInWords' => NumberToWords::convert($roundedTotal),
-            'roundOff' => $roundOff,
-            'netPayable' => $roundedTotal,
+            'amountInWords' => NumberToWords::convert($amounts['netPayable']),
+            ...$amounts,
             'paperSize' => $paperSize ?? '2inch',
         ];
 

@@ -22,7 +22,7 @@ import { thermalTemplatesApi } from "@/api/thermalTemplates";
 import { salesInvoicesApi } from "@/api/sales";
 import { render, openThermalPrintWindow, buildFallbackReceipt } from "@/lib/thermalTemplateRenderer";
 import type { CompanySettings, Item } from "@/types";
-import { calcGST, calcRoundOff, formatCurrency } from "@/lib/utils";
+import { calcGST, calcRoundOff, formatCurrency, round2, todayLocalDate } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { usePermissions } from "@/hooks/usePermissions";
 import { db } from "@/lib/db";
@@ -30,6 +30,8 @@ import { buildSyncRecord, saveCheckout } from "@/lib/sync";
 import { useSync } from "@/hooks/useSync";
 import { publicOrigin } from "@/lib/desktop";
 import POSItemSearch2 from "./POSItemSearch2";
+import { useBatches } from "@/hooks/useBatches";
+import { BatchWarningModal } from "@/components/ui/BatchWarningModal";
 import POSCart2 from "./POSCart2";
 import POSPaymentModal2, { type PaymentEntry } from "./POSPaymentModal2";
 import POSCustomerBar2 from "./POSCustomerBar2";
@@ -48,6 +50,7 @@ export interface CartLine {
   gstRate: number;
   quantity: number;
   discountPct: number;
+  batchTracked: boolean;
   batchId?: string | null;
   currentStock: number;
   conversionFactor: number; // Conversion to base unit (1.0 for primary, 1000 for g→kg, etc)
@@ -152,6 +155,15 @@ export default function POSPage2() {
     loadCount();
   }, [heldRefresh, isOnline]);
 
+  const today = todayLocalDate();
+  const { batchesOf, warnings: batchWarnings } = useBatches(cart.filter((l) => l.batchTracked), today);
+  const [askBatches, setAskBatches] = useState(false);
+
+  function startPayment() {
+    if (batchWarnings.length) setAskBatches(true);
+    else setPaymentModal(true);
+  }
+
   // Keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -201,18 +213,18 @@ export default function POSPage2() {
       // Ctrl+Enter → open payment
       if (e.ctrlKey && e.key === "Enter") {
         e.preventDefault();
-        if (cart.length > 0) setPaymentModal(true);
+        if (cart.length > 0) startPayment();
         return;
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [cart, paymentModal, heldDrawer, reprintPanel, successModal, navigate]);
+  }, [cart, batchWarnings.length, paymentModal, heldDrawer, reprintPanel, successModal, navigate]);
 
   const grandTotal = cart.reduce((acc, line) => {
     const taxable = line.quantity * line.rate * (1 - line.discountPct / 100);
     const gst = calcGST(taxable, line.gstRate, isInterState);
-    return acc + taxable + gst.cgst + gst.sgst + gst.igst;
+    return acc + round2(taxable) + gst.cgst + gst.sgst + gst.igst;
   }, 0);
   const { roundOff, netPayable } = calcRoundOff(grandTotal);
 
@@ -245,6 +257,10 @@ export default function POSPage2() {
     [],
   );
 
+  /** Stock left for a line after the cart's other lines of the item, in base units. */
+  const stockLeft = (stock: number, itemId: string, lineId?: string) =>
+    stock < 0 ? stock : Math.max(0, cart.reduce((left, l) => (l.itemId === itemId && l.id !== lineId ? left - l.quantity * l.conversionFactor : left), stock));
+
   async function handleAddItem(
     item: POSItem,
     variantUnit: string = "",
@@ -255,8 +271,9 @@ export default function POSPage2() {
     const priceToUse = variantSellingPrice || (item.selling_price ?? 0);
     const factorToUse = variantConversionFactor || 1;
 
+    // A line whose batch is chosen is left alone, so a second batch can be sold on its own line
     const existing = cart.find(
-      (l) => l.itemId === item.id && l.unit === unitToUse,
+      (l) => l.itemId === item.id && l.unit === unitToUse && !l.batchId,
     );
     if (existing) {
       const newQty = existing.quantity + 1;
@@ -264,7 +281,7 @@ export default function POSPage2() {
       const finalQty = await checkAndSetQty(
         existing.id,
         newQty,
-        item.current_stock / factorToUse,
+        stockLeft(item.current_stock, item.id, existing.id) / factorToUse,
         item.name,
       );
       setCart((prev) =>
@@ -282,11 +299,12 @@ export default function POSPage2() {
         gstRate: item.igst ?? 0,
         quantity: 1,
         discountPct: 0,
+        batchTracked: item.is_batch_tracked,
         batchId: null,
         currentStock: item.current_stock,
         conversionFactor: factorToUse,
       };
-      const baseStockAvailable = item.current_stock / factorToUse;
+      const baseStockAvailable = stockLeft(item.current_stock, item.id) / factorToUse;
       if (1 > baseStockAvailable && baseStockAvailable >= 0) {
         const finalQty = await checkAndSetQty(
           newLine.id,
@@ -308,12 +326,16 @@ export default function POSPage2() {
     const finalQty = await checkAndSetQty(
       id,
       qty,
-      line.currentStock,
+      stockLeft(line.currentStock, line.itemId, id) / line.conversionFactor,
       line.name,
     );
     setCart((prev) =>
       prev.map((l) => (l.id === id ? { ...l, quantity: finalQty } : l)),
     );
+  }
+
+  function handleBatchChange(id: string, batchId: string) {
+    setCart((prev) => prev.map((l) => (l.id === id ? { ...l, batchId: batchId || null } : l)));
   }
 
   function handleDiscChange(id: string, disc: number) {
@@ -355,7 +377,7 @@ export default function POSPage2() {
             id: crypto.randomUUID(),
             sales_invoice_id: invoiceId,
             item_id: l.itemId,
-            item: { id: l.itemId, name: l.name, unit: l.unit } as Item,
+            item: { id: l.itemId, name: l.name, unit: l.unit, is_batch_tracked: l.batchTracked } as Item,
             batch_id: l.batchId ?? null,
             quantity: l.quantity,
             unit: l.unit,
@@ -411,6 +433,7 @@ export default function POSPage2() {
       gstRate: Number(l.gst_rate),
       quantity: Number(l.quantity),
       discountPct: Number(l.discount_percent),
+      batchTracked: !!l.item?.is_batch_tracked,
       batchId: l.batch_id ?? null,
       currentStock: 0,
       conversionFactor: Number(l.conversion_factor ?? 1),
@@ -440,7 +463,7 @@ export default function POSPage2() {
 
     // Compute per-line values for local invoice
     const computedLines = cart.map((l) => {
-      const taxable = l.quantity * l.rate * (1 - l.discountPct / 100);
+      const taxable = round2(l.quantity * l.rate * (1 - l.discountPct / 100));
       const gst = calcGST(taxable, l.gstRate, isInterState);
       return { ...l, taxable, ...gst, lineTotal: taxable + gst.cgst + gst.sgst + gst.igst };
     });
@@ -475,7 +498,7 @@ export default function POSPage2() {
           id: crypto.randomUUID(),
           sales_invoice_id: invoiceId,
           item_id: l.itemId,
-          item: { id: l.itemId, name: l.name, unit: l.unit } as Item,
+          item: { id: l.itemId, name: l.name, unit: l.unit, is_batch_tracked: l.batchTracked } as Item,
           batch_id: l.batchId ?? null,
           quantity: l.quantity,
           unit: l.unit,
@@ -594,9 +617,6 @@ export default function POSPage2() {
       ? `${publicOrigin()}/api/v1/public/invoices/${invoice.share_token}`
       : null;
 
-    // Round off for display
-    const { netPayable } = calcRoundOff(Number(invoice.grand_total));
-
     const partyName =
       invoice.party?.name && invoice.party.name !== "Walk-in Customer"
         ? invoice.party.name
@@ -605,7 +625,7 @@ export default function POSPage2() {
     const lines = [
       `🧾 *Invoice ${invoice.invoice_number}*`,
       partyName ? `Customer: ${partyName}` : null,
-      `Amount: ${formatCurrency(netPayable)}`,
+      `Amount: ${formatCurrency(Number(invoice.grand_total))}`,
       `Date: ${new Date(invoice.invoice_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`,
       shareUrl ? `\n📄 View & Download Invoice:\n${shareUrl}` : null,
       `\nThank you for your business! 🙏`,
@@ -755,6 +775,9 @@ export default function POSPage2() {
               isInterState={isInterState}
               onQtyChange={handleQtyChange}
               onDiscChange={handleDiscChange}
+              onBatchChange={handleBatchChange}
+              batchesOf={batchesOf}
+              saleDate={today}
               onRemove={handleRemove}
             />
           </div>
@@ -811,28 +834,28 @@ export default function POSPage2() {
       <div className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 px-4 py-3 flex items-center gap-3">
         <div className="flex gap-2">
           <button
-            onClick={() => setPaymentModal(true)}
+            onClick={() => startPayment()}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
             <span>💵</span> {tr('Cash')}
           </button>
           <button
-            onClick={() => setPaymentModal(true)}
+            onClick={() => startPayment()}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
             <span>📱</span> {tr('UPI')}
           </button>
           <button
-            onClick={() => setPaymentModal(true)}
+            onClick={() => startPayment()}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
             <span>💳</span> {tr('Card')}
           </button>
           <button
-            onClick={() => setPaymentModal(true)}
+            onClick={() => startPayment()}
             disabled={cart.length === 0}
             className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 disabled:opacity-40 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
           >
@@ -853,7 +876,7 @@ export default function POSPage2() {
 
         <button
           onClick={() => {
-            if (cart.length > 0) setPaymentModal(true);
+            if (cart.length > 0) startPayment();
           }}
           disabled={cart.length === 0}
           className="flex items-center gap-3 bg-green-600 hover:bg-green-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl px-6 py-3 text-base transition-colors"
@@ -864,6 +887,13 @@ export default function POSPage2() {
           <span>{tr('Checkout')}</span>
         </button>
       </div>
+
+      <BatchWarningModal
+        open={askBatches}
+        warnings={batchWarnings}
+        onCancel={() => setAskBatches(false)}
+        onSell={() => { setAskBatches(false); setPaymentModal(true); }}
+      />
 
       {/* Payment modal */}
       {paymentModal && (

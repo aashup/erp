@@ -95,6 +95,10 @@ export const reportsApi = {
   auditTrail: (params?: Record<string, string | number>) =>
     api.get<AuditTrailResponse>('/reports/audit-trail', { params }),
 
+  /** Every entry that matches the filters, as a CSV file */
+  auditTrailExport: (params?: Record<string, string | number>) =>
+    api.get<Blob>('/reports/audit-trail/export', { params, responseType: 'blob' }),
+
   auditTrailFilters: () =>
     api.get<AuditTrailFiltersResponse>('/reports/audit-trail/filters'),
 

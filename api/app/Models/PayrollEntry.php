@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\AuditsChanges;
 use App\Traits\HasSyncColumns;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,7 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class PayrollEntry extends Model
 {
-    use HasFactory, HasSyncColumns, HasUuid;
+    use AuditsChanges, HasFactory, HasSyncColumns, HasUuid;
+
+    /** Generating a run adds one entry per employee; only later changes are recorded. */
+    protected static $recordEvents = ['updated', 'deleted'];
 
     protected $fillable = [
         'payroll_run_id',

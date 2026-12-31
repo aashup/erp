@@ -45,7 +45,7 @@ pub async fn open_print_window(
 
     let url = format!("{SCHEME}://localhost/__print/{label}").parse().expect("a valid address");
     let created = WebviewWindowBuilder::new(&app, &label, WebviewUrl::CustomProtocol(url))
-        .title("ERP")
+        .title("ERP X")
         .inner_size(width.unwrap_or(900.0).max(300.0), height.unwrap_or(700.0))
         .on_navigation(|url| url.path().starts_with("/__print/"))
         .on_page_load(|window, load| {

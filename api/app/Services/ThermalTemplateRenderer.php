@@ -27,10 +27,7 @@ class ThermalTemplateRenderer
             'godown',
         ]);
 
-        // Calculate round-off
-        $grandTotal = (float) $invoice->grand_total;
-        $roundedTotal = round($grandTotal);
-        $roundOff = $roundedTotal - $grandTotal;
+        ['netPayable' => $netPayable, 'roundOff' => $roundOff] = InvoiceAmounts::printed($invoice);
 
         // Stored in UTC, where a sale just after midnight is still the day before
         $invoiceDate = Carbon::parse($invoice->invoice_date)->setTimezone(FinancialYear::TIMEZONE);
@@ -60,11 +57,11 @@ class ThermalTemplateRenderer
             '{{igst_total_raw}}' => $invoice->igst_total,
             '{{round_off}}' => number_format($roundOff, 2),
             '{{round_off_raw}}' => $roundOff,
-            '{{grand_total}}' => number_format($roundedTotal, 2),
-            '{{grand_total_raw}}' => $roundedTotal,
+            '{{grand_total}}' => number_format($netPayable, 2),
+            '{{grand_total_raw}}' => $netPayable,
             '{{balance_due}}' => number_format($invoice->balance_due, 2),
             '{{balance_due_raw}}' => $invoice->balance_due,
-            '{{amount_in_words}}' => NumberToWords::convert($roundedTotal),
+            '{{amount_in_words}}' => NumberToWords::convert($netPayable),
         ];
 
         // Build items table HTML

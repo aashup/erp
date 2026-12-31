@@ -13,6 +13,7 @@ use App\Models\PaymentReceipt;
 use App\Models\SalesInvoice;
 use App\Models\StockLedger;
 use App\Services\AccountingService;
+use App\Services\InvoiceAmounts;
 use App\Traits\CreatesOnce;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -188,7 +189,6 @@ class POSController extends Controller
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
                 $baseQuantity = $line['quantity'] * $conversionFactor;
                 $taxable = ($line['quantity'] * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $invoice->lines()->create([
                     'item_id' => $line['item_id'],
@@ -199,12 +199,8 @@ class POSController extends Controller
                     'conversion_factor' => $conversionFactor,
                     'rate' => $line['rate'],
                     'discount_percent' => $line['discount_percent'] ?? 0,
-                    'taxable_amount' => $taxable,
                     'gst_rate' => $line['gst_rate'],
-                    'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'igst' => $isInterState ? $gstAmt : 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], $isInterState),
                     'created_by' => $userId,
                 ]);
 
@@ -228,7 +224,9 @@ class POSController extends Controller
 
             $invoice->load('lines');
             $grandTotal = $invoice->lines->sum('line_total');
-            $roundOff = (float) ($validated['round_off'] ?? 0);
+            $roundOff = isset($validated['round_off'])
+                ? InvoiceAmounts::posRoundOff($grandTotal, (float) $validated['round_off'], $invoice->lines->count())
+                : 0.0;
             $netPayable = round($grandTotal + $roundOff, 2);
 
             if ($isPostPayment) {
@@ -398,7 +396,6 @@ class POSController extends Controller
             foreach ($validated['lines'] as $line) {
                 $conversionFactor = (float) ($line['conversion_factor'] ?? 1.0);
                 $taxable = ($line['quantity'] * $line['rate']) * (1 - ($line['discount_percent'] ?? 0) / 100);
-                $gstAmt = $taxable * $line['gst_rate'] / 100;
 
                 $invoice->lines()->create([
                     'item_id' => $line['item_id'],
@@ -409,12 +406,8 @@ class POSController extends Controller
                     'conversion_factor' => $conversionFactor,
                     'rate' => $line['rate'],
                     'discount_percent' => $line['discount_percent'] ?? 0,
-                    'taxable_amount' => $taxable,
                     'gst_rate' => $line['gst_rate'],
-                    'cgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'sgst' => $isInterState ? 0 : $gstAmt / 2,
-                    'igst' => $isInterState ? $gstAmt : 0,
-                    'line_total' => $taxable + $gstAmt,
+                    ...InvoiceAmounts::line((float) $taxable, (float) $line['gst_rate'], $isInterState),
                     'created_by' => $userId,
                 ]);
             }
@@ -463,8 +456,7 @@ class POSController extends Controller
             return response()->json(['message' => __('Not a held bill')], 422);
         }
 
-        $salesInvoice->lines()->delete();
-        $salesInvoice->delete();
+        $salesInvoice->deleteWithLines();
 
         return response()->json(['message' => __('Held bill deleted')]);
     }
