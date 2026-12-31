@@ -15,7 +15,8 @@ $settings = @{
 foreach ($name in $settings.Keys) { Set-Item "env:$name" $settings[$name] }
 
 mysqld --no-defaults --initialize-insecure "--datadir=$work\data"
-Start-Process mysqld '--no-defaults', "--datadir=$work\data", '--bind-address=127.0.0.1', '--port=3306', '--console' -RedirectStandardError "$work\mysql.log" -WindowStyle Hidden
+# Without redirected output, so that each gets a console of its own: the one of this step closes with it, and what runs in it
+Start-Process mysqld '--no-defaults', "--datadir=$work\data", '--bind-address=127.0.0.1', '--port=3306', "--log-error=$work\mysql.log" -WindowStyle Hidden
 
 Push-Location "$PSScriptRoot\..\..\api"
 composer install --no-interaction --prefer-dist --no-progress
@@ -24,6 +25,6 @@ for ($try = 1; ; $try++) {
   catch { if ($try -eq 30) { Get-Content "$work\mysql.log" -Tail 20; throw }; Start-Sleep 1 }
 }
 php artisan migrate --seed --force
-Start-Process php 'artisan', 'serve', '--host=127.0.0.1', '--port=8000', '--no-reload' -RedirectStandardOutput "$work\api.log" -RedirectStandardError "$work\api-errors.log" -WindowStyle Hidden
+Start-Process php 'artisan', 'serve', '--host=127.0.0.1', '--port=8000', '--no-reload' -WindowStyle Hidden
 Pop-Location
 Invoke-WebRequest http://127.0.0.1:8000/up -MaximumRetryCount 20 -RetryIntervalSec 1 | Select-Object StatusCode
