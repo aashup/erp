@@ -12,13 +12,16 @@ namespace Erp.App;
 /// <param name="Width">"auto" does not work here: every row is measured on its own.</param>
 record Column<T>(string Name, string Width, Func<T, string> Text, bool Right = false, Func<T, Brush?>? Colour = null);
 
-/// <summary>A list with columns. Only the visible rows exist as controls.</summary>
+/// <summary>A list with columns. Only the visible rows exist as controls. Scrolls sideways when the window is too small for it.</summary>
 sealed class Table<T> where T : notnull
 {
     readonly Column<T>[] columns;
     readonly ItemsRepeater rows;
     readonly TextBlock empty;
     readonly Func<T, bool>? isBold;
+    /// <summary>The heading and every row made so far, also those that wait to be used again.</summary>
+    readonly List<Grid> lines = [];
+    double[]? widths;
 
     public FrameworkElement View { get; }
 
@@ -34,7 +37,30 @@ sealed class Table<T> where T : notnull
         rows = new ItemsRepeater { Layout = new StackLayout(), ItemTemplate = new RowFactory(() => NewRow(open, actionsWidth), (row, data) => Fill(row, (T)data, actions)) };
         var head = Ui.Columns($"* {actionsWidth}", Cells(true));
         head.Padding = new(8, 0, 8, 0);
-        View = Ui.Rows("auto auto *", head, empty, new ScrollViewer { Content = rows });
+        var all = Ui.Rows("auto auto *", head, empty, new ScrollViewer { Content = rows });
+        var sideways = new ScrollViewer
+        {
+            Content = all,
+            HorizontalScrollMode = ScrollMode.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollMode = ScrollMode.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        // Padding of a row, the gaps between its cells, and its buttons
+        var rest = 16 + 8 * columns.Length + actionsWidth;
+        sideways.SizeChanged += (_, e) =>
+        {
+            widths = ColumnFit.Widths([.. columns.Select(c => c.Width)], e.NewSize.Width - rest);
+            all.Width = Math.Max(e.NewSize.Width, widths.Sum() + rest);
+            lines.ForEach(Fit);
+        };
+        View = sideways;
+    }
+
+    void Fit(Grid line)
+    {
+        if (widths == null) return;
+        for (var i = 0; i < widths.Length; i++) line.ColumnDefinitions[i].Width = new(widths[i]);
     }
 
     public void Show(IEnumerable<T> data)
@@ -51,14 +77,20 @@ sealed class Table<T> where T : notnull
         empty.Visibility = Visibility.Collapsed;
     }
 
-    Grid Cells(bool head) => Ui.Columns(string.Join(" ", columns.Select(c => c.Width)), [.. columns.Select(c =>
+    Grid Cells(bool head)
     {
-        var cell = Ui.Text(head ? c.Name : "", head ? "Caption" : "Body", head);
-        cell.TextAlignment = c.Right ? TextAlignment.Right : TextAlignment.Left;
-        cell.TextTrimming = TextTrimming.CharacterEllipsis;
-        cell.MaxLines = 2;
-        return cell;
-    })]);
+        var line = Ui.Columns(string.Join(" ", columns.Select(c => c.Width)), [.. columns.Select(c =>
+        {
+            var cell = Ui.Text(head ? c.Name : "", head ? "Caption" : "Body", head);
+            cell.TextAlignment = c.Right ? TextAlignment.Right : TextAlignment.Left;
+            cell.TextTrimming = TextTrimming.CharacterEllipsis;
+            cell.MaxLines = 2;
+            return cell;
+        })]);
+        lines.Add(line);
+        Fit(line);
+        return line;
+    }
 
     Grid NewRow(Action<T>? open, double actionsWidth)
     {

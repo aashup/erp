@@ -8,13 +8,13 @@ $from = Get-Date
 $pictures = "$PSScriptRoot\dist\screens"
 New-Item -ItemType Directory $pictures -Force | Out-Null
 
-# The name in the sidebar, and whether the demo data must give it rows
+# The name in the sidebar, and the heading of its main column if the demo data must give it rows
 $screens = [ordered]@{
-  'POS' = $true; 'Bills' = $true; 'Purchase Invoices' = $true; 'Purchase Orders' = $true
-  'Items' = $true; 'Stock' = $true; 'Batches' = $true; 'Stock Entry' = $false; 'Movements' = $true; 'Godowns' = $true; 'Categories' = $false
-  'Vouchers' = $true; 'Payments' = $true; 'Ledgers' = $true; 'Chart of Accounts' = $true; 'Audit Trail' = $true
-  'Ledger Statement' = $false; 'Cash Book' = $true; 'Bank Book' = $true; 'Day Book' = $true; 'Trial Balance' = $true; 'Profit & Loss' = $true; 'Balance Sheet' = $true
-  'Employees' = $true; 'Payroll Runs' = $true; 'Departments' = $true; 'Salary Components' = $true
+  'POS' = $true; 'Bills' = 'Customer'; 'Purchase Invoices' = 'Vendor'; 'Purchase Orders' = 'Vendor'
+  'Items' = 'Name'; 'Stock' = 'Item'; 'Batches' = 'Item'; 'Stock Entry' = $false; 'Movements' = 'Item'; 'Godowns' = 'Name'; 'Categories' = 'Name'
+  'Vouchers' = 'Ledgers'; 'Payments' = 'Party'; 'Ledgers' = 'Name'; 'Chart of Accounts' = 'Name'; 'Audit Trail' = 'Record'
+  'Ledger Statement' = $false; 'Cash Book' = 'Narration'; 'Bank Book' = 'Narration'; 'Day Book' = 'Particulars'; 'Trial Balance' = 'Name'; 'Profit & Loss' = 'Name'; 'Balance Sheet' = 'Name'
+  'Employees' = 'Name'; 'Payroll Runs' = 'Month'; 'Departments' = 'Name'; 'Salary Components' = 'Name'
   'Waiting' = $false; 'Settings' = $false
 }
 $empty = 'Nothing found', 'No bills found', 'No items found', 'No entries in this period.'
@@ -76,6 +76,7 @@ function AddStaff {
 
 $failed = $false
 $lines = @()
+$wide = @()
 try {
   AddStaff
   # The password is only typed once the app shows the test server
@@ -107,20 +108,28 @@ try {
         # A row is a wide button with several texts on it; the goods of the POS are list items
         $state.Rows = @($state.Content | Where-Object {
           $row = $_
-          $row.Type -eq 'ListItem' -or ($row.Type -eq 'Button' -and $row.Right - $row.X -gt 350 -and
+          $row.Type -eq 'ListItem' -or ($row.Type -eq 'Button' -and $row.Right - $row.X -gt 200 -and
             @($labels | Where-Object { $_.X -ge $row.X -and $_.Right -le $row.Right -and $_.Y -ge $row.Y -and $_.Bottom -le $row.Bottom }).Count -gt 1)
         }).Count
         $state.CutOff = @($labels | Where-Object { $_.Right -gt $end } | ForEach-Object Name)
+        # A column without room is not there for a screen reader either
+        $main = $screens[$name] -isnot [string] -or ($labels | Where-Object { $_.Name -eq $screens[$name] -and $_.Right - $_.X -ge 60 })
+        $state.Main = $main
         $titled = $name -eq 'POS' -or $state.Content.Name -contains $name
-        $titled -and (!$screens[$name] -or ($state.Rows -and !($state.Content.Name | Where-Object { $_ -in $empty })))
+        $titled -and $main -and (!$screens[$name] -or ($state.Rows -and !($state.Content.Name | Where-Object { $_ -in $empty })))
       }.GetNewClosure()
       $problem = $null
-      try { $null = WaitFor 'its title and rows' $wanted 20 } catch { $problem = "$_" -replace '(?s)\. There is:.*' }
+      try { $null = WaitFor 'its title and rows' $wanted 20 } catch { $problem = "$_" -replace '(?s)\. There is:.*'; if (!$state.Main) { $problem += " The column '$($screens[$name])' is missing." } }
       # Time for a late answer or fault
       Start-Sleep 1
       $null = & $wanted @(Look)
       $texts = @($state.Content.Name | Where-Object { $_ } | Select-Object -Unique)
       $shown = $texts -cmatch $bad
+      # In a table that scrolls sideways that is right
+      if ($state.CutOff -and ($state.Content | Where-Object { $_.Element.GetSupportedPatterns().ProgrammaticName -contains 'ScrollPatternIdentifiers.Pattern' -and (Pattern $_.Element 'Scroll').Current.HorizontallyScrollable })) {
+        $wide += $name
+        $state.CutOff = $null
+      }
       if ($state.CutOff) { $problem = "$problem Past the edge of the window: $($state.CutOff -join ' | ')." }
       if ($shown) { $problem = "$problem It says: $($shown -join ' | ')" }
     }
@@ -138,6 +147,7 @@ catch {
   $lines += "$_`n$($_.ScriptStackTrace)"
   try { SaveScreen "$pictures\stopped.png" } catch { }
 }
+if ($wide) { $lines += "Scroll sideways in this window: $($wide -join ', ')" }
 # GitHub shows ten messages of a step
 for ($i = 0; $i -lt $lines.Count; $i += 7) { Message notice ($lines[$i..($i + 6)] -join "`n") }
 if ($failed) {
