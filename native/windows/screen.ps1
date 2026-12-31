@@ -33,6 +33,9 @@ function Elements($window) {
       Name = $element.Cached.Name
       Type = $element.Cached.ControlType.ProgrammaticName -replace '^ControlType\.'
       X = $element.Cached.BoundingRectangle.X
+      Y = $element.Cached.BoundingRectangle.Y
+      Right = $element.Cached.BoundingRectangle.Right
+      Bottom = $element.Cached.BoundingRectangle.Bottom
       Element = $element
     }
   }

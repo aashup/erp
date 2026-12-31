@@ -17,6 +17,7 @@ $screens = [ordered]@{
   'Employees' = $true; 'Payroll Runs' = $true; 'Departments' = $true; 'Salary Components' = $true
   'Waiting' = $false; 'Settings' = $false
 }
+$empty = 'Nothing found', 'No bills found', 'No items found', 'No entries in this period.'
 $bad = 'Something went wrong|Cannot reach the server|Needs a connection|did not answer|Offline:|Not allowed|No permission'
 
 $app = Get-Process ErpX
@@ -58,9 +59,25 @@ function Sidebar($name) {
   throw 'It is not in the sidebar.'
 }
 
+# The demo users' password, from the seed data
+$password = [regex]::Match((Get-Content "$PSScriptRoot\..\..\api\database\factories\UserFactory.php" -Raw), "Hash::make\('([^']+)'\)").Groups[1].Value
+
+# The demo data has no staff
+function AddStaff {
+  $json = @{ ContentType = 'application/json'; Headers = @{ Accept = 'application/json' } }
+  $token = (Invoke-RestMethod "http://$server/api/v1/login" -Method Post @json -Body (@{ email = 'admin@demo.com'; password = $password; device_name = 'Test' } | ConvertTo-Json)).data.token
+  $json.Headers.Authorization = "Bearer $token"
+  function Add($path, $data) { (Invoke-RestMethod "http://$server/api/v1/$path" -Method Post @json -Body ($data | ConvertTo-Json)).data }
+  $department = Add 'departments' @{ name = 'Shop' }
+  $designation = Add 'designations' @{ name = 'Clerk'; department_id = $department.id }
+  $null = Add 'employees' @{ name = 'Asha Rao'; department_id = $department.id; designation_id = $designation.id; joining_date = '2026-04-01' }
+  $null = Add 'salary-component-definitions' @{ name = 'Food'; type = 'earning' }
+}
+
 $failed = $false
 $lines = @()
 try {
+  AddStaff
   # The password is only typed once the app shows the test server
   $expander = WaitFor 'the server address' { param($all) $all | Where-Object { $_.Name -like 'Server address:*' -and $_.Element.GetSupportedPatterns().ProgrammaticName -contains 'ExpandCollapsePatternIdentifiers.Pattern' } | Select-Object -First 1 }
   (Pattern $expander.Element 'ExpandCollapse').Expand()
@@ -69,35 +86,42 @@ try {
   (Pattern (Named 'Save' 'Button') 'Invoke').Invoke()
   $null = WaitFor 'the test server' { param($all) $all | Where-Object { $_.Name -eq "Server address: $server" } }
 
-  # The demo users' password, from the seed data
-  $password = [regex]::Match((Get-Content "$PSScriptRoot\..\..\api\database\factories\UserFactory.php" -Raw), "Hash::make\('([^']+)'\)").Groups[1].Value
   (Pattern (Named 'Email' 'Edit') 'Value').SetValue('admin@demo.com')
   (Pattern (Named 'Password' 'Edit') 'Value').SetValue($password)
   (Pattern (Named 'Sign In' 'Button') 'Invoke').Invoke()
   $first = WaitFor 'the first sync' { param($all) if (($all.Name -contains 'Online') -and ($all.Name -like 'Last sync*')) { $all | Where-Object { $_.Name -eq 'POS' -and $_.Type -eq 'ListItem' } | Select-Object -First 1 } } 90
   # Where the sidebar ends
   $edge = $first.X + 200
+  $end = [Windows.Forms.SystemInformation]::VirtualScreen.Right
 
   $number = 0
   foreach ($name in $screens.Keys) {
     $number++
+    $state = @{}
     try {
       (Pattern (Sidebar $name) 'SelectionItem').Select()
-      $state = @{}
       $wanted = {
         param($all)
         $state.Content = @($all | Where-Object { $_.X -ge $edge -and $_.X -lt 1e6 })
-        $state.Rows = @($state.Content | Where-Object { $_.Type -in 'ListItem', 'DataItem', 'TreeItem' }).Count
+        $labels = @($state.Content | Where-Object { $_.Type -eq 'Text' -and $_.Name })
+        # A row is a wide button with several texts on it; the goods of the POS are list items
+        $state.Rows = @($state.Content | Where-Object {
+          $row = $_
+          $row.Type -eq 'ListItem' -or ($row.Type -eq 'Button' -and $row.Right - $row.X -gt 350 -and
+            @($labels | Where-Object { $_.X -ge $row.X -and $_.Right -le $row.Right -and $_.Y -ge $row.Y -and $_.Bottom -le $row.Bottom }).Count -gt 1)
+        }).Count
+        $state.CutOff = @($labels | Where-Object { $_.Right -gt $end } | ForEach-Object Name)
         $titled = $name -eq 'POS' -or $state.Content.Name -contains $name
-        $titled -and ($state.Rows -or !$screens[$name])
+        $titled -and (!$screens[$name] -or ($state.Rows -and !($state.Content.Name | Where-Object { $_ -in $empty })))
       }.GetNewClosure()
       $problem = $null
-      try { $null = WaitFor 'its title and rows' $wanted 20 } catch { $problem = "$_" -replace '\. There is:.*' }
+      try { $null = WaitFor 'its title and rows' $wanted 20 } catch { $problem = "$_" -replace '(?s)\. There is:.*' }
       # Time for a late answer or fault
       Start-Sleep 1
       $null = & $wanted @(Look)
       $texts = @($state.Content.Name | Where-Object { $_ } | Select-Object -Unique)
       $shown = $texts -cmatch $bad
+      if ($state.CutOff) { $problem = "$problem Past the edge of the window: $($state.CutOff -join ' | ')." }
       if ($shown) { $problem = "$problem It says: $($shown -join ' | ')" }
     }
     catch { $problem = "$_"; $texts = @(); if ($app.HasExited) { throw } }
