@@ -7,6 +7,7 @@ Native app in C# with WinUI 3. No browser, HTML or JavaScript. What it does is i
 - `Erp.App`: the screens and receipt printing. Written in C# without XAML files, so that the code can be compile-checked without Windows.
 - `installer.iss`: Inno Setup script; installs for one user, without an administrator.
 - `try-app.ps1`: used by the GitHub build. Installs the app, opens it, checks the sign-in page and saves a screenshot.
+- `test-server.ps1`, `try-screens.ps1`: used by the GitHub build. A temporary server with the demo data, and a tour of every screen that checks its title and rows and saves pictures.
 
 Data is in `%LOCALAPPDATA%\com.erp.native` (`erp.db`, and `errors.log` for unexpected errors). Uninstalling keeps it.
 
@@ -32,4 +33,4 @@ With `ERP_TEST_SERVER=http://…` the tests also sell, buy and cancel on that se
 
 ## Not tested yet
 
-The GitHub build only opens the sign-in page. Not checked: every other screen (POS, purchase, inventory, accounting, reports, payroll), how fast long lists scroll and whether they keep their place after a sync, theme and accent changes, shortcuts, and printing on 58 and 80 mm paper. The installer is not signed, so Windows warns when it is opened.
+The GitHub build signs in and opens every screen, but uses none of them. Not checked: dialogs and forms, how fast long lists scroll and whether they keep their place after a sync, theme and accent changes, shortcuts, and printing on 58 and 80 mm paper. The installer is not signed, so Windows warns when it is opened.

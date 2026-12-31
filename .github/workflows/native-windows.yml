@@ -63,3 +63,22 @@ jobs:
           name: ERP-X-Windows
           path: native/windows/dist/ERP-X-Setup.exe
           if-no-files-found: error
+      # The installer is there for download by now: a fault of the test server does not hold it back
+      - name: Start a test server with the demo data
+        shell: pwsh
+        timeout-minutes: 12
+        run: ./test-server.ps1
+      - name: Test with the server
+        env:
+          ERP_TEST_SERVER: http://127.0.0.1:8000
+        run: dotnet test Erp.Core.Tests --no-build --filter LiveTests
+      - name: Sign in and open every screen
+        shell: pwsh
+        timeout-minutes: 12
+        run: ./try-screens.ps1
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: Screens
+          path: native/windows/dist/screens
+          if-no-files-found: ignore
